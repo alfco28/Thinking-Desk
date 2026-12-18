@@ -1,0 +1,150 @@
+// Sidebar file explorer. It is rooted at the configured notes root (by default
+// "notes/") and there is deliberately no way to navigate above it: the tree is
+// built only from the files under that prefix.
+window.TD = window.TD || {};
+
+TD.explorer = (function () {
+    var files = []; // [{ path, sha, size }] relative to the repo root, all under notesRoot
+
+    function cfg() {
+        return TD.api.config();
+    }
+
+    function rel(path) {
+        var prefix = cfg().notesRoot ? cfg().notesRoot + '/' : '';
+        return path.indexOf(prefix) === 0 ? path.slice(prefix.length) : path;
+    }
+
+    // Build a nested tree from the flat list of paths relative to the notes root.
+    function buildTree() {
+        var root = { name: '', relPath: '', type: 'dir', children: [] };
+        var dirs = { '': root };
+        files.forEach(function (f) {
+            var parts = rel(f.path).split('/');
+            var node = root;
+            var acc = '';
+            for (var i = 0; i < parts.length; i++) {
+                acc = acc ? acc + '/' + parts[i] : parts[i];
+                var isFile = i === parts.length - 1;
+                if (!dirs[acc]) {
+                    var child = {
+                        name: parts[i],
+                        relPath: acc,
+                        type: isFile ? 'file' : 'dir',
+                        children: [],
+                        file: isFile ? f : null
+                    };
+                    dirs[acc] = child;
+                    node.children.push(child);
+                }
+                node = dirs[acc];
+            }
+        });
+        // Folders first, then files, both alphabetically (Spanish locale).
+        function sortRec(node) {
+            node.children.sort(function (a, b) {
+                if (a.type !== b.type) {
+                    return a.type === 'dir' ? -1 : 1;
+                }
+                return a.name.localeCompare(b.name, 'es');
+            });
+            node.children.forEach(sortRec);
+        }
+        sortRec(root);
+        return root;
+    }
+
+    function openFolders() {
+        return new Set(TD.store.get('tdgna_open_folders', null) || []);
+    }
+
+    function saveOpenFolders(set) {
+        TD.store.set('tdgna_open_folders', Array.from(set));
+    }
+
+    function renderRow(node, container, open) {
+        var row = document.createElement('div');
+        row.className = 'exp-row ' + node.type;
+        row.setAttribute('role', 'treeitem');
+        var toggle = document.createElement('span');
+        toggle.className = 'exp-toggle';
+        var icon = document.createElement('span');
+        icon.className = 'exp-icon';
+        var name = document.createElement('span');
+        name.className = 'exp-name';
+        name.textContent = node.name;
+        name.title = node.relPath;
+        row.appendChild(toggle);
+        row.appendChild(icon);
+        row.appendChild(name);
+
+        if (node.type === 'dir') {
+            var isOpen = open.has(node.relPath);
+            toggle.textContent = isOpen ? '▼' : '▶';
+            icon.textContent = isOpen ? '📂' : '📁';
+            row.addEventListener('click', function () {
+                if (isOpen) {
+                    open.delete(node.relPath);
+                } else {
+                    open.add(node.relPath);
+                }
+                saveOpenFolders(open);
+                render(files);
+            });
+            container.appendChild(row);
+            if (isOpen) {
+                var children = document.createElement('div');
+                children.className = 'exp-children';
+                node.children.forEach(function (child) {
+                    renderRow(child, children, open);
+                });
+                container.appendChild(children);
+            }
+        } else {
+            var isMd = /\.md$/i.test(node.name);
+            icon.textContent = isMd ? '📄' : '📃';
+            if (!isMd) {
+                row.classList.add('disabled');
+                row.title = 'Solo se pueden abrir notas Markdown (.md)';
+            } else {
+                row.addEventListener('click', function () {
+                    var prefix = cfg().notesRoot ? cfg().notesRoot + '/' : '';
+                    TD.tabs.openNote(prefix + node.relPath);
+                });
+            }
+            container.appendChild(row);
+        }
+    }
+
+    function render(fileList) {
+        if (fileList) {
+            files = fileList;
+        }
+        var rootEl = document.getElementById('explorer');
+        var header = document.getElementById('explorer-header');
+        var c = cfg();
+        header.textContent = (c.notesRoot || '.') + '/';
+        rootEl.innerHTML = '';
+        if (!files.length) {
+            var empty = document.createElement('div');
+            empty.className = 'exp-empty';
+            empty.textContent = 'No hay archivos en ' + (c.notesRoot || '.') + '/';
+            rootEl.appendChild(empty);
+            return;
+        }
+        var tree = buildTree();
+        var open = openFolders();
+        // Expand the top level by default so the structure is visible at first glance.
+        tree.children.forEach(function (child) {
+            if (child.type === 'dir' && !open.has(child.relPath)) {
+                open.add(child.relPath);
+            }
+        });
+        saveOpenFolders(open);
+        tree.children.forEach(function (child) {
+            renderRow(child, rootEl, open);
+        });
+    }
+
+    return { render: render };
+})();
