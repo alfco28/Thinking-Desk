@@ -33,7 +33,7 @@ TD.markdownTab = (function () {
         seg.appendChild(btnRaw);
         var reloadBtn = document.createElement('button');
         reloadBtn.className = 'tool-btn';
-        reloadBtn.textContent = '⟳ Recargar';
+        reloadBtn.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> Recargar';
         reloadBtn.title = 'Volver a leer la nota desde la fuente actual';
         toolbar.appendChild(pathLabel);
         toolbar.appendChild(seg);

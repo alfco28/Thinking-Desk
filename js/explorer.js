@@ -76,8 +76,9 @@ TD.explorer = (function () {
 
         if (node.type === 'dir') {
             var isOpen = open.has(node.relPath);
-            toggle.textContent = isOpen ? '▼' : '▶';
-            icon.textContent = isOpen ? '📂' : '📁';
+            toggle.innerHTML = TD.icons.chevron;
+            icon.innerHTML = isOpen ? TD.icons.folderOpen : TD.icons.folder;
+            row.classList.toggle('open', isOpen);
             row.addEventListener('click', function () {
                 if (isOpen) {
                     open.delete(node.relPath);
@@ -98,7 +99,7 @@ TD.explorer = (function () {
             }
         } else {
             var isMd = /\.md$/i.test(node.name);
-            icon.textContent = isMd ? '📄' : '📃';
+            icon.innerHTML = isMd ? TD.icons.note : TD.icons.file;
             if (!isMd) {
                 row.classList.add('disabled');
                 row.title = 'Solo se pueden abrir notas Markdown (.md)';
@@ -123,7 +124,7 @@ TD.explorer = (function () {
         if (!s) {
             var empty0 = document.createElement('div');
             empty0.className = 'exp-empty';
-            empty0.textContent = 'Elige una fuente de notas (⚙) para empezar.';
+            empty0.textContent = 'Elige una fuente de notas (botón «Fuente» de la barra superior) para empezar.';
             rootEl.appendChild(empty0);
             return;
         }

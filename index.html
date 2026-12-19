@@ -8,14 +8,14 @@
 </head>
 <body>
     <header id="topbar">
-        <button id="btn-sidebar" class="icon-btn" title="Mostrar u ocultar el explorador">☰</button>
+        <button id="btn-sidebar" class="icon-btn" title="Mostrar u ocultar el explorador"><span class="ic" data-icon="menu"></span></button>
         <span id="app-title">Thinking Desk · Notas</span>
         <button id="source-badge" title="Fuente de las notas: clic para cambiar"></button>
         <div class="spacer"></div>
-        <button id="btn-open-folder" class="icon-btn" title="Abrir una carpeta local del ordenador">📂</button>
-        <button id="btn-reload" class="icon-btn" title="Recargar el índice de notas desde la fuente actual">⟳</button>
-        <button id="btn-theme" class="icon-btn" title="Tema: automático, claro u oscuro">🌓</button>
-        <button id="btn-source" class="icon-btn" title="Fuente de las notas y configuración">⚙</button>
+        <button id="btn-open-folder" class="icon-btn" title="Abrir una carpeta local del ordenador"><span class="ic" data-icon="folderOpen"></span></button>
+        <button id="btn-reload" class="icon-btn" title="Recargar el índice de notas desde la fuente actual"><span class="ic" data-icon="reload"></span></button>
+        <button id="btn-theme" class="icon-btn" title="Tema: automático, claro u oscuro"><span class="ic" data-icon="contrast"></span></button>
+        <button id="btn-source" class="icon-btn" title="Fuente de las notas y configuración"><span class="ic" data-icon="sliders"></span></button>
     </header>
 
     <div id="layout">
@@ -29,8 +29,8 @@
                 <div class="new-tab-wrap">
                     <button id="btn-new-tab" class="icon-btn" title="Nueva pestaña">+</button>
                     <div id="new-tab-menu" class="hidden">
-                        <button data-action="graph">🕸 Vista de grafo</button>
-                        <button data-action="pick-note">📄 Elegir nota…</button>
+                        <button data-action="graph"><span class="ic" data-icon="graph"></span> Vista de grafo</button>
+                        <button data-action="pick-note"><span class="ic" data-icon="note"></span> Elegir nota…</button>
                     </div>
                 </div>
             </div>
@@ -51,7 +51,7 @@
             </p>
 
             <div class="source-card">
-                <h3>📂 Carpeta local</h3>
+                <h3><span class="ic" data-icon="folder"></span> Carpeta local</h3>
                 <p class="modal-hint">
                     En Chrome/Edge se usa la File System Access API y la carpeta se recuerda entre
                     sesiones (guardada en IndexedDB, con tu permiso). En otros navegadores se usa el
@@ -68,7 +68,7 @@
             <div class="source-divider"><span>o</span></div>
 
             <div class="source-card">
-                <h3>🐙 Repositorio de GitHub</h3>
+                <h3><span class="ic" data-icon="branch"></span> Repositorio de GitHub</h3>
                 <p class="modal-hint">
                     El token (PAT fine-grained con permiso <em>contents: read</em>) solo se guarda en
                     este navegador (localStorage) y solo se envía a <code>api.github.com</code>.

@@ -16,7 +16,7 @@ TD.tabs = (function () {
 
     function titleOf(tab) {
         if (tab.type === 'graph') {
-            return '🕸 Grafo';
+            return 'Grafo';
         }
         return TD.links.basename(tab.path);
     }
@@ -54,6 +54,9 @@ TD.tabs = (function () {
         // Tab strip element.
         var el = document.createElement('div');
         el.className = 'tab';
+        var icon = document.createElement('span');
+        icon.className = 'tab-icon ic';
+        icon.innerHTML = type === 'graph' ? TD.icons.graph : TD.icons.note;
         var title = document.createElement('span');
         title.className = 'tab-title';
         title.textContent = titleOf(tab);
@@ -66,6 +69,7 @@ TD.tabs = (function () {
             ev.stopPropagation();
             closeTab(tab.id);
         });
+        el.appendChild(icon);
         el.appendChild(title);
         el.appendChild(close);
         el.addEventListener('click', function () {

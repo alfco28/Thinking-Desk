@@ -64,7 +64,7 @@ TD.graphTab = (function () {
         stats.className = 'graph-stats';
         var reloadBtn = document.createElement('button');
         reloadBtn.className = 'tool-btn';
-        reloadBtn.textContent = '⟳ Recargar';
+        reloadBtn.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> Recargar';
         reloadBtn.title = 'Volver a leer todas las notas desde la fuente actual';
         toolbar.appendChild(search);
         toolbar.appendChild(stats);
@@ -93,7 +93,7 @@ TD.graphTab = (function () {
         async function build() {
             var src = TD.sources.get();
             if (!src) {
-                showStatus('Elige primero una fuente de notas (⚙).', true);
+                showStatus('Elige primero una fuente de notas (botón «Fuente» de la barra superior).', true);
                 return;
             }
             showStatus('Cargando notas…');

@@ -113,7 +113,7 @@ TD.sources = (function () {
             if (!res.ok) {
                 var msg;
                 if (res.status === 401) {
-                    msg = 'Token no válido o caducado (401). Revísalo en la fuente de notas (⚙).';
+                    msg = 'Token no válido o caducado (401). Revísalo en «Fuente de las notas» (barra superior).';
                 } else if (res.status === 403) {
                     var remaining = res.headers.get('X-RateLimit-Remaining');
                     msg = remaining === '0'
@@ -122,7 +122,7 @@ TD.sources = (function () {
                 } else if (res.status === 404) {
                     msg = token
                         ? 'Repositorio o ruta no encontrado (404) con ese token. Comprueba owner/repo/rama.'
-                        : 'Repositorio no encontrado (404). Si es privado, introduce un token en la fuente de notas (⚙).';
+                        : 'Repositorio no encontrado (404). Si es privado, introduce un token en «Fuente de las notas» (barra superior).';
                 } else {
                     msg = 'Error ' + res.status + ' de la API de GitHub.';
                 }
@@ -291,7 +291,7 @@ TD.sources = (function () {
 
         return {
             kind: 'local',
-            label: '📂 ' + dirName,
+            label: dirName,
             rootLabel: dirName + '/',
             sourceId: 'local:' + dirName,
             listFiles: walk,
@@ -334,7 +334,7 @@ TD.sources = (function () {
         files.sort(sortByPath);
         return {
             kind: 'local',
-            label: '📂 ' + topName,
+            label: topName,
             rootLabel: topName + '/',
             sourceId: 'local:' + topName,
             listFiles: async function () { return files; },

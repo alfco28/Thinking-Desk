@@ -19,7 +19,10 @@ TD.main = (function () {
             document.documentElement.setAttribute('data-theme', theme);
         }
         var btn = document.getElementById('btn-theme');
-        btn.textContent = theme === 'light' ? '☀️' : theme === 'dark' ? '🌙' : '🌓';
+        var themeIc = btn.querySelector('.ic');
+        if (themeIc) {
+            themeIc.innerHTML = TD.icons[theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'contrast'];
+        }
         btn.title = 'Tema actual: ' + (theme === 'auto' ? 'automático (según el sistema)' : theme === 'light' ? 'claro' : 'oscuro') +
             '. Clic para cambiar.';
     }
@@ -31,13 +34,17 @@ TD.main = (function () {
     function updateBadge() {
         var badge = document.getElementById('source-badge');
         var src = TD.sources.get();
-        if (src) {
-            badge.textContent = src.label + ' · ' + src.rootLabel;
-            badge.title = 'Fuente actual: ' + src.label + ' (raíz: ' + src.rootLabel + '). Clic para cambiar de fuente.';
-        } else {
-            badge.textContent = 'Elegir fuente de notas…';
-            badge.title = 'Clic para elegir de dónde leer las notas (carpeta local o repositorio de GitHub).';
-        }
+        badge.innerHTML = '';
+        var ic = document.createElement('span');
+        ic.className = 'ic';
+        ic.innerHTML = src ? (src.kind === 'local' ? TD.icons.folder : TD.icons.branch) : TD.icons.sliders;
+        var txt = document.createElement('span');
+        txt.textContent = src ? src.label + ' · ' + src.rootLabel : 'Elegir fuente de notas…';
+        badge.appendChild(ic);
+        badge.appendChild(txt);
+        badge.title = src
+            ? 'Fuente actual: ' + src.label + ' (raíz: ' + src.rootLabel + '). Clic para cambiar de fuente.'
+            : 'Clic para elegir de dónde leer las notas (carpeta local o repositorio de GitHub).';
     }
 
     // ---- Source resolution ----
@@ -304,6 +311,7 @@ TD.main = (function () {
         applySidebar();
         updateBadge();
         TD.tabs.init();
+        TD.ui.fillIcons();
         wireSourceModal();
 
         document.getElementById('btn-sidebar').addEventListener('click', function () {

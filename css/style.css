@@ -129,6 +129,79 @@ html, body {
     background: var(--hover);
 }
 
+/* ---------- Inline SVG icons ---------- */
+
+.ic {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.ic svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+
+.icon-btn .ic svg {
+    width: 17px;
+    height: 17px;
+}
+
+#new-tab-menu button {
+    display: flex;
+    align-items: center;
+}
+
+#new-tab-menu .ic svg {
+    width: 14px;
+    height: 14px;
+    margin-right: 4px;
+}
+
+.exp-icon svg {
+    width: 15px;
+    height: 15px;
+}
+
+.exp-toggle svg {
+    width: 10px;
+    height: 10px;
+    transition: transform 0.12s ease;
+}
+
+.exp-row.open .exp-toggle svg {
+    transform: rotate(90deg);
+}
+
+.tab-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+#source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#source-badge .ic svg {
+    width: 13px;
+    height: 13px;
+}
+
+.tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tool-btn .ic svg {
+    width: 14px;
+    height: 14px;
+}
+
 /* ---------- Layout: sidebar + main ---------- */
 
 #layout {
