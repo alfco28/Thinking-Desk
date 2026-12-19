@@ -11,6 +11,10 @@
         <button id="btn-sidebar" class="icon-btn" data-i18n-title="topbar.toggleSidebar"><span class="ic" data-icon="menu"></span></button>
         <span id="app-title" data-i18n="app.title">Thinking Desk · Notes</span>
         <button id="source-badge" data-i18n-title="badge.noSourceTitle"></button>
+        <div class="search-wrap">
+            <input id="global-search" type="text" autocomplete="off" data-i18n-ph="topbar.searchPh">
+            <div id="search-results" class="hidden"></div>
+        </div>
         <div class="spacer"></div>
         <button id="btn-reload" class="icon-btn" data-i18n-title="topbar.reload"><span class="ic" data-icon="reload"></span></button>
         <button id="btn-source" class="icon-btn" data-i18n-title="topbar.source"><span class="ic" data-icon="sliders"></span></button>
@@ -122,6 +126,7 @@
     <script src="js/tabs.js"></script>
     <script src="js/markdown_tab.js"></script>
     <script src="js/graph_tab.js"></script>
+    <script src="js/search.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

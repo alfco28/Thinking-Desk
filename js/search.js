@@ -1,0 +1,189 @@
+// Global search in the top bar: matches note titles (their paths) and note
+// contents. Contents are read once per source and cached; the cache is dropped
+// when the source changes. Results open in a Markdown tab and the matches are
+// highlighted inside the note (<mark class="search-hit">).
+window.TD = window.TD || {};
+
+TD.search = (function () {
+    var input = null;
+    var dropdown = null;
+    var cache = null; // { sourceId, texts: Map(path -> text), promise }
+    var debounceTimer = null;
+    var lastQuery = '';
+
+    function src() {
+        return TD.sources.get();
+    }
+
+    // Read every note once and cache the texts for the active source.
+    function ensureIndex() {
+        var s = src();
+        if (!s) {
+            return Promise.resolve(null);
+        }
+        if (cache && cache.sourceId === s.sourceId) {
+            return cache.promise;
+        }
+        var entry = { sourceId: s.sourceId, texts: new Map(), promise: null };
+        entry.promise = s.listNotes(true).then(function (notes) {
+            var limit = 8;
+            var idx = 0;
+            function worker() {
+                if (idx >= notes.length) {
+                    return Promise.resolve();
+                }
+                var f = notes[idx++];
+                return s.readText(f.path, false).then(function (text) {
+                    entry.texts.set(f.path, text);
+                }).catch(function () {
+                    // Unreadable note: just skip it.
+                }).then(worker);
+            }
+            var runners = [];
+            for (var k = 0; k < Math.min(limit, notes.length); k++) {
+                runners.push(worker());
+            }
+            return Promise.all(runners);
+        }).then(function () {
+            return entry;
+        });
+        cache = entry;
+        return entry.promise;
+    }
+
+    function invalidate() {
+        cache = null;
+    }
+
+    // Short excerpt of text around the first match of q.
+    function snippet(text, q) {
+        var i = text.toLowerCase().indexOf(q.toLowerCase());
+        if (i === -1) {
+            return '';
+        }
+        var start = Math.max(0, i - 40);
+        var end = Math.min(text.length, i + q.length + 60);
+        return (start > 0 ? '…' : '') + text.slice(start, end).replace(/\s+/g, ' ') + (end < text.length ? '…' : '');
+    }
+
+    // Search titles (paths) and contents.
+    // Returns a promise of { q, titles: [path], contents: [{ path, snip }] }.
+    function query(q) {
+        q = (q || '').trim();
+        if (!q) {
+            return Promise.resolve({ q: q, titles: [], contents: [] });
+        }
+        var all = TD.main ? TD.main.notePaths() : [];
+        var qLower = q.toLowerCase();
+        var titles = all.filter(function (p) {
+            return p.toLowerCase().indexOf(qLower) !== -1;
+        });
+        return ensureIndex().then(function (entry) {
+            var contents = [];
+            if (entry) {
+                entry.texts.forEach(function (text, path) {
+                    if (titles.indexOf(path) !== -1) {
+                        return; // already shown as a title match
+                    }
+                    if (text.toLowerCase().indexOf(qLower) !== -1) {
+                        contents.push({ path: path, snip: snippet(text, q) });
+                    }
+                });
+            }
+            return { q: q, titles: titles, contents: contents };
+        });
+    }
+
+    function close() {
+        if (dropdown) {
+            dropdown.classList.add('hidden');
+        }
+    }
+
+    function openHit(path) {
+        close();
+        if (input) {
+            input.value = '';
+        }
+        TD.tabs.openNote(path, { highlight: lastQuery });
+    }
+
+    function row(path, snip, isTitle) {
+        var el = document.createElement('div');
+        el.className = 'search-row' + (isTitle ? ' title-match' : '');
+        var name = document.createElement('div');
+        name.className = 'search-name';
+        name.innerHTML = TD.icons.note;
+        var label = document.createElement('span');
+        label.textContent = TD.links.basename(path);
+        name.appendChild(label);
+        var p = document.createElement('div');
+        p.className = 'qp-path';
+        p.textContent = path;
+        el.appendChild(name);
+        el.appendChild(p);
+        if (snip) {
+            var s = document.createElement('div');
+            s.className = 'search-snip';
+            s.textContent = snip;
+            el.appendChild(s);
+        }
+        el.addEventListener('click', function () {
+            openHit(path);
+        });
+        return el;
+    }
+
+    function render(results) {
+        lastQuery = results.q;
+        dropdown.innerHTML = '';
+        var total = results.titles.length + results.contents.length;
+        if (!results.q || !total) {
+            var empty = document.createElement('div');
+            empty.className = 'search-empty';
+            empty.textContent = TD.t('quickpick.empty');
+            dropdown.appendChild(empty);
+        } else {
+            results.titles.forEach(function (path) {
+                dropdown.appendChild(row(path, '', true));
+            });
+            results.contents.forEach(function (m) {
+                dropdown.appendChild(row(m.path, m.snip, false));
+            });
+        }
+        dropdown.classList.remove('hidden');
+    }
+
+    function init() {
+        input = document.getElementById('global-search');
+        dropdown = document.getElementById('search-results');
+        input.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(function () {
+                query(input.value).then(render);
+            }, 250);
+        });
+        input.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter') {
+                ev.preventDefault();
+                query(input.value).then(function (results) {
+                    var first = results.titles[0] || (results.contents[0] && results.contents[0].path);
+                    if (first) {
+                        lastQuery = results.q;
+                        openHit(first);
+                    }
+                });
+            } else if (ev.key === 'Escape') {
+                close();
+                input.blur();
+            }
+        });
+        document.addEventListener('click', function (ev) {
+            if (!ev.target.closest('.search-wrap')) {
+                close();
+            }
+        });
+    }
+
+    return { init: init, invalidate: invalidate, query: query };
+})();

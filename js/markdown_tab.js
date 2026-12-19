@@ -8,10 +8,11 @@ window.TD = window.TD || {};
 TD.markdownTab = (function () {
     // Mount the view for `path` (root-relative) inside `panel`. Returns a handle
     // with destroy().
-    function mount(panel, path) {
+    function mount(panel, path, opts) {
         var mode = 'pretty'; // 'pretty' | 'raw'
         var text = null;
         var destroyed = false;
+        var highlight = opts && opts.highlight ? String(opts.highlight) : '';
 
         panel.innerHTML = '';
         panel.classList.add('markdown-panel');
@@ -153,6 +154,43 @@ TD.markdownTab = (function () {
 
             content.innerHTML = '';
             content.appendChild(wrapper);
+            if (highlight) {
+                highlightMatches(wrapper, highlight);
+            }
+        }
+
+        // Wrap case-insensitive matches of q in <mark> inside text nodes.
+        function highlightMatches(rootEl, q) {
+            var needle = q.toLowerCase();
+            if (!needle) {
+                return;
+            }
+            var walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
+            var nodes = [];
+            while (walker.nextNode()) {
+                nodes.push(walker.currentNode);
+            }
+            nodes.forEach(function (node) {
+                var text = node.nodeValue;
+                var lower = text.toLowerCase();
+                var idx = lower.indexOf(needle);
+                if (idx === -1) {
+                    return;
+                }
+                var frag = document.createDocumentFragment();
+                var pos = 0;
+                while (idx !== -1) {
+                    frag.appendChild(document.createTextNode(text.slice(pos, idx)));
+                    var mark = document.createElement('mark');
+                    mark.className = 'search-hit';
+                    mark.textContent = text.slice(idx, idx + q.length);
+                    frag.appendChild(mark);
+                    pos = idx + q.length;
+                    idx = lower.indexOf(needle, pos);
+                }
+                frag.appendChild(document.createTextNode(text.slice(pos)));
+                node.parentNode.replaceChild(frag, node);
+            });
         }
 
         function renderRaw() {
@@ -187,6 +225,10 @@ TD.markdownTab = (function () {
         return {
             destroy: function () {
                 destroyed = true;
+            },
+            setHighlight: function (q) {
+                highlight = String(q || '');
+                render();
             }
         };
     }

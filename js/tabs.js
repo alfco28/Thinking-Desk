@@ -23,7 +23,7 @@ TD.tabs = (function () {
 
     function mountView(tab) {
         if (tab.type === 'markdown') {
-            tab.view = TD.markdownTab.mount(tab.panel, tab.path);
+            tab.view = TD.markdownTab.mount(tab.panel, tab.path, tab.opts);
         } else if (tab.type === 'graph') {
             tab.view = TD.graphTab.mount(tab.panel);
         }
@@ -44,11 +44,12 @@ TD.tabs = (function () {
         persist();
     }
 
-    function addTab(type, path) {
+    function addTab(type, path, opts) {
         var tab = {
             id: state.nextId++,
             type: type,
             path: path || null,
+            opts: opts || null,
             tabEl: null,
             panel: null,
             view: null
@@ -123,15 +124,22 @@ TD.tabs = (function () {
     }
 
     // Open a note: focus its tab if already open, otherwise create a new one.
-    function openNote(path) {
+    // opts.highlight (optional) is a search query to highlight inside the note.
+    function openNote(path, opts) {
         var existing = state.tabs.find(function (t) {
             return t.type === 'markdown' && t.path === path;
         });
         if (existing) {
+            if (opts && opts.highlight) {
+                existing.opts = opts;
+                if (existing.view && typeof existing.view.setHighlight === 'function') {
+                    existing.view.setHighlight(opts.highlight);
+                }
+            }
             activate(existing.id);
             return existing;
         }
-        return addTab('markdown', path);
+        return addTab('markdown', path, opts);
     }
 
     // Open the graph view: focus the existing graph tab if there is one.

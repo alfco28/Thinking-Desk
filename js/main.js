@@ -93,6 +93,7 @@ TD.main = (function () {
 
     async function activateSource(provider, meta) {
         TD.sources.set(provider, meta);
+        TD.search.invalidate();
         if (provider.kind === 'local') {
             // Local folder: hard offline mode, zero network requests from now on.
             TD.net.installOfflineGuard();
@@ -345,6 +346,7 @@ TD.main = (function () {
         TD.tabs.init();
         TD.ui.fillIcons();
         TD.i18n.apply();
+        TD.search.init();
         wireSourceModal();
 
         document.getElementById('btn-sidebar').addEventListener('click', function () {
