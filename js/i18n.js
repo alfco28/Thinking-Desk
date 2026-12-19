@@ -123,8 +123,6 @@ TD.i18n = (function () {
             "settings.themeDark": "Oscuro",
             "settings.language": "Idioma",
             "settings.accent": "Color de énfasis",
-            "lang.enGB": "English (United Kingdom)",
-            "lang.es": "Español (España)",
             "source.local": "Carpeta local",
             "source.localHintHtml": "En Chrome/Edge se usa la File System Access API y la carpeta se recuerda entre sesiones (guardada en IndexedDB, solo con tu permiso). En otros navegadores (incluido Safari) se usa el selector de carpeta estándar: funciona igual, pero hay que volver a elegirla al recargar la página. La carpeta elegida <strong>es</strong> la raíz: el explorador no puede subir de ahí. En modo local la app <strong>no realiza ninguna petición de red</strong>.",
             "source.pickFolder": "Elegir carpeta…",
