@@ -11,6 +11,19 @@ TD.explorer = (function () {
         return TD.sources.get();
     }
 
+    // Human-readable size: 812 B, 4.2 KB, 1.3 MB…
+    function formatSize(bytes) {
+        var n = Number(bytes) || 0;
+        var units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        var u = 0;
+        while (n >= 1024 && u < units.length - 1) {
+            n /= 1024;
+            u++;
+        }
+        var val = u === 0 ? String(n) : String(Math.round(n * 10) / 10);
+        return val + ' ' + units[u];
+    }
+
     // Build a nested tree from the flat list of root-relative paths.
     function buildTree() {
         var root = { name: '', relPath: '', type: 'dir', children: [] };
@@ -36,6 +49,16 @@ TD.explorer = (function () {
                 node = dirs[acc];
             }
         });
+        // Aggregate sizes bottom-up so every folder shows its total size.
+        function sumSizes(node) {
+            var total = 0;
+            node.children.forEach(function (c) {
+                total += c.type === 'file' ? (c.file ? c.file.size : 0) : sumSizes(c);
+            });
+            node.size = total;
+            return total;
+        }
+        sumSizes(root);
         // Folders first, then files, both alphabetically (Spanish locale).
         function sortRec(node) {
             node.children.sort(function (a, b) {
@@ -70,9 +93,13 @@ TD.explorer = (function () {
         name.className = 'exp-name';
         name.textContent = node.name;
         name.title = node.relPath;
+        var size = document.createElement('span');
+        size.className = 'exp-size';
+        size.textContent = formatSize(node.type === 'file' ? (node.file ? node.file.size : 0) : (node.size || 0));
         row.appendChild(toggle);
         row.appendChild(icon);
         row.appendChild(name);
+        row.appendChild(size);
 
         if (node.type === 'dir') {
             var isOpen = open.has(node.relPath);

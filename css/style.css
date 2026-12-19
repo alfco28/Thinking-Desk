@@ -268,8 +268,24 @@ body.sidebar-hidden #sidebar {
     flex: none;
 }
 
+.exp-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.exp-size {
+    margin-left: auto;
+    padding-left: 8px;
+    font-size: 11px;
+    color: var(--fg-dim);
+    font-variant-numeric: tabular-nums;
+    flex: none;
+}
+
 .exp-children {
-    padding-left: 16px;
+    margin-left: 13px;
+    padding-left: 10px;
+    border-left: 1px solid var(--border);
 }
 
 .exp-empty {
