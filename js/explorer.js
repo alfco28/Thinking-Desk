@@ -136,14 +136,19 @@ TD.explorer = (function () {
             return;
         }
         var tree = buildTree();
-        var open = openFolders();
-        // Expand the top level by default so the structure is visible at first glance.
-        tree.children.forEach(function (child) {
-            if (child.type === 'dir' && !open.has(child.relPath)) {
-                open.add(child.relPath);
-            }
-        });
-        saveOpenFolders(open);
+        var savedOpen = TD.store.get('tdgna_open_folders', null);
+        var open = new Set(Array.isArray(savedOpen) ? savedOpen : []);
+        if (!Array.isArray(savedOpen)) {
+            // First run only: expand the top level so the structure is visible.
+            // Afterwards the saved state is respected, so top-level folders can
+            // be collapsed like any other folder.
+            tree.children.forEach(function (child) {
+                if (child.type === 'dir') {
+                    open.add(child.relPath);
+                }
+            });
+            saveOpenFolders(open);
+        }
         tree.children.forEach(function (child) {
             renderRow(child, rootEl, open);
         });
