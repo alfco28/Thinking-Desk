@@ -101,6 +101,9 @@ TD.main = (function () {
     async function activateSource(provider, meta) {
         TD.sources.set(provider, meta);
         TD.search.invalidate();
+        if (TD.graphTab && TD.graphTab.reset) {
+            TD.graphTab.reset(); // drop a stashed graph from the previous source
+        }
         if (provider.kind === 'local') {
             // Local folder: hard offline mode, zero network requests from now on.
             TD.net.installOfflineGuard();

@@ -43,7 +43,22 @@ TD.graphTab = (function () {
         return idx === -1 ? '' : path.slice(0, idx);
     }
 
+    // Detached graph UI kept alive after its tab is closed, so reopening the
+    // graph tab is instant instead of re-reading every note from the source.
+    var stash = null;
+
     function mount(panel) {
+        if (stash && stash !== panel) {
+            // Re-attach the stashed graph into the new panel.
+            panel.innerHTML = '';
+            panel.classList.add('graph-tab-panel');
+            while (stash.firstChild) {
+                panel.appendChild(stash.firstChild);
+            }
+            var stashedView = stash._view;
+            stash = null;
+            return stashedView;
+        }
         var destroyed = false;
         var simulation = null;
         var svg = null;
@@ -341,21 +356,23 @@ TD.graphTab = (function () {
             showStatus(err.message, true);
         });
 
-        return {
+        var view = {
             destroy: function () {
-                destroyed = true;
-                if (simulation) {
-                    simulation.stop();
-                }
-                if (panel._graphRO) {
-                    panel._graphRO.disconnect();
-                }
-                if (panel._graphOnResize) {
-                    window.removeEventListener('resize', panel._graphOnResize);
-                }
+                // Do not tear the graph down: tabs.js detaches the panel right
+                // after this call, so stash it (DOM, listeners and the settled
+                // simulation all stay alive) and let the next mount() re-attach
+                // it instantly.
+                stash = panel;
+                stash._view = view;
             }
         };
+        return view;
     }
 
-    return { mount: mount };
+    // Drop a stashed graph (e.g. when the note source changes).
+    function reset() {
+        stash = null;
+    }
+
+    return { mount: mount, reset: reset };
 })();
