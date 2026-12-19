@@ -8,7 +8,7 @@ publicar tal cual en GitHub Pages.
 
 ## Fuentes de notas
 
-La app lee las notas de una de estas dos fuentes (botón «Fuente», arriba a la derecha):
+La app lee las notas de una de estas tres fuentes (botón «Fuente», arriba a la derecha):
 
 - **Carpeta local**: abre cualquier carpeta del ordenador, al estilo VS Code.
   - En Chrome/Edge usa la File System Access API: la carpeta se recuerda entre
@@ -29,14 +29,33 @@ La app lee las notas de una de estas dos fuentes (botón «Fuente», arriba a la
     `api.github.com`; se puede revocar cuando quieras desde los ajustes de GitHub.
   - También se puede fijar el repo por URL:
     `?source=github&owner=…&repo=…&branch=…&root=notes`
+- **Proyecto de GitLab**: cualquier instancia (gitlab.com o self-hosted), público o
+  privado.
+  - Se lee con la API v4 (`/api/v4`): árbol del proyecto paginado (`repository/tree`) y
+    archivos en crudo por `repository/files/:path/raw`.
+  - Los proyectos públicos no necesitan token; los privados usan un personal access token
+    con permiso `read_api`, enviado solo como cabecera `PRIVATE-TOKEN` al host de la
+    instancia. El token solo se guarda en el localStorage del navegador.
+  - También se puede fijar el proyecto por URL:
+    `?source=gitlab&host=gitlab.com&project=owner%2Frepo&branch=…&root=notes`
 
-En ambos casos las rutas internas de la app son relativas a la raíz de la fuente (la
+En todos los casos las rutas internas de la app son relativas a la raíz de la fuente (la
 carpeta elegida, o la carpeta de notas dentro del repo).
 
 ## Vistas
 
-- **Sidebar** (ocultable con el botón de menú de la barra superior): explorador de
-  archivos con la raíz en la fuente; las carpetas se pliegan y despliegan con su chevron.
+- **Barra superior**: botón de menú (oculta/muestra la sidebar), insignia con la fuente
+  activa (clic para cambiar de fuente y ajustar la app), **buscador global** (busca en el
+  título y en el contenido de todas las notas; Enter abre el primer resultado y las
+  coincidencias se resaltan dentro de la nota abierta), botón de recarga y botón de
+  ajustes.
+- **Sidebar**: explorador de archivos con la raíz en la fuente; las carpetas se pliegan y
+  despliegan con su chevron, a la derecha de cada fila aparece el tamaño (del archivo, o el
+  total acumulado en las carpetas) y las carpetas abiertas muestran líneas de árbol hasta
+  su contenido.
+- **Ajustes** (en el mismo modal de la fuente): tema (automático del dispositivo, claro u
+  oscuro), idioma (inglés británico por defecto, o español) y color de énfasis (naranja por
+  defecto), además del selector de carpeta local y los formularios de GitHub y GitLab.
 - **Pestañas** (área principal, botón `+`):
   - **Nota Markdown**: la nota renderizada (marked + DOMPurify) o en texto plano. Los
     enlaces internos a otras notas `.md` se abren en pestañas; las imágenes y otros
@@ -64,12 +83,14 @@ repo, raíz `notes/`, que contiene notas de ejemplo para probar).
 index.html          estructura de la app
 css/style.css       estilos y tema claro/oscuro/automático
 js/config.js        namespace, almacenamiento, iconos SVG y estado de la UI
-js/source.js        fuentes de notas: repo de GitHub + carpeta local
+js/i18n.js          textos de la UI (inglés británico por defecto, español)
+js/source.js        fuentes de notas: GitHub, GitLab y carpeta local
 js/links.js         parseo de wikilinks y enlaces Markdown
 js/explorer.js      árbol de archivos de la sidebar
 js/tabs.js          barra de pestañas (drag & drop) y persistencia
 js/markdown_tab.js  vista de nota (bonita / texto plano)
 js/graph_tab.js     vista de grafo con D3
+js/search.js        buscador global (título y contenido) de la barra superior
 js/main.js          arranque, modal de fuente y selector rápido de notas
 vendor/             DOMPurify, marked y D3 vendorizados (sin CDN)
 notes/              notas de ejemplo
@@ -93,5 +114,6 @@ notes/              notas de ejemplo
 - Con carpeta local activa no se realiza ninguna petición de red (guardián que bloquea
   cualquier fetch http/https) y se bloquean las imágenes externas de las notas; solo se
   usa localStorage/IndexedDB del propio navegador.
-- El token de GitHub solo sale del navegador hacia `api.github.com`; usa un PAT
-  fine-grained limitado al repo de notas y revócalo cuando ya no lo necesites.
+- El token de GitHub solo sale del navegador hacia `api.github.com` y el de GitLab solo
+  hacia el host de la instancia indicada; usa tokens con el mínimo permiso necesario
+  (`contents: read` / `read_api`) y revócalos cuando ya no los necesites.
