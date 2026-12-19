@@ -1016,3 +1016,90 @@ body.mobile.sidebar-hidden #sidebar {
 body.mobile:not(.sidebar-hidden) #main {
     display: none;
 }
+
+/* ---------- Mobile polish ---------- */
+
+body.mobile #topbar {
+    height: 50px;
+    gap: 6px;
+    padding: 0 8px;
+}
+
+body.mobile #layout {
+    height: calc(100% - 50px);
+}
+
+body.mobile #app-title {
+    display: none; /* room for the search on narrow screens */
+}
+
+body.mobile .search-wrap {
+    flex: 1;
+    min-width: 0;
+}
+
+body.mobile #global-search {
+    width: 100%;
+}
+
+body.mobile #search-results {
+    position: fixed;
+    top: 54px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+    max-height: 55vh;
+}
+
+body.mobile #source-badge {
+    max-width: 30vw;
+    padding: 4px 9px;
+}
+
+/* Bigger tap targets on touch screens. */
+body.mobile .icon-btn {
+    width: 38px;
+    height: 38px;
+    flex: none;
+}
+
+body.mobile .exp-row {
+    padding: 8px 10px;
+    margin: 0 4px;
+}
+
+body.mobile .qp-row {
+    padding: 10px;
+}
+
+/* Modals open as a bottom sheet. */
+body.mobile .modal {
+    align-items: flex-end;
+    padding: 0;
+}
+
+body.mobile .modal-box {
+    width: 100%;
+    max-width: 100vw;
+    max-height: 94vh;
+    border-radius: 14px 14px 0 0;
+    border-bottom: none;
+}
+
+/* Graph toolbar and canvas adapt to touch. */
+body.mobile .graph-toolbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+}
+
+body.mobile .graph-toolbar input {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+}
+
+body.mobile .graph-svg {
+    touch-action: none;
+}

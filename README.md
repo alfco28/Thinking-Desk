@@ -106,6 +106,12 @@ notes/              notas de ejemplo
   sesiones.
 - Para máxima compatibilidad se evita `for await` y APIs recientes; el redimensionado del
   grafo usa ResizeObserver cuando existe y, si no, el evento `resize` de la ventana.
+- En móviles y tablets en vertical la app usa la **versión móvil**: la sidebar ocupa todo el
+  ancho de la pantalla, está oculta por defecto y se cierra sola al abrir una nota; la barra
+  superior se compacta (sin título, buscador a ancho completo) y los modales se abren como
+  hoja inferior. En tablets en horizontal y en ordenadores se ve la versión de escritorio.
+  La detección usa `matchMedia` (`max-width: 900px` o puntero táctil en vertical) y reacciona
+  al girar la pantalla.
 
 ## Seguridad y privacidad
 
