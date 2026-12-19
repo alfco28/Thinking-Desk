@@ -76,6 +76,16 @@ TD.setTheme = function (theme) {
     TD.store.set('tdgna_theme', theme);
 };
 
+TD.DEFAULT_ACCENT = '#f97316'; // orange by default
+
+TD.getAccent = function () {
+    return TD.store.get('tdgna_accent', TD.DEFAULT_ACCENT);
+};
+
+TD.setAccent = function (colour) {
+    TD.store.set('tdgna_accent', colour || TD.DEFAULT_ACCENT);
+};
+
 TD.getSidebarVisible = function () {
     return TD.store.get('tdgna_sidebar_visible', true);
 };

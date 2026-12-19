@@ -12,9 +12,7 @@
         <span id="app-title" data-i18n="app.title">Thinking Desk · Notes</span>
         <button id="source-badge" data-i18n-title="badge.noSourceTitle"></button>
         <div class="spacer"></div>
-        <button id="btn-open-folder" class="icon-btn" data-i18n-title="topbar.openFolder"><span class="ic" data-icon="folderOpen"></span></button>
         <button id="btn-reload" class="icon-btn" data-i18n-title="topbar.reload"><span class="ic" data-icon="reload"></span></button>
-        <button id="btn-theme" class="icon-btn" data-i18n-title="topbar.theme"><span class="ic" data-icon="contrast"></span></button>
         <button id="btn-source" class="icon-btn" data-i18n-title="topbar.source"><span class="ic" data-icon="sliders"></span></button>
     </header>
 
@@ -72,6 +70,26 @@
                     <button id="cfg-defaults" data-i18n="source.defaults">Default values</button>
                 </div>
                 <p id="cfg-status" class="modal-hint"></p>
+            </div>
+
+            <div class="source-card">
+                <h3><span class="ic" data-icon="sliders"></span> <span data-i18n="settings.appearance">Appearance and language</span></h3>
+                <label><span data-i18n="settings.theme">Theme</span>
+                    <select id="cfg-theme">
+                        <option value="auto" data-i18n="settings.themeAuto">Device default</option>
+                        <option value="light" data-i18n="settings.themeLight">Light</option>
+                        <option value="dark" data-i18n="settings.themeDark">Dark</option>
+                    </select>
+                </label>
+                <label><span data-i18n="settings.language">Language</span>
+                    <select id="cfg-lang">
+                        <option value="en-GB" data-i18n="lang.enGB">English (United Kingdom)</option>
+                        <option value="es" data-i18n="lang.es">Español (España)</option>
+                    </select>
+                </label>
+                <label><span data-i18n="settings.accent">Accent colour</span>
+                    <input id="cfg-accent" type="color" value="#f97316">
+                </label>
             </div>
 
             <div class="modal-actions">

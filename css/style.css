@@ -856,3 +856,29 @@ body.sidebar-hidden #sidebar {
     min-width: 12em;
     background: var(--bg-alt);
 }
+
+/* ---------- Settings selects and colour input ---------- */
+
+.modal-box select {
+    display: block;
+    width: 100%;
+    margin-top: 3px;
+    font: inherit;
+    padding: 6px 9px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--fg);
+}
+
+.modal-box input[type="color"] {
+    display: block;
+    width: 100%;
+    height: 34px;
+    margin-top: 3px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg);
+    cursor: pointer;
+}

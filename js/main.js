@@ -18,13 +18,22 @@ TD.main = (function () {
         } else {
             document.documentElement.setAttribute('data-theme', theme);
         }
-        var btn = document.getElementById('btn-theme');
-        var themeIc = btn.querySelector('.ic');
-        if (themeIc) {
-            themeIc.innerHTML = TD.icons[theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'contrast'];
+    }
+
+    // Accent colour: set --accent and a contrasting --accent-fg on <html>.
+    function applyAccent() {
+        var colour = TD.getAccent() || TD.DEFAULT_ACCENT;
+        document.documentElement.style.setProperty('--accent', colour);
+        var m = /^#([0-9a-f]{6})$/i.exec(colour);
+        var r = 255, g = 255, b = 255;
+        if (m) {
+            var n = parseInt(m[1], 16);
+            r = (n >> 16) & 255;
+            g = (n >> 8) & 255;
+            b = n & 255;
         }
-        btn.title = TD.t('settings.theme') + ': ' +
-            TD.t(theme === 'auto' ? 'settings.themeAuto' : theme === 'light' ? 'settings.themeLight' : 'settings.themeDark') + '.';
+        var luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        document.documentElement.style.setProperty('--accent-fg', luminance > 0.6 ? '#101319' : '#ffffff');
     }
 
     function applySidebar() {
@@ -143,6 +152,9 @@ TD.main = (function () {
 
     function openSourceModal() {
         fillGithubForm();
+        document.getElementById('cfg-theme').value = TD.getTheme();
+        document.getElementById('cfg-lang').value = TD.i18n.lang();
+        document.getElementById('cfg-accent').value = TD.getAccent();
         setCfgStatus('', false);
         setLocalStatus('', false);
         var reopen = document.getElementById('src-reopen-folder');
@@ -246,6 +258,19 @@ TD.main = (function () {
             document.getElementById('cfg-branch').value = TD.DEFAULT_CONFIG.branch;
             document.getElementById('cfg-root').value = TD.DEFAULT_CONFIG.notesRoot;
         });
+        // Appearance / language settings.
+        document.getElementById('cfg-theme').addEventListener('change', function (ev) {
+            TD.setTheme(ev.target.value);
+            applyTheme();
+        });
+        document.getElementById('cfg-lang').addEventListener('change', function (ev) {
+            TD.i18n.setLang(ev.target.value);
+            window.location.reload(); // re-render every string in the new language
+        });
+        document.getElementById('cfg-accent').addEventListener('input', function (ev) {
+            TD.setAccent(ev.target.value);
+            applyAccent();
+        });
     }
 
     // ---- Quick note picker ("Elegir nota…") ----
@@ -314,6 +339,7 @@ TD.main = (function () {
 
     async function init() {
         applyTheme();
+        applyAccent();
         applySidebar();
         updateBadge();
         TD.tabs.init();
@@ -325,12 +351,6 @@ TD.main = (function () {
             var visible = !TD.getSidebarVisible();
             TD.setSidebarVisible(visible);
             applySidebar();
-        });
-        document.getElementById('btn-theme').addEventListener('click', function () {
-            var order = ['auto', 'light', 'dark'];
-            var next = order[(order.indexOf(TD.getTheme()) + 1) % order.length];
-            TD.setTheme(next);
-            applyTheme();
         });
         document.getElementById('btn-reload').addEventListener('click', function () {
             // Drop the cached note contents and reload: the source is re-read.
@@ -348,8 +368,6 @@ TD.main = (function () {
             }
             window.location.reload();
         });
-        document.getElementById('btn-open-folder').addEventListener('click', doPickFolder);
-
         var resolved = await resolveInitialSource();
         if (resolved) {
             await activateSource(resolved.provider, resolved.meta);
