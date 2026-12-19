@@ -233,7 +233,7 @@ TD.main = (function () {
         try {
             var files = await provider.listFiles(true);
             var notes = files.filter(function (f) { return /\.md$/i.test(f.path); }).length;
-            setCfgStatus(TD.t('source.okFiles', { files: files.length, notes: notes, root: cfg.notesRoot || '(root)' }), false);
+            setCfgStatus(TD.t('source.okFiles', { files: files.length, notes: notes, root: cfg.notesRoot || '' }), false);
         } catch (err) {
             setCfgStatus(err.message, true);
             return;
@@ -252,7 +252,7 @@ TD.main = (function () {
             var provider = TD.sources.github(cfg, token);
             var files = await provider.listFiles(true);
             var notes = files.filter(function (f) { return /\.md$/i.test(f.path); }).length;
-            setCfgStatus(TD.t('source.okTest', { files: files.length, notes: notes, root: cfg.notesRoot || '(root)' }), false);
+            setCfgStatus(TD.t('source.okTest', { files: files.length, notes: notes, root: cfg.notesRoot || '' }), false);
         } catch (err) {
             setCfgStatus(err.message, true);
         }
@@ -292,7 +292,7 @@ TD.main = (function () {
         try {
             var files = await provider.listFiles(true);
             var notes = files.filter(function (f) { return /\.md$/i.test(f.path); }).length;
-            setGlStatus(TD.t('source.okFiles', { files: files.length, notes: notes, root: cfg.notesRoot || '(root)' }), false);
+            setGlStatus(TD.t('source.okFiles', { files: files.length, notes: notes, root: cfg.notesRoot || '' }), false);
         } catch (err) {
             setGlStatus(err.message, true);
             return;
@@ -311,7 +311,7 @@ TD.main = (function () {
             var provider = TD.sources.gitlab(cfg, token);
             var files = await provider.listFiles(true);
             var notes = files.filter(function (f) { return /\.md$/i.test(f.path); }).length;
-            setGlStatus(TD.t('source.okTest', { files: files.length, notes: notes, root: cfg.notesRoot || '(root)' }), false);
+            setGlStatus(TD.t('source.okTest', { files: files.length, notes: notes, root: cfg.notesRoot || '' }), false);
         } catch (err) {
             setGlStatus(err.message, true);
         }

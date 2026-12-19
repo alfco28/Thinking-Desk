@@ -4,7 +4,7 @@
 //
 //   provider.kind        'github' | 'gitlab' | 'local'
 //   provider.label       short text for the top bar badge
-//   provider.rootLabel   text for the sidebar header (e.g. "notes/")
+//   provider.rootLabel   text for the sidebar header (e.g. "notes/", or "/" at the repo root)
 //   provider.sourceId    prefix for the note-content cache keys
 //   provider.listFiles(force)   -> [{ path, size, sha, ... }]
 //   provider.listNotes(force)   -> same, filtered to .md
@@ -248,7 +248,7 @@ TD.sources = (function () {
         return {
             kind: 'github',
             label: cfg.owner + '/' + cfg.repo + '@' + cfg.branch,
-            rootLabel: (cfg.notesRoot || '(raíz)') + '/',
+            rootLabel: cfg.notesRoot ? cfg.notesRoot + '/' : '/',
             sourceId: sourceId,
             listFiles: listFiles,
             listNotes: listNotes,
@@ -424,7 +424,7 @@ TD.sources = (function () {
         return {
             kind: 'gitlab',
             label: project + '@' + branch,
-            rootLabel: (cfg.notesRoot || '(raiz)') + '/',
+            rootLabel: cfg.notesRoot ? cfg.notesRoot + '/' : '/',
             sourceId: sourceId,
             listFiles: listFiles,
             listNotes: listNotes,
