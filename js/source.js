@@ -266,10 +266,16 @@ TD.sources = (function () {
                 return filesCache;
             }
             handles.clear();
+            // Plain async-iterator loop (no "for await") for maximum compatibility.
             async function recurse(dir, prefix) {
-                for await (var pair of dir.entries()) {
-                    var name = pair[0];
-                    var entry = pair[1];
+                var it = dir.entries();
+                while (true) {
+                    var step = await it.next();
+                    if (step.done) {
+                        break;
+                    }
+                    var name = step.value[0];
+                    var entry = step.value[1];
                     var p = prefix ? prefix + '/' + name : name;
                     if (entry.kind === 'directory') {
                         await recurse(entry, p);
@@ -377,6 +383,12 @@ TD.sources = (function () {
                 e.name = 'AbortError';
                 reject(e);
             };
+            // Safari 16.4+ fires the 'cancel' event on the file input.
+            input.addEventListener('cancel', function () {
+                var e = new Error('cancelled');
+                e.name = 'AbortError';
+                reject(e);
+            }, { once: true });
             input.click();
         });
     }

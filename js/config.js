@@ -134,3 +134,24 @@ TD.ui.escapeHtml = function (str) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
     });
 };
+
+// ---- Network guard for the local-folder source ----
+// With a local folder active the app must perform NO network request at all, so
+// the notes never leave the device: any http(s) fetch is rejected.
+TD.net = {
+    offline: false,
+    installOfflineGuard: function () {
+        if (TD.net.offline || !window.fetch) {
+            return;
+        }
+        TD.net.offline = true;
+        var origFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+            var url = typeof input === 'string' ? input : (input && input.url) || '';
+            if (/^https?:/i.test(url)) {
+                return Promise.reject(new Error('Fuente local: la app no realiza peticiones de red. URL bloqueada: ' + url));
+            }
+            return origFetch(input, init);
+        };
+    }
+};

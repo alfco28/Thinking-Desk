@@ -847,3 +847,12 @@ body.sidebar-hidden #sidebar {
 .tab.drop-after {
     box-shadow: inset -2px 0 0 var(--accent);
 }
+
+/* External images blocked in local (offline) mode */
+.markdown-body img.img-blocked {
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    min-height: 2.2em;
+    min-width: 12em;
+    background: var(--bg-alt);
+}

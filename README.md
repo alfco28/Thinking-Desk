@@ -1,90 +1,97 @@
 # Thinking Desk · Graph Notes App
 
-A small static web app (plain HTML/CSS/JS, no build step) to browse a folder of
-Markdown notes with a file explorer, note tabs and a force-directed **graph
-view** of the links between notes. Everything runs **entirely in the user's
-browser**: there is no backend, so it can be published on GitHub Pages as-is.
+Aplicación web estática (HTML/CSS/JS puro, sin paso de build) para navegar por una
+carpeta de notas Markdown con un explorador de archivos, pestañas de nota y una vista
+de **grafo dirigido por fuerzas** con los enlaces entre notas. Todo se ejecuta
+**enteramente en el navegador del usuario**: no hay ningún backend, así que se puede
+publicar tal cual en GitHub Pages.
 
-## Note sources
+## Fuentes de notas
 
-The app reads notes from one of two sources, chosen in the app (⚙ button):
+La app lee las notas de una de estas dos fuentes (botón «Fuente», arriba a la derecha):
 
-- **📂 Carpeta local** — open any folder on your computer, VS Code style.
-  - In Chrome/Edge it uses the [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_Access_API):
-    the chosen folder is remembered between sessions (handle stored in
-    IndexedDB, only after your permission grant).
-  - In other browsers it falls back to the standard folder picker
-    (`<input webkitdirectory>`); it works the same, but the folder must be
-    picked again after a reload.
-  - The picked folder **is** the root: the explorer cannot go above it.
-- **🐙 Repositorio de GitHub** — public or private.
-  - Public repos are read through `raw.githubusercontent.com` (no token
-    needed, not rate-limited).
-  - Private repos need a **fine-grained personal access token** with
-    `contents: read` on that repo. The token is stored only in the browser's
-    localStorage and is only ever sent to `api.github.com`; revoke it anytime
-    from your GitHub settings.
-  - The repo can also be fixed via URL parameters:
+- **Carpeta local**: abre cualquier carpeta del ordenador, al estilo VS Code.
+  - En Chrome/Edge usa la File System Access API: la carpeta se recuerda entre
+    sesiones (handle guardado en IndexedDB, solo con tu permiso).
+  - En el resto de navegadores (incluido Safari) usa el selector de carpeta estándar
+    (`<input webkitdirectory>`): funciona igual, pero hay que volver a elegirla al
+    recargar la página.
+  - La carpeta elegida **es** la raíz: el explorador no puede subir de ahí.
+  - Modo 100 % local: con una carpeta local activa la app **no realiza ninguna petición
+    de red** (un guardián bloquea cualquier fetch http/https), las imágenes externas de
+    las notas se bloquean y la barra superior muestra un candado con «sin red». Tus notas
+    no salen del dispositivo.
+- **Repositorio de GitHub**: público o privado.
+  - Los públicos se leen por `raw.githubusercontent.com` (sin token y sin límite de
+    peticiones).
+  - Los privados necesitan un token personal (PAT fine-grained con `contents: read`).
+    El token solo se guarda en el localStorage del navegador y solo se envía a
+    `api.github.com`; se puede revocar cuando quieras desde los ajustes de GitHub.
+  - También se puede fijar el repo por URL:
     `?source=github&owner=…&repo=…&branch=…&root=notes`
 
-In both cases all paths inside the app are relative to the source root
-(the picked folder, or the notes folder inside the repo).
+En ambos casos las rutas internas de la app son relativas a la raíz de la fuente (la
+carpeta elegida, o la carpeta de notas dentro del repo).
 
-## Views
+## Vistas
 
-- **Sidebar** (hideable with ☰): file explorer rooted at the source root.
-- **Tabs** (main area, `+` button):
-  - **Markdown tab**: a note rendered pretty (marked + DOMPurify) or as plain
-    text. Internal links to other `.md` notes open in new tabs; images and other
-    files resolve relative to the note. Read-only for now (no editing).
-  - **Graph tab**: every `.md` note is a node; edges are Markdown links
-    `[text](note.md)` and wikilinks `[[Note]]` between notes. Click a node to
-    open it, double-click to centre it, drag nodes to rearrange, drag the
-    background to pan, mouse wheel to zoom, hover to highlight neighbours, and
-    the search box to find/centre notes.
+- **Sidebar** (ocultable con el botón de menú de la barra superior): explorador de
+  archivos con la raíz en la fuente; las carpetas se pliegan y despliegan con su chevron.
+- **Pestañas** (área principal, botón `+`):
+  - **Nota Markdown**: la nota renderizada (marked + DOMPurify) o en texto plano. Los
+    enlaces internos a otras notas `.md` se abren en pestañas; las imágenes y otros
+    archivos se resuelven respecto a la nota. Las pestañas se reordenan arrastrándolas
+    (drag and drop) y el orden se recuerda entre sesiones.
+  - **Vista de grafo**: cada nota `.md` es un nodo; las aristas son enlaces Markdown
+    `[texto](nota.md)` y wikilinks `[[Nota]]`. Clic en un nodo para abrirlo, doble clic
+    para centrarlo, arrastrar un nodo para moverlo, arrastrar el fondo para desplazarse,
+    rueda del ratón para zoom, pasar el ratón para resaltar vecinos, y caja de búsqueda
+    para localizar y centrar notas. La vista ocupa todo el espacio de su pestaña.
 
-## Publishing on GitHub Pages
+## Publicar en GitHub Pages
 
-1. Make the repository **public** (Settings → General → Danger Zone →
-   *Change visibility* → Public). Free Pages for private repos would need a
-   paid plan.
-2. Settings → Pages → *Deploy from a branch* → branch `main`, folder `/ (root)`.
-3. The app is then served at
-   `https://<owner>.github.io/Thinking-Desk-Graph-Notes-App/`.
+1. Haz el repositorio **público** (Settings → General → Danger Zone → Change visibility
+   → Public).
+2. Settings → Pages → Deploy from a branch → rama `main`, carpeta `/ (root)`.
+3. La app quedará servida en `https://<owner>.github.io/Thinking-Desk-Graph-Notes-App/`.
 
-Open it and pick the source with ⚙ (by default it suggests this repo itself,
-`alfco28/Thinking-Desk-Graph-Notes-App`, root `notes`, which contains sample
-notes for testing).
+Abre la URL y elige la fuente con el botón «Fuente» (por defecto sugiere este mismo
+repo, raíz `notes/`, que contiene notas de ejemplo para probar).
 
-## Project layout
+## Estructura del proyecto
 
 ```
-index.html          app shell
-css/style.css       styles + light/dark/auto theme
-js/config.js        namespace, storage helpers, persisted UI state
-js/source.js        note sources: GitHub repo + local folder (provider interface)
-js/links.js         wikilink/markdown link parsing and path resolution
-js/explorer.js      sidebar file tree
-js/tabs.js          tab bar management and persistence
-js/markdown_tab.js  note view (pretty/raw)
-js/graph_tab.js     D3 force-directed graph view
-js/main.js          boot, source picker modal, quick note picker
-vendor/             DOMPurify, marked and D3, vendored locally (no CDN)
-notes/              sample notes (test data)
+index.html          estructura de la app
+css/style.css       estilos y tema claro/oscuro/automático
+js/config.js        namespace, almacenamiento, iconos SVG y estado de la UI
+js/source.js        fuentes de notas: repo de GitHub + carpeta local
+js/links.js         parseo de wikilinks y enlaces Markdown
+js/explorer.js      árbol de archivos de la sidebar
+js/tabs.js          barra de pestañas (drag & drop) y persistencia
+js/markdown_tab.js  vista de nota (bonita / texto plano)
+js/graph_tab.js     vista de grafo con D3
+js/main.js          arranque, modal de fuente y selector rápido de notas
+vendor/             DOMPurify, marked y D3 vendorizados (sin CDN)
+notes/              notas de ejemplo
 ```
 
-## Browser support
+## Navegadores soportados
 
-Any modern browser for the GitHub source. The local-folder source needs the
-File System Access API (Chrome/Edge 86+) for the folder to persist between
-sessions; elsewhere the `webkitdirectory` fallback works but asks for the
-folder again on each reload. Private GitHub repos work in every browser
-(they go through the REST API with the token).
+- Fuente GitHub: cualquier navegador moderno.
+- Carpeta local: Chrome/Edge 86+ la recuerdan entre sesiones (File System Access API).
+  En Safari 14.1+ y otros navegadores funciona con el selector `webkitdirectory`, pero
+  hay que volver a elegir la carpeta tras cada recarga. En navegación privada el guardado
+  local es best-effort: la app sigue funcionando, solo que no recuerda el estado entre
+  sesiones.
+- Para máxima compatibilidad se evita `for await` y APIs recientes; el redimensionado del
+  grafo usa ResizeObserver cuando existe y, si no, el evento `resize` de la ventana.
 
-## Security notes
+## Seguridad y privacidad
 
-- Rendered Markdown is sanitised with DOMPurify before injection.
-- Library files are vendored locally (`vendor/`), not loaded from a CDN.
-- The GitHub token never leaves the browser except to `api.github.com`
-  (Authorization header); it is stored in localStorage, so use a fine-grained
-  token scoped to the notes repo and revoke it when you no longer need it.
+- El Markdown renderizado se sanitiza con DOMPurify antes de inyectarse en el DOM.
+- Las librerías van vendorizadas en `vendor/`, sin CDN.
+- Con carpeta local activa no se realiza ninguna petición de red (guardián que bloquea
+  cualquier fetch http/https) y se bloquean las imágenes externas de las notas; solo se
+  usa localStorage/IndexedDB del propio navegador.
+- El token de GitHub solo sale del navegador hacia `api.github.com`; usa un PAT
+  fine-grained limitado al repo de notas y revócalo cuando ya no lo necesites.

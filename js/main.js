@@ -37,13 +37,17 @@ TD.main = (function () {
         badge.innerHTML = '';
         var ic = document.createElement('span');
         ic.className = 'ic';
-        ic.innerHTML = src ? (src.kind === 'local' ? TD.icons.folder : TD.icons.branch) : TD.icons.sliders;
+        ic.innerHTML = src ? (src.kind === 'local' ? TD.icons.lock : TD.icons.branch) : TD.icons.sliders;
         var txt = document.createElement('span');
-        txt.textContent = src ? src.label + ' · ' + src.rootLabel : 'Elegir fuente de notas…';
+        txt.textContent = src
+            ? src.label + ' · ' + src.rootLabel + (src.kind === 'local' ? ' · sin red' : '')
+            : 'Elegir fuente de notas…';
         badge.appendChild(ic);
         badge.appendChild(txt);
         badge.title = src
-            ? 'Fuente actual: ' + src.label + ' (raíz: ' + src.rootLabel + '). Clic para cambiar de fuente.'
+            ? 'Fuente actual: ' + src.label + ' (raíz: ' + src.rootLabel + ')' +
+                (src.kind === 'local' ? '. Modo local: no se realiza ninguna petición de red.' : '') +
+                ' Clic para cambiar de fuente.'
             : 'Clic para elegir de dónde leer las notas (carpeta local o repositorio de GitHub).';
     }
 
@@ -82,6 +86,10 @@ TD.main = (function () {
 
     async function activateSource(provider, meta) {
         TD.sources.set(provider, meta);
+        if (provider.kind === 'local') {
+            // Local folder: hard offline mode, zero network requests from now on.
+            TD.net.installOfflineGuard();
+        }
         updateBadge();
         try {
             allFiles = await provider.listFiles(true);

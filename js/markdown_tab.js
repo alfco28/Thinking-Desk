@@ -121,9 +121,23 @@ TD.markdownTab = (function () {
 
             // Resolve relative image sources through the active source.
             var imgs = Array.from(wrapper.querySelectorAll('img[src]'));
+            var isLocal = src && src.kind === 'local';
             imgs.forEach(function (img) {
                 var srcAttr = img.getAttribute('src');
-                if (!srcAttr || /^(https?:|data:|blob:)/i.test(srcAttr)) {
+                if (!srcAttr) {
+                    return;
+                }
+                if (/^https?:/i.test(srcAttr)) {
+                    // Local mode performs no network requests at all: external
+                    // images are blocked and shown as a placeholder instead.
+                    if (isLocal) {
+                        img.removeAttribute('src');
+                        img.setAttribute('alt', '(imagen externa bloqueada en modo local)');
+                        img.classList.add('img-blocked');
+                    }
+                    return;
+                }
+                if (/^(data:|blob:)/i.test(srcAttr)) {
                     return;
                 }
                 var resolved = TD.links.resolveTarget(path, srcAttr);
