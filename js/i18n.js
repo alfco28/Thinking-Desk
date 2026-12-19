@@ -1,7 +1,8 @@
 // Internationalisation (i18n). The default language is British English
-// ('en-GB'); Spanish ('es') is also available. The choice is persisted in
-// localStorage ('tdgna_lang') and changed in the settings modal; the app then
-// reloads so that every string is re-rendered in the new language.
+// ('en-GB'); many more languages are available (see the langs list below) and
+// any key missing in the chosen language falls back to British English. The
+// choice is persisted in localStorage ('tdgna_lang') and changed in the
+// settings modal; the app then reloads so every string is re-rendered.
 //
 // Usage:
 //   TD.t('key', { name: value })  -> localised string, {name} interpolated
@@ -37,8 +38,6 @@ TD.i18n = (function () {
             "settings.themeDark": "Dark",
             "settings.language": "Language",
             "settings.accent": "Accent colour",
-            "lang.enGB": "English (United Kingdom)",
-            "lang.es": "Español (España)",
             "source.local": "Local folder",
             "source.localHintHtml": "In Chrome/Edge the File System Access API is used and the folder is remembered between sessions (stored in IndexedDB, only with your permission). In other browsers (including Safari) the standard folder picker is used: it works the same, but the folder must be picked again after a reload. The chosen folder <strong>is</strong> the root: the explorer cannot go above it. In local mode the app makes <strong>no network requests at all</strong>.",
             "source.pickFolder": "Choose folder…",
@@ -189,6 +188,45 @@ TD.i18n = (function () {
         }
     };
 
+    // Ordered list of selectable languages (native names). Only languages that
+    // actually have a dictionary in `dicts` are shown in the language select.
+    var langs = [
+        { code: 'en-GB', name: 'English (United Kingdom)' },
+        { code: 'es', name: 'Castellano (España)' },
+        { code: 'gl', name: 'Galego' },
+        { code: 'ca', name: 'Català' },
+        { code: 'eu', name: 'Euskara' },
+        { code: 'ast', name: 'Asturianu' },
+        { code: 'an', name: 'Aragonés' },
+        { code: 'fr', name: 'Français' },
+        { code: 'de', name: 'Deutsch' },
+        { code: 'it', name: 'Italiano' },
+        { code: 'pt-PT', name: 'Português (Portugal)' },
+        { code: 'nl', name: 'Nederlands' },
+        { code: 'sv', name: 'Svenska' },
+        { code: 'da', name: 'Dansk' },
+        { code: 'nb', name: 'Norsk bokmål' },
+        { code: 'fi', name: 'Suomi' },
+        { code: 'is', name: 'Íslenska' },
+        { code: 'pl', name: 'Polski' },
+        { code: 'cs', name: 'Čeština' },
+        { code: 'sk', name: 'Slovenčina' },
+        { code: 'hu', name: 'Magyar' },
+        { code: 'ro', name: 'Română' },
+        { code: 'bg', name: 'Български' },
+        { code: 'el', name: 'Ελληνικά' },
+        { code: 'hr', name: 'Hrvatski' },
+        { code: 'sr', name: 'Srpski' },
+        { code: 'sl', name: 'Slovenščina' },
+        { code: 'lt', name: 'Lietuvių kalba' },
+        { code: 'lv', name: 'Latviešu valoda' },
+        { code: 'et', name: 'Eesti keel' },
+        { code: 'mt', name: 'Malti' },
+        { code: 'ga', name: 'Gaeilge' },
+        { code: 'cy', name: 'Cymraeg' }
+    ];
+
+
     function lang() {
         return TD.store.get('tdgna_lang', 'en-GB');
     }
@@ -215,6 +253,24 @@ TD.i18n = (function () {
         return s;
     }
 
+    // Populate the language <select> (#cfg-lang) from the langs list, keeping
+    // only the languages that actually have a dictionary.
+    function fillLangSelect(root) {
+        var sel = (root || document).querySelector('#cfg-lang');
+        if (!sel || sel.options.length) {
+            return;
+        }
+        langs.forEach(function (l) {
+            if (!dicts[l.code]) {
+                return;
+            }
+            var opt = document.createElement('option');
+            opt.value = l.code;
+            opt.textContent = l.name;
+            sel.appendChild(opt);
+        });
+    }
+
     // Fill every data-i18n placeholder inside root (default: the document).
     function apply(root) {
         var r = root || document;
@@ -230,9 +286,10 @@ TD.i18n = (function () {
         r.querySelectorAll('[data-i18n-html]').forEach(function (el) {
             el.innerHTML = t(el.getAttribute('data-i18n-html'));
         });
+        fillLangSelect(r);
     }
 
-    return { lang: lang, setLang: setLang, t: t, apply: apply };
+    return { lang: lang, setLang: setLang, t: t, apply: apply, langs: langs, fillLangSelect: fillLangSelect };
 })();
 
 // Shortcut used all over the app.

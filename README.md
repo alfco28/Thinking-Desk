@@ -83,7 +83,7 @@ repo, raíz `notes/`, que contiene notas de ejemplo para probar).
 index.html          estructura de la app
 css/style.css       estilos y tema claro/oscuro/automático
 js/config.js        namespace, almacenamiento, iconos SVG y estado de la UI
-js/i18n.js          textos de la UI (inglés británico por defecto, español)
+js/i18n.js          textos de la UI: inglés británico por defecto y ~30 idiomas más (de España y de Europa), con fallback a inglés
 js/source.js        fuentes de notas: GitHub, GitLab y carpeta local
 js/links.js         parseo de wikilinks y enlaces Markdown
 js/explorer.js      árbol de archivos de la sidebar
