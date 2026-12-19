@@ -54,6 +54,7 @@ TD.graphTab = (function () {
         var height = 0;
 
         panel.innerHTML = '';
+        panel.classList.add('graph-tab-panel');
 
         var toolbar = document.createElement('div');
         toolbar.className = 'graph-toolbar';
@@ -293,6 +294,11 @@ TD.graphTab = (function () {
                     simulation.alpha(0.3).restart();
                 }
             };
+            if (window.ResizeObserver) {
+                var ro = new ResizeObserver(onResize);
+                ro.observe(body);
+                panel._graphRO = ro;
+            }
             window.addEventListener('resize', onResize);
             panel._graphOnResize = onResize;
         }
@@ -340,6 +346,9 @@ TD.graphTab = (function () {
                 destroyed = true;
                 if (simulation) {
                     simulation.stop();
+                }
+                if (panel._graphRO) {
+                    panel._graphRO.disconnect();
                 }
                 if (panel._graphOnResize) {
                     window.removeEventListener('resize', panel._graphOnResize);

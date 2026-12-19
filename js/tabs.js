@@ -39,6 +39,8 @@ TD.tabs = (function () {
             t.tabEl.classList.toggle('active', t.id === id);
             t.panel.classList.toggle('active', t.id === id);
         });
+        // Notify views (e.g. the graph) that the visible area may have changed size.
+        window.dispatchEvent(new Event('resize'));
         persist();
     }
 
