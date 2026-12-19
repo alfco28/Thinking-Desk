@@ -10,11 +10,12 @@
     <header id="topbar">
         <button id="btn-sidebar" class="icon-btn" title="Mostrar u ocultar el explorador">☰</button>
         <span id="app-title">Thinking Desk · Notas</span>
-        <span id="repo-badge" title="Repositorio que se está leyendo"></span>
+        <button id="source-badge" title="Fuente de las notas: clic para cambiar"></button>
         <div class="spacer"></div>
-        <button id="btn-reload" class="icon-btn" title="Recargar el índice de notas desde GitHub">⟳</button>
+        <button id="btn-open-folder" class="icon-btn" title="Abrir una carpeta local del ordenador">📂</button>
+        <button id="btn-reload" class="icon-btn" title="Recargar el índice de notas desde la fuente actual">⟳</button>
         <button id="btn-theme" class="icon-btn" title="Tema: automático, claro u oscuro">🌓</button>
-        <button id="btn-settings" class="icon-btn" title="Configuración: repositorio y token de GitHub">⚙</button>
+        <button id="btn-source" class="icon-btn" title="Fuente de las notas y configuración">⚙</button>
     </header>
 
     <div id="layout">
@@ -37,28 +38,59 @@
         </main>
     </div>
 
-    <div id="settings-modal" class="modal hidden">
-        <div class="modal-box">
-            <h2>Configuración</h2>
+    <!-- Selector oculto de carpeta (fallback para navegadores sin File System Access API) -->
+    <input type="file" id="folder-input" webkitdirectory multiple class="hidden">
+
+    <div id="source-modal" class="modal hidden">
+        <div class="modal-box source-box">
+            <h2>Fuente de las notas</h2>
             <p class="modal-hint">
-                La app lee las notas de un repositorio de GitHub en tiempo real mediante su API.
-                Para repositorios <strong>privados</strong> hace falta un token personal (PAT) con permiso
-                <em>contents: read</em>; se guarda únicamente en este navegador (localStorage).
-                También se puede fijar el repositorio con parámetros de URL:
-                <code>?owner=…&amp;repo=…&amp;branch=…&amp;root=…</code>
+                La app funciona enteramente en tu navegador: no hay ningún servidor intermedio.
+                Elige una <strong>carpeta local</strong> del ordenador (al estilo VS Code) o un
+                <strong>repositorio de GitHub</strong> (público, o privado con un token personal).
             </p>
-            <label>Propietario (owner)<input id="cfg-owner" type="text" autocomplete="off"></label>
-            <label>Repositorio<input id="cfg-repo" type="text" autocomplete="off"></label>
-            <label>Rama<input id="cfg-branch" type="text" autocomplete="off"></label>
-            <label>Carpeta raíz de notas<input id="cfg-root" type="text" autocomplete="off"></label>
-            <label>Token de GitHub (opcional)<input id="cfg-token" type="password" autocomplete="off"></label>
-            <div class="modal-actions">
-                <button id="cfg-save">Guardar</button>
-                <button id="cfg-test">Probar conexión</button>
-                <button id="cfg-defaults">Valores por defecto</button>
-                <button id="cfg-close">Cerrar</button>
+
+            <div class="source-card">
+                <h3>📂 Carpeta local</h3>
+                <p class="modal-hint">
+                    En Chrome/Edge se usa la File System Access API y la carpeta se recuerda entre
+                    sesiones (guardada en IndexedDB, con tu permiso). En otros navegadores se usa el
+                    selector de carpeta estándar: funciona igual, pero hay que volver a elegirla al
+                    recargar la página.
+                </p>
+                <div class="modal-actions">
+                    <button id="src-pick-folder">Elegir carpeta…</button>
+                    <button id="src-reopen-folder" class="hidden">Reabrir carpeta guardada…</button>
+                </div>
+                <p id="src-local-status" class="modal-hint"></p>
             </div>
-            <p id="cfg-status"></p>
+
+            <div class="source-divider"><span>o</span></div>
+
+            <div class="source-card">
+                <h3>🐙 Repositorio de GitHub</h3>
+                <p class="modal-hint">
+                    El token (PAT fine-grained con permiso <em>contents: read</em>) solo se guarda en
+                    este navegador (localStorage) y solo se envía a <code>api.github.com</code>.
+                    También se puede fijar el repo por URL:
+                    <code>?source=github&amp;owner=…&amp;repo=…&amp;branch=…&amp;root=…</code>
+                </p>
+                <label>Propietario (owner)<input id="cfg-owner" type="text" autocomplete="off"></label>
+                <label>Repositorio<input id="cfg-repo" type="text" autocomplete="off"></label>
+                <label>Rama<input id="cfg-branch" type="text" autocomplete="off"></label>
+                <label>Carpeta raíz de notas dentro del repo<input id="cfg-root" type="text" autocomplete="off"></label>
+                <label>Token de GitHub (opcional, necesario si el repo es privado)<input id="cfg-token" type="password" autocomplete="off"></label>
+                <div class="modal-actions">
+                    <button id="cfg-connect">Conectar</button>
+                    <button id="cfg-test">Probar conexión</button>
+                    <button id="cfg-defaults">Valores por defecto</button>
+                </div>
+                <p id="cfg-status" class="modal-hint"></p>
+            </div>
+
+            <div class="modal-actions">
+                <button id="src-close">Cerrar</button>
+            </div>
         </div>
     </div>
 
@@ -79,7 +111,7 @@
     <script src="vendor/marked.min.js"></script>
     <script src="vendor/d3.min.js"></script>
     <script src="js/config.js"></script>
-    <script src="js/github_api.js"></script>
+    <script src="js/source.js"></script>
     <script src="js/links.js"></script>
     <script src="js/explorer.js"></script>
     <script src="js/tabs.js"></script>

@@ -1,12 +1,13 @@
-// Markdown tab: loads one note and shows it either pretty rendered
-// (marked + DOMPurify) or as plain text. Internal links to other .md notes open
-// in a new tab; relative images resolve against the repo (raw URL when public,
-// data URL through the API when a token is set). Editing is intentionally not
-// supported yet.
+// Markdown tab: loads one note from the active source and shows it either
+// pretty rendered (marked + DOMPurify) or as plain text. Internal links to
+// other .md notes open in a new tab; relative media resolve through the source
+// (raw URL / data URL for GitHub, blob: URL for a local folder). Editing is
+// intentionally not supported yet.
 window.TD = window.TD || {};
 
 TD.markdownTab = (function () {
-    // Mount the view for `path` inside `panel`. Returns a handle with destroy().
+    // Mount the view for `path` (root-relative) inside `panel`. Returns a handle
+    // with destroy().
     function mount(panel, path) {
         var mode = 'pretty'; // 'pretty' | 'raw'
         var text = null;
@@ -33,7 +34,7 @@ TD.markdownTab = (function () {
         var reloadBtn = document.createElement('button');
         reloadBtn.className = 'tool-btn';
         reloadBtn.textContent = '⟳ Recargar';
-        reloadBtn.title = 'Volver a descargar la nota desde GitHub';
+        reloadBtn.title = 'Volver a leer la nota desde la fuente actual';
         toolbar.appendChild(pathLabel);
         toolbar.appendChild(seg);
         toolbar.appendChild(reloadBtn);
@@ -63,36 +64,16 @@ TD.markdownTab = (function () {
             content.appendChild(div);
         }
 
-        // Resolve a relative media src (image) against the repo: raw URL for
-        // public repos, data URL via the blobs API when a token is set.
-        async function resolveMedia(src) {
-            if (/^(https?:|data:|blob:)/i.test(src)) {
-                return src;
-            }
-            var resolved = TD.links.resolveTarget(path, src);
-            if (!resolved) {
-                return src;
-            }
-            if (TD.api.hasToken()) {
-                var tree = await TD.api.getTree();
-                var entry = tree.entries.get(resolved);
-                if (entry && entry.sha) {
-                    return await TD.api.getBlobDataUrl(resolved, entry.sha);
-                }
-                return src;
-            }
-            return TD.api.rawUrl(resolved);
-        }
-
         async function renderPretty() {
             if (text === null) {
                 return;
             }
+            var src = TD.sources.get();
             var index = TD.links.buildWikilinkIndex(TD.main ? TD.main.notePaths() : []);
             var md = TD.links.wikilinksToMdLinks(text, index);
             var html = marked.parse(md, { gfm: true, breaks: false });
-            // Sanitise before injecting: notes come from a git repo, but we never
-            // trust them as raw HTML.
+            // Sanitise before injecting: notes come from a folder/repo, but we
+            // never trust them as raw HTML.
             var clean = DOMPurify.sanitize(html, {
                 USE_PROFILES: { html: true },
                 ADD_ATTR: ['target', 'rel']
@@ -120,30 +101,37 @@ TD.markdownTab = (function () {
                         TD.tabs.openNote(resolved);
                     });
                 } else {
-                    // Non-markdown file inside the repo: open the raw URL in a new tab
-                    // when public; with a token we cannot link directly, so we toast.
-                    if (TD.api.hasToken()) {
-                        a.addEventListener('click', function (ev) {
-                            ev.preventDefault();
-                            TD.ui.toast('Archivo del repo (no .md): ' + resolved, '');
-                        });
-                    } else {
-                        a.setAttribute('href', TD.api.rawUrl(resolved));
-                        a.setAttribute('target', '_blank');
-                        a.setAttribute('rel', 'noopener noreferrer');
-                    }
+                    // Non-markdown file inside the source (image, PDF…): open it
+                    // in a new browser tab through the provider's URL.
+                    a.addEventListener('click', async function (ev) {
+                        ev.preventDefault();
+                        try {
+                            var url = await src.mediaUrl(resolved);
+                            if (url) {
+                                window.open(url, '_blank', 'noopener');
+                            } else {
+                                TD.ui.toast('No se pudo abrir: ' + resolved, 'error');
+                            }
+                        } catch (err) {
+                            TD.ui.toast(err.message, 'error');
+                        }
+                    });
                 }
             });
 
-            // Resolve relative image sources.
+            // Resolve relative image sources through the active source.
             var imgs = Array.from(wrapper.querySelectorAll('img[src]'));
             imgs.forEach(function (img) {
-                var src = img.getAttribute('src');
-                if (!src || /^(https?:|data:|blob:)/i.test(src)) {
+                var srcAttr = img.getAttribute('src');
+                if (!srcAttr || /^(https?:|data:|blob:)/i.test(srcAttr)) {
                     return;
                 }
-                resolveMedia(src).then(function (url) {
-                    if (!destroyed && url && url !== src) {
+                var resolved = TD.links.resolveTarget(path, srcAttr);
+                if (!resolved) {
+                    return;
+                }
+                src.mediaUrl(resolved).then(function (url) {
+                    if (!destroyed && url) {
                         img.setAttribute('src', url);
                     }
                 }).catch(function () { /* leave the broken image icon */ });
@@ -172,7 +160,7 @@ TD.markdownTab = (function () {
         async function load(force) {
             status('Cargando ' + path + '…');
             try {
-                text = await TD.api.getNoteText(path, force);
+                text = await TD.sources.get().readText(path, force);
                 render();
             } catch (err) {
                 status(err.message, true);

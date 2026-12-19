@@ -1,7 +1,6 @@
-// Global namespace and configuration handling.
-// Precedence for the repo settings: DEFAULT_CONFIG < localStorage < URL parameters
-// (?owner=…&repo=…&branch=…&root=…), so the same build can point at another repo
-// (for example the real notes repo) just by changing the query string.
+// Global namespace, localStorage helpers, UI helpers and the persisted UI state.
+// The note source (local folder or GitHub repo) is chosen at runtime and saved
+// in localStorage under 'tdgna_source'; see js/source.js.
 window.TD = window.TD || {};
 
 TD.DEFAULT_CONFIG = {
@@ -38,6 +37,7 @@ TD.store = {
     }
 };
 
+// Repo settings for the GitHub source (overridable by URL params, see source.js).
 TD.loadConfig = function () {
     var cfg = Object.assign({}, TD.DEFAULT_CONFIG, TD.store.get('tdgna_config', {}));
     var params = new URLSearchParams(window.location.search);
@@ -57,6 +57,15 @@ TD.getToken = function () {
 
 TD.setToken = function (token) {
     TD.store.set('tdgna_token', token || '');
+};
+
+// Which source the app is reading: { kind: 'github' } or { kind: 'local' }.
+TD.getSavedSource = function () {
+    return TD.store.get('tdgna_source', null);
+};
+
+TD.setSavedSource = function (meta) {
+    TD.store.set('tdgna_source', meta);
 };
 
 TD.getTheme = function () {

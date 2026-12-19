@@ -1,6 +1,6 @@
-// Graph tab: force-directed graph (D3) of all Markdown notes under the notes
-// root. Nodes are notes, edges are note-to-note links (Markdown links to .md and
-// wikilinks). Interactions, Capacities-style:
+// Graph tab: force-directed graph (D3) of all Markdown notes of the active
+// source. Nodes are notes, edges are note-to-note links (Markdown links to .md
+// and wikilinks). Interactions, Capacities-style:
 //   - click a node        -> open the note in a new Markdown tab
 //   - double-click a node -> centre the view on it
 //   - drag a node         -> move it (the simulation keeps running)
@@ -37,6 +37,12 @@ TD.graphTab = (function () {
         return Math.abs(h) % 360;
     }
 
+    // Top-level folder of a root-relative path ('' for files at the root).
+    function folderOf(path) {
+        var idx = path.indexOf('/');
+        return idx === -1 ? '' : path.slice(0, idx);
+    }
+
     function mount(panel) {
         var destroyed = false;
         var simulation = null;
@@ -59,7 +65,7 @@ TD.graphTab = (function () {
         var reloadBtn = document.createElement('button');
         reloadBtn.className = 'tool-btn';
         reloadBtn.textContent = '⟳ Recargar';
-        reloadBtn.title = 'Volver a descargar todas las notas desde GitHub';
+        reloadBtn.title = 'Volver a leer todas las notas desde la fuente actual';
         toolbar.appendChild(search);
         toolbar.appendChild(stats);
         toolbar.appendChild(reloadBtn);
@@ -83,20 +89,18 @@ TD.graphTab = (function () {
             status.classList.remove('hidden');
         }
 
-        function folderOf(path) {
-            var root = TD.api.config().notesRoot;
-            var rel = root && path.indexOf(root + '/') === 0 ? path.slice(root.length + 1) : path;
-            var idx = rel.indexOf('/');
-            return idx === -1 ? '' : rel.slice(0, idx);
-        }
-
-        // Download every note and extract its links; build nodes and edges.
+        // Read every note and extract its links; build nodes and edges.
         async function build() {
+            var src = TD.sources.get();
+            if (!src) {
+                showStatus('Elige primero una fuente de notas (⚙).', true);
+                return;
+            }
             showStatus('Cargando notas…');
-            var noteFiles = await TD.api.listNotes(true);
+            var noteFiles = await src.listNotes(true);
             var notePaths = new Set(noteFiles.map(function (f) { return f.path; }));
             var texts = await mapLimit(noteFiles, 8, function (f) {
-                return TD.api.getNoteText(f.path, true).then(function (t) {
+                return src.readText(f.path, true).then(function (t) {
                     return { path: f.path, text: t };
                 }).catch(function () {
                     return { path: f.path, text: '' }; // unreadable note: still a node

@@ -1,26 +1,22 @@
-// Sidebar file explorer. It is rooted at the configured notes root (by default
-// "notes/") and there is deliberately no way to navigate above it: the tree is
-// built only from the files under that prefix.
+// Sidebar file explorer. It is rooted at the active source root (the picked
+// local folder, or the notes root inside the repo) and there is deliberately no
+// way to navigate above it: the tree is built only from the files under it.
+// All paths handled here are relative to that root.
 window.TD = window.TD || {};
 
 TD.explorer = (function () {
-    var files = []; // [{ path, sha, size }] relative to the repo root, all under notesRoot
+    var files = []; // [{ path, size, sha }] relative to the source root
 
-    function cfg() {
-        return TD.api.config();
+    function src() {
+        return TD.sources.get();
     }
 
-    function rel(path) {
-        var prefix = cfg().notesRoot ? cfg().notesRoot + '/' : '';
-        return path.indexOf(prefix) === 0 ? path.slice(prefix.length) : path;
-    }
-
-    // Build a nested tree from the flat list of paths relative to the notes root.
+    // Build a nested tree from the flat list of root-relative paths.
     function buildTree() {
         var root = { name: '', relPath: '', type: 'dir', children: [] };
         var dirs = { '': root };
         files.forEach(function (f) {
-            var parts = rel(f.path).split('/');
+            var parts = f.path.split('/');
             var node = root;
             var acc = '';
             for (var i = 0; i < parts.length; i++) {
@@ -108,8 +104,7 @@ TD.explorer = (function () {
                 row.title = 'Solo se pueden abrir notas Markdown (.md)';
             } else {
                 row.addEventListener('click', function () {
-                    var prefix = cfg().notesRoot ? cfg().notesRoot + '/' : '';
-                    TD.tabs.openNote(prefix + node.relPath);
+                    TD.tabs.openNote(node.relPath);
                 });
             }
             container.appendChild(row);
@@ -122,13 +117,20 @@ TD.explorer = (function () {
         }
         var rootEl = document.getElementById('explorer');
         var header = document.getElementById('explorer-header');
-        var c = cfg();
-        header.textContent = (c.notesRoot || '.') + '/';
+        var s = src();
+        header.textContent = s ? s.rootLabel : '…';
         rootEl.innerHTML = '';
+        if (!s) {
+            var empty0 = document.createElement('div');
+            empty0.className = 'exp-empty';
+            empty0.textContent = 'Elige una fuente de notas (⚙) para empezar.';
+            rootEl.appendChild(empty0);
+            return;
+        }
         if (!files.length) {
             var empty = document.createElement('div');
             empty.className = 'exp-empty';
-            empty.textContent = 'No hay archivos en ' + (c.notesRoot || '.') + '/';
+            empty.textContent = 'No hay archivos en ' + s.rootLabel;
             rootEl.appendChild(empty);
             return;
         }
