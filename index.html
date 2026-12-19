@@ -76,6 +76,24 @@
                 <p id="cfg-status" class="modal-hint"></p>
             </div>
 
+            <div class="source-divider"><span>o</span></div>
+
+            <div class="source-card">
+                <h3><span class="ic" data-icon="branch"></span> <span data-i18n="source.gitlab">GitLab project</span></h3>
+                <p class="modal-hint" data-i18n-html="source.gitlabHintHtml"></p>
+                <label><span data-i18n="source.host">Instance host</span><input id="gl-host" type="text" autocomplete="off" placeholder="gitlab.com"></label>
+                <label><span data-i18n="source.project">Project (path with /, or numeric ID)</span><input id="gl-project" type="text" autocomplete="off"></label>
+                <label><span data-i18n="source.branch">Branch</span><input id="gl-branch" type="text" autocomplete="off"></label>
+                <label><span data-i18n="source.root">Notes root</span><input id="gl-root" type="text" autocomplete="off"></label>
+                <label><span data-i18n="source.tokenGitlab">GitLab token</span><input id="gl-token" type="password" autocomplete="off"></label>
+                <div class="modal-actions">
+                    <button id="gl-connect" data-i18n="source.connect">Connect</button>
+                    <button id="gl-test" data-i18n="source.test">Test connection</button>
+                    <button id="gl-defaults" data-i18n="source.defaults">Default values</button>
+                </div>
+                <p id="gl-status" class="modal-hint"></p>
+            </div>
+
             <div class="source-card">
                 <h3><span class="ic" data-icon="sliders"></span> <span data-i18n="settings.appearance">Appearance and language</span></h3>
                 <label><span data-i18n="settings.theme">Theme</span>

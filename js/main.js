@@ -73,10 +73,17 @@ TD.main = (function () {
             var cfg = cfgFromParams(params);
             return { meta: { kind: 'github' }, provider: TD.sources.github(cfg, TD.getToken()) };
         }
+        if (srcParam === 'gitlab' || params.has('host') || params.has('project')) {
+            var gcfg = TD.loadGitlabConfig();
+            return { meta: { kind: 'gitlab' }, provider: TD.sources.gitlab(gcfg, TD.getGitlabToken()) };
+        }
         var saved = TD.getSavedSource();
         if (saved && saved.kind === 'github') {
             var cfg2 = cfgFromParams(new URLSearchParams(''));
             return { meta: saved, provider: TD.sources.github(cfg2, TD.getToken()) };
+        }
+        if (saved && saved.kind === 'gitlab') {
+            return { meta: saved, provider: TD.sources.gitlab(TD.loadGitlabConfig(), TD.getGitlabToken()) };
         }
         if (srcParam === 'local' || (saved && saved.kind === 'local')) {
             var r = await TD.sources.resumeLocal();
@@ -106,7 +113,11 @@ TD.main = (function () {
             TD.explorer.render([]);
             openSourceModal();
             if (err.status === 401 || err.status === 403 || err.status === 404) {
-                setCfgStatus(err.message, true);
+                if (provider.kind === 'gitlab') {
+                    setGlStatus(err.message, true);
+                } else {
+                    setCfgStatus(err.message, true);
+                }
             }
             return false;
         }
@@ -153,10 +164,12 @@ TD.main = (function () {
 
     function openSourceModal() {
         fillGithubForm();
+        fillGitlabForm();
         document.getElementById('cfg-theme').value = TD.getTheme();
         document.getElementById('cfg-lang').value = TD.i18n.lang();
         document.getElementById('cfg-accent').value = TD.getAccent();
         setCfgStatus('', false);
+        setGlStatus('', false);
         setLocalStatus('', false);
         var reopen = document.getElementById('src-reopen-folder');
         if (pendingLocal) {
@@ -245,6 +258,65 @@ TD.main = (function () {
         }
     }
 
+    function setGlStatus(msg, isError) {
+        var el = document.getElementById('gl-status');
+        el.textContent = msg || '';
+        el.className = isError ? 'modal-hint error-text' : 'modal-hint';
+    }
+
+    function fillGitlabForm() {
+        var c = TD.loadGitlabConfig();
+        document.getElementById('gl-host').value = c.host;
+        document.getElementById('gl-project').value = c.project;
+        document.getElementById('gl-branch').value = c.branch;
+        document.getElementById('gl-root').value = c.notesRoot;
+        document.getElementById('gl-token').value = TD.getGitlabToken();
+    }
+
+    function readGitlabForm() {
+        return {
+            host: document.getElementById('gl-host').value.trim(),
+            project: document.getElementById('gl-project').value.trim(),
+            branch: document.getElementById('gl-branch').value.trim(),
+            notesRoot: document.getElementById('gl-root').value.trim().replace(/^\/+|\/+$/g, '')
+        };
+    }
+
+    async function doConnectGitlab() {
+        setGlStatus(TD.t('source.connecting'), false);
+        var cfg = readGitlabForm();
+        var token = document.getElementById('gl-token').value.trim();
+        TD.store.set('tdgna_gitlab_config', cfg);
+        TD.setGitlabToken(token);
+        var provider = TD.sources.gitlab(cfg, token);
+        try {
+            var files = await provider.listFiles(true);
+            var notes = files.filter(function (f) { return /\.md$/i.test(f.path); }).length;
+            setGlStatus(TD.t('source.okFiles', { files: files.length, notes: notes, root: cfg.notesRoot || '(root)' }), false);
+        } catch (err) {
+            setGlStatus(err.message, true);
+            return;
+        }
+        var ok = await activateSource(provider, { kind: 'gitlab' });
+        if (ok) {
+            closeSourceModal();
+        }
+    }
+
+    async function doTestGitlab() {
+        setGlStatus(TD.t('source.testing'), false);
+        var cfg = readGitlabForm();
+        var token = document.getElementById('gl-token').value.trim();
+        try {
+            var provider = TD.sources.gitlab(cfg, token);
+            var files = await provider.listFiles(true);
+            var notes = files.filter(function (f) { return /\.md$/i.test(f.path); }).length;
+            setGlStatus(TD.t('source.okTest', { files: files.length, notes: notes, root: cfg.notesRoot || '(root)' }), false);
+        } catch (err) {
+            setGlStatus(err.message, true);
+        }
+    }
+
     function wireSourceModal() {
         document.getElementById('btn-source').addEventListener('click', openSourceModal);
         document.getElementById('source-badge').addEventListener('click', openSourceModal);
@@ -253,6 +325,14 @@ TD.main = (function () {
         document.getElementById('src-reopen-folder').addEventListener('click', doReopenFolder);
         document.getElementById('cfg-connect').addEventListener('click', doConnectGithub);
         document.getElementById('cfg-test').addEventListener('click', doTestGithub);
+        document.getElementById('gl-connect').addEventListener('click', doConnectGitlab);
+        document.getElementById('gl-test').addEventListener('click', doTestGitlab);
+        document.getElementById('gl-defaults').addEventListener('click', function () {
+            document.getElementById('gl-host').value = TD.DEFAULT_GITLAB.host;
+            document.getElementById('gl-project').value = TD.DEFAULT_GITLAB.project;
+            document.getElementById('gl-branch').value = TD.DEFAULT_GITLAB.branch;
+            document.getElementById('gl-root').value = TD.DEFAULT_GITLAB.notesRoot;
+        });
         document.getElementById('cfg-defaults').addEventListener('click', function () {
             document.getElementById('cfg-owner').value = TD.DEFAULT_CONFIG.owner;
             document.getElementById('cfg-repo').value = TD.DEFAULT_CONFIG.repo;

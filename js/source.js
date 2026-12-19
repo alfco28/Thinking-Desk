@@ -2,7 +2,7 @@
 // provider through this common interface, and every path is relative to the
 // source root (the picked folder, or the notes root inside the repo):
 //
-//   provider.kind        'github' | 'local'
+//   provider.kind        'github' | 'gitlab' | 'local'
 //   provider.label       short text for the top bar badge
 //   provider.rootLabel   text for the sidebar header (e.g. "notes/")
 //   provider.sourceId    prefix for the note-content cache keys
@@ -14,6 +14,8 @@
 // Two implementations:
 //   - GitHub repo via the REST API (public: raw.githubusercontent.com for file
 //     contents, no rate limit; private: token in the Authorization header).
+//   - GitLab project via the REST API v4 on any instance host (PRIVATE-TOKEN
+//     header when a token is set; raw file URLs for public projects).
 //   - Local folder via the File System Access API (showDirectoryPicker, handle
 //     persisted in IndexedDB so it survives reloads), with a <input
 //     webkitdirectory> fallback for browsers without that API.
@@ -255,6 +257,182 @@ TD.sources = (function () {
         };
     }
 
+    // ---------- GitLab provider (REST API v4, any instance host) ----------
+    function gitlab(cfg, token) {
+        var treePromise = null;
+        var filesCache = null;
+        var host = String(cfg.host || 'gitlab.com').replace(/^https?:\/\//i, '').replace(/\/+$/g, '');
+        var project = String(cfg.project || '').trim();
+        var projectId = encodeURIComponent(project); // "owner/repo" -> owner%2Frepo (or a numeric ID)
+        var branch = cfg.branch || 'main';
+        var prefix = cfg.notesRoot ? cfg.notesRoot + '/' : '';
+        var apiBase = 'https://' + host + '/api/v4';
+        var sourceId = 'gl:' + host + '/' + project + '@' + branch + ':' + (cfg.notesRoot || '');
+
+        // GitLab wants the whole file path URL-encoded (slashes as %2F) in the API.
+        function encodeFilePath(repoPath) {
+            return encodeURIComponent(repoPath);
+        }
+
+        // Raw file URL usable directly in <img>/links for public projects.
+        function rawUrl(repoPath) {
+            return 'https://' + host + '/' + project + '/-/raw/' + encodeURIComponent(branch) + '/' + repoPath;
+        }
+
+        function apiHeaders() {
+            var h = { 'Accept': 'application/json' };
+            if (token) {
+                h['PRIVATE-TOKEN'] = token;
+            }
+            return h;
+        }
+
+        // fetch wrapper that turns HTTP errors into friendly messages.
+        async function apiFetch(path) {
+            var res = await fetch(apiBase + path, { headers: apiHeaders() });
+            if (!res.ok) {
+                var msg;
+                if (res.status === 401) {
+                    msg = TD.t('err.glTokenInvalid');
+                } else if (res.status === 403) {
+                    msg = TD.t('err.glForbidden');
+                } else if (res.status === 404) {
+                    msg = TD.t('err.glNotFound');
+                } else {
+                    msg = TD.t('err.glHttp', { status: res.status });
+                }
+                var err = new Error(msg);
+                err.status = res.status;
+                throw err;
+            }
+            return res;
+        }
+
+        // Recursive tree of the configured branch, paginated (per_page=100 via
+        // the x-next-page header), cached for the session.
+        async function getTree(force) {
+            if (treePromise && !force) {
+                return treePromise;
+            }
+            treePromise = (async function () {
+                var entries = new Map();
+                var page = 1;
+                for (;;) {
+                    var res = await apiFetch('/projects/' + projectId + '/repository/tree?recursive=true&ref=' +
+                        encodeURIComponent(branch) + '&per_page=100&page=' + page);
+                    var items = await res.json();
+                    (items || []).forEach(function (item) {
+                        entries.set(item.path, {
+                            type: item.type === 'tree' ? 'tree' : 'blob',
+                            sha: item.id,
+                            size: typeof item.size === 'number' ? item.size : null
+                        });
+                    });
+                    var next = res.headers.get('x-next-page');
+                    if (!next || !items.length) {
+                        break;
+                    }
+                    page = Number(next);
+                }
+                return { entries: entries };
+            })();
+            return treePromise;
+        }
+
+        // All blobs under the notes root, with paths relative to that root.
+        async function listFiles(force) {
+            if (filesCache && !force) {
+                return filesCache;
+            }
+            var tree = await getTree(force);
+            var out = [];
+            tree.entries.forEach(function (entry, repoPath) {
+                if (entry.type === 'blob' && repoPath.indexOf(prefix) === 0 && repoPath.length > prefix.length) {
+                    out.push({
+                        path: repoPath.slice(prefix.length),
+                        repoPath: repoPath,
+                        sha: entry.sha,
+                        size: entry.size
+                    });
+                }
+            });
+            out.sort(sortByPath);
+            filesCache = out;
+            return out;
+        }
+
+        async function listNotes(force) {
+            return (await listFiles(force)).filter(function (f) { return isMd(f.path); });
+        }
+
+        function findFile(path) {
+            var files = filesCache || [];
+            for (var i = 0; i < files.length; i++) {
+                if (files[i].path === path) {
+                    return files[i];
+                }
+            }
+            return null;
+        }
+
+        async function readText(path, force) {
+            var files = await listFiles();
+            var f = findFile(path);
+            if (!f) {
+                throw new Error(TD.t('err.notInIndex', { path: path }));
+            }
+            var cacheKey = 'tdgna_file_' + sourceId + '_' + path;
+            if (!force) {
+                var cached = TD.store.get(cacheKey, null);
+                if (cached && cached.sha === f.sha) {
+                    return cached.text;
+                }
+            }
+            var res = await apiFetch('/projects/' + projectId + '/repository/files/' +
+                encodeFilePath(f.repoPath) + '/raw?ref=' + encodeURIComponent(branch));
+            var text = await res.text();
+            TD.store.set(cacheKey, { sha: f.sha, text: text });
+            return text;
+        }
+
+        function mimeByExt(path) {
+            var ext = (path.split('.').pop() || '').toLowerCase();
+            return {
+                png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+                webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', ico: 'image/x-icon',
+                pdf: 'application/pdf'
+            }[ext] || 'application/octet-stream';
+        }
+
+        async function mediaUrl(path) {
+            var files = await listFiles();
+            var f = findFile(path);
+            if (!f) {
+                return '';
+            }
+            if (!token) {
+                return rawUrl(f.repoPath);
+            }
+            // Private project: base64 content through the files API, as a data URL.
+            var res = await apiFetch('/projects/' + projectId + '/repository/files/' +
+                encodeFilePath(f.repoPath) + '?ref=' + encodeURIComponent(branch));
+            var json = await res.json();
+            var base64 = (json.content || '').replace(/\n/g, '');
+            return 'data:' + mimeByExt(path) + ';base64,' + base64;
+        }
+
+        return {
+            kind: 'gitlab',
+            label: project + '@' + branch,
+            rootLabel: (cfg.notesRoot || '(raiz)') + '/',
+            sourceId: sourceId,
+            listFiles: listFiles,
+            listNotes: listNotes,
+            readText: readText,
+            mediaUrl: mediaUrl
+        };
+    }
+
     // ---------- Local folder provider (File System Access API) ----------
 
     function localFromHandle(rootHandle, dirName) {
@@ -435,6 +613,7 @@ TD.sources = (function () {
         set: set,
         get: get,
         github: github,
+        gitlab: gitlab,
         localFromHandle: localFromHandle,
         localFromFiles: localFromFiles,
         pickLocalFolder: pickLocalFolder,

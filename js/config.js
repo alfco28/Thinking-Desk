@@ -59,6 +59,37 @@ TD.setToken = function (token) {
     TD.store.set('tdgna_token', token || '');
 };
 
+// Project settings for the GitLab source (overridable by URL params).
+TD.DEFAULT_GITLAB = {
+    host: 'gitlab.com',
+    project: '',
+    branch: 'main',
+    notesRoot: 'notes'
+};
+
+TD.loadGitlabConfig = function () {
+    var cfg = Object.assign({}, TD.DEFAULT_GITLAB, TD.store.get('tdgna_gitlab_config', {}));
+    var params = new URLSearchParams(window.location.search);
+    var map = { host: 'host', project: 'project', branch: 'branch', notesRoot: 'root' };
+    Object.keys(map).forEach(function (key) {
+        if (params.has(map[key])) {
+            cfg[key] = params.get(map[key]);
+        }
+    });
+    cfg.host = String(cfg.host || 'gitlab.com').replace(/^https?:\/\//i, '').replace(/\/+$/g, '');
+    cfg.project = String(cfg.project || '').replace(/^\/+|\/+$/g, '');
+    cfg.notesRoot = String(cfg.notesRoot || '').replace(/^\/+|\/+$/g, '');
+    return cfg;
+};
+
+TD.getGitlabToken = function () {
+    return TD.store.get('tdgna_gitlab_token', '');
+};
+
+TD.setGitlabToken = function (token) {
+    TD.store.set('tdgna_gitlab_token', token || '');
+};
+
 // Which source the app is reading: { kind: 'github' } or { kind: 'local' }.
 TD.getSavedSource = function () {
     return TD.store.get('tdgna_source', null);

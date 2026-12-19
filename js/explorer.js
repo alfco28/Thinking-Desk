@@ -13,7 +13,10 @@ TD.explorer = (function () {
 
     // Human-readable size: 812 B, 4.2 KB, 1.3 MB…
     function formatSize(bytes) {
-        var n = Number(bytes) || 0;
+        if (bytes === null || bytes === undefined || !isFinite(Number(bytes))) {
+            return ''; // unknown size (GitLab tree entries carry no size)
+        }
+        var n = Number(bytes);
         var units = ['B', 'KB', 'MB', 'GB', 'TB'];
         var u = 0;
         while (n >= 1024 && u < units.length - 1) {
