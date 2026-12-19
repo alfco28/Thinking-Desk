@@ -1002,19 +1002,26 @@ mark.search-hit {
 
 /* The sidebar takes the full screen width and the main area is hidden
    while it is open. */
+/* The sidebar overlays the content: fixed, full width below the top bar, and
+   slides in with a transform, so the tab area is never squeezed. */
 body.mobile #sidebar {
-    width: 100%;
+    position: fixed;
+    top: 50px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
     min-width: 0;
-    flex: 1;
+    z-index: 30;
     border-right: none;
+    box-shadow: var(--shadow);
+    transform: translateX(0);
+    transition: transform 0.18s ease;
 }
 
 body.mobile.sidebar-hidden #sidebar {
-    margin-left: -100%;
-}
-
-body.mobile:not(.sidebar-hidden) #main {
-    display: none;
+    margin-left: 0;
+    transform: translateX(-102%);
 }
 
 /* ---------- Mobile polish ---------- */
