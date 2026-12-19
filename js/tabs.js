@@ -126,6 +126,12 @@ TD.tabs = (function () {
     // Open a note: focus its tab if already open, otherwise create a new one.
     // opts.highlight (optional) is a search query to highlight inside the note.
     function openNote(path, opts) {
+        // On phones / portrait tablets the sidebar takes the whole screen, so
+        // opening a note closes it to leave the full width to the note.
+        if (TD.layout.isMobile()) {
+            TD.setSidebarVisible(false);
+            TD.ui.applySidebar();
+        }
         var existing = state.tabs.find(function (t) {
             return t.type === 'markdown' && t.path === path;
         });

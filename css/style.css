@@ -997,3 +997,22 @@ mark.search-hit {
     border-radius: 3px;
     padding: 0 1px;
 }
+
+/* ---------- Mobile layout (phones and portrait tablets) ---------- */
+
+/* The sidebar takes the full screen width and the main area is hidden
+   while it is open. */
+body.mobile #sidebar {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    border-right: none;
+}
+
+body.mobile.sidebar-hidden #sidebar {
+    margin-left: -100%;
+}
+
+body.mobile:not(.sidebar-hidden) #main {
+    display: none;
+}

@@ -117,8 +117,44 @@ TD.setAccent = function (colour) {
     TD.store.set('tdgna_accent', colour || TD.DEFAULT_ACCENT);
 };
 
+// Layout mode: "mobile" for phones and portrait tablets, "desktop" for anything
+// else (landscape tablets, laptops, desktop computers). It drives the body.mobile
+// class and the default sidebar visibility.
+TD.layout = (function () {
+    var mq = null;
+    function query() {
+        if (!mq && window.matchMedia) {
+            // Narrow screens (phones, even in landscape) or a coarse pointer in
+            // portrait (tablets held vertically).
+            mq = window.matchMedia('(max-width: 900px), (orientation: portrait) and (pointer: coarse)');
+        }
+        return mq;
+    }
+    function isMobile() {
+        var q = query();
+        return !!(q && q.matches);
+    }
+    function apply() {
+        document.body.classList.toggle('mobile', isMobile());
+    }
+    function init() {
+        apply();
+        var q = query();
+        if (q && q.addEventListener) {
+            q.addEventListener('change', apply);
+        } else if (q && q.addListener) {
+            q.addListener(apply); // older Safari
+        }
+    }
+    return { isMobile: isMobile, apply: apply, init: init };
+})();
+
 TD.getSidebarVisible = function () {
-    return TD.store.get('tdgna_sidebar_visible', true);
+    var saved = TD.store.get('tdgna_sidebar_visible', null);
+    if (saved === null) {
+        return !TD.layout.isMobile(); // hidden by default on phones / portrait tablets
+    }
+    return !!saved;
 };
 
 TD.setSidebarVisible = function (visible) {
@@ -157,6 +193,11 @@ TD.ui.fillIcons = function (root) {
     (root || document).querySelectorAll('[data-icon]').forEach(function (el) {
         el.innerHTML = TD.icons[el.getAttribute('data-icon')] || '';
     });
+};
+
+// Reflect the persisted sidebar visibility on <body> (class sidebar-hidden).
+TD.ui.applySidebar = function () {
+    document.body.classList.toggle('sidebar-hidden', !TD.getSidebarVisible());
 };
 
 TD.ui.toast = function (message, kind) {

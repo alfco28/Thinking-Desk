@@ -37,7 +37,7 @@ TD.main = (function () {
     }
 
     function applySidebar() {
-        document.body.classList.toggle('sidebar-hidden', !TD.getSidebarVisible());
+        TD.ui.applySidebar();
     }
 
     function updateBadge() {
@@ -419,6 +419,7 @@ TD.main = (function () {
     // ---- Boot ----
 
     async function init() {
+        TD.layout.init();
         applyTheme();
         applyAccent();
         applySidebar();
