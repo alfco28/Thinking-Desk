@@ -23,8 +23,8 @@ TD.main = (function () {
         if (themeIc) {
             themeIc.innerHTML = TD.icons[theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'contrast'];
         }
-        btn.title = 'Tema actual: ' + (theme === 'auto' ? 'automático (según el sistema)' : theme === 'light' ? 'claro' : 'oscuro') +
-            '. Clic para cambiar.';
+        btn.title = TD.t('settings.theme') + ': ' +
+            TD.t(theme === 'auto' ? 'settings.themeAuto' : theme === 'light' ? 'settings.themeLight' : 'settings.themeDark') + '.';
     }
 
     function applySidebar() {
@@ -40,15 +40,13 @@ TD.main = (function () {
         ic.innerHTML = src ? (src.kind === 'local' ? TD.icons.lock : TD.icons.branch) : TD.icons.sliders;
         var txt = document.createElement('span');
         txt.textContent = src
-            ? src.label + ' · ' + src.rootLabel + (src.kind === 'local' ? ' · sin red' : '')
-            : 'Elegir fuente de notas…';
+            ? src.label + ' · ' + src.rootLabel + (src.kind === 'local' ? TD.t('badge.offline') : '')
+            : TD.t('badge.choose');
         badge.appendChild(ic);
         badge.appendChild(txt);
         badge.title = src
-            ? 'Fuente actual: ' + src.label + ' (raíz: ' + src.rootLabel + ')' +
-                (src.kind === 'local' ? '. Modo local: no se realiza ninguna petición de red.' : '') +
-                ' Clic para cambiar de fuente.'
-            : 'Clic para elegir de dónde leer las notas (carpeta local o repositorio de GitHub).';
+            ? TD.t(src.kind === 'local' ? 'badge.titleLocal' : 'badge.title', { label: src.label, root: src.rootLabel })
+            : TD.t('badge.noSourceTitle');
     }
 
     // ---- Source resolution ----
@@ -150,7 +148,7 @@ TD.main = (function () {
         var reopen = document.getElementById('src-reopen-folder');
         if (pendingLocal) {
             reopen.classList.remove('hidden');
-            reopen.textContent = 'Reabrir «' + pendingLocal.name + '» (pide permiso de nuevo)…';
+            reopen.textContent = TD.t('source.reopenFolder', { name: pendingLocal.name });
         } else {
             reopen.classList.add('hidden');
         }
@@ -162,7 +160,7 @@ TD.main = (function () {
     }
 
     async function doPickFolder() {
-        setLocalStatus('Elige una carpeta…', false);
+        setLocalStatus(TD.t('source.pickHint'), false);
         try {
             var provider = await TD.sources.pickLocalFolder();
             pendingLocal = null;
@@ -172,7 +170,7 @@ TD.main = (function () {
             }
         } catch (err) {
             if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) {
-                setLocalStatus(err.name === 'AbortError' ? 'Selección cancelada.' : err.message, err.name !== 'AbortError');
+                setLocalStatus(err.name === 'AbortError' ? TD.t('source.cancelled') : err.message, err.name !== 'AbortError');
                 return;
             }
             setLocalStatus(err.message, true);
@@ -186,7 +184,7 @@ TD.main = (function () {
         try {
             var perm = await pendingLocal.handle.requestPermission({ mode: 'read' });
             if (perm !== 'granted') {
-                throw new Error('Permiso de lectura denegado.');
+                throw new Error(TD.t('source.permissionDenied'));
             }
             var provider = TD.sources.localFromHandle(pendingLocal.handle, pendingLocal.name);
             pendingLocal = null;
@@ -200,7 +198,7 @@ TD.main = (function () {
     }
 
     async function doConnectGithub() {
-        setCfgStatus('Conectando…', false);
+        setCfgStatus(TD.t('source.connecting'), false);
         var cfg = readGithubForm();
         var token = document.getElementById('cfg-token').value.trim();
         TD.store.set('tdgna_config', cfg);
@@ -209,7 +207,7 @@ TD.main = (function () {
         try {
             var files = await provider.listFiles(true);
             var notes = files.filter(function (f) { return /\.md$/i.test(f.path); }).length;
-            setCfgStatus('OK: ' + files.length + ' archivos (' + notes + ' notas) en ' + (cfg.notesRoot || '(raíz)') + '/', false);
+            setCfgStatus(TD.t('source.okFiles', { files: files.length, notes: notes, root: cfg.notesRoot || '(root)' }), false);
         } catch (err) {
             setCfgStatus(err.message, true);
             return;
@@ -221,14 +219,14 @@ TD.main = (function () {
     }
 
     async function doTestGithub() {
-        setCfgStatus('Probando conexión…', false);
+        setCfgStatus(TD.t('source.testing'), false);
         var cfg = readGithubForm();
         var token = document.getElementById('cfg-token').value.trim();
         try {
             var provider = TD.sources.github(cfg, token);
             var files = await provider.listFiles(true);
             var notes = files.filter(function (f) { return /\.md$/i.test(f.path); }).length;
-            setCfgStatus('OK: ' + files.length + ' archivos (' + notes + ' notas) en ' + (cfg.notesRoot || '(raíz)') + '/. Pulsa «Conectar» para usarlo.', false);
+            setCfgStatus(TD.t('source.okTest', { files: files.length, notes: notes, root: cfg.notesRoot || '(root)' }), false);
         } catch (err) {
             setCfgStatus(err.message, true);
         }
@@ -270,7 +268,7 @@ TD.main = (function () {
             if (!notes.length) {
                 var empty = document.createElement('div');
                 empty.className = 'qp-row';
-                empty.textContent = 'Sin resultados';
+                empty.textContent = TD.t('quickpick.empty');
                 list.appendChild(empty);
                 return;
             }
@@ -320,6 +318,7 @@ TD.main = (function () {
         updateBadge();
         TD.tabs.init();
         TD.ui.fillIcons();
+        TD.i18n.apply();
         wireSourceModal();
 
         document.getElementById('btn-sidebar').addEventListener('click', function () {
