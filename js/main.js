@@ -1,6 +1,6 @@
 // App entry point: applies the persisted UI preferences, resolves the active
 // note source (local folder or GitHub repo), renders the sidebar and restores
-// the open tabs. Owns the source modal (⚙) and the quick note picker.
+// the open tabs. Owns the source picker modal and the quick note picker.
 window.TD = window.TD || {};
 
 TD.main = (function () {
