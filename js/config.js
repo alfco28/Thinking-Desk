@@ -149,7 +149,7 @@ TD.net = {
         window.fetch = function (input, init) {
             var url = typeof input === 'string' ? input : (input && input.url) || '';
             if (/^https?:/i.test(url)) {
-                return Promise.reject(new Error('Fuente local: la app no realiza peticiones de red. URL bloqueada: ' + url));
+                return Promise.reject(new Error(TD.t('err.offlineBlocked', { url: url })));
             }
             return origFetch(input, init);
         };

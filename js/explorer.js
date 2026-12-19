@@ -102,7 +102,7 @@ TD.explorer = (function () {
             icon.innerHTML = isMd ? TD.icons.note : TD.icons.file;
             if (!isMd) {
                 row.classList.add('disabled');
-                row.title = 'Solo se pueden abrir notas Markdown (.md)';
+                row.title = TD.t('explorer.onlyMd');
             } else {
                 row.addEventListener('click', function () {
                     TD.tabs.openNote(node.relPath);
@@ -124,14 +124,14 @@ TD.explorer = (function () {
         if (!s) {
             var empty0 = document.createElement('div');
             empty0.className = 'exp-empty';
-            empty0.textContent = 'Elige una fuente de notas (botón «Fuente» de la barra superior) para empezar.';
+            empty0.textContent = TD.t('explorer.noSource');
             rootEl.appendChild(empty0);
             return;
         }
         if (!files.length) {
             var empty = document.createElement('div');
             empty.className = 'exp-empty';
-            empty.textContent = 'No hay archivos en ' + s.rootLabel;
+            empty.textContent = TD.t('explorer.noFiles', { root: s.rootLabel });
             rootEl.appendChild(empty);
             return;
         }

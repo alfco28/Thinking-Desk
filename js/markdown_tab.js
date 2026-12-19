@@ -24,16 +24,16 @@ TD.markdownTab = (function () {
         var seg = document.createElement('div');
         seg.className = 'seg';
         var btnPretty = document.createElement('button');
-        btnPretty.textContent = 'Bonita';
+        btnPretty.textContent = TD.t('note.pretty');
         btnPretty.dataset.mode = 'pretty';
         var btnRaw = document.createElement('button');
-        btnRaw.textContent = 'Texto plano';
+        btnRaw.textContent = TD.t('note.raw');
         btnRaw.dataset.mode = 'raw';
         seg.appendChild(btnPretty);
         seg.appendChild(btnRaw);
         var reloadBtn = document.createElement('button');
         reloadBtn.className = 'tool-btn';
-        reloadBtn.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> Recargar';
+        reloadBtn.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
         reloadBtn.title = 'Volver a leer la nota desde la fuente actual';
         toolbar.appendChild(pathLabel);
         toolbar.appendChild(seg);
@@ -132,7 +132,7 @@ TD.markdownTab = (function () {
                     // images are blocked and shown as a placeholder instead.
                     if (isLocal) {
                         img.removeAttribute('src');
-                        img.setAttribute('alt', '(imagen externa bloqueada en modo local)');
+                        img.setAttribute('alt', TD.t('note.imgBlocked'));
                         img.classList.add('img-blocked');
                     }
                     return;
@@ -172,7 +172,7 @@ TD.markdownTab = (function () {
         }
 
         async function load(force) {
-            status('Cargando ' + path + '…');
+            status(TD.t('note.loading', { path: path }));
             try {
                 text = await TD.sources.get().readText(path, force);
                 render();

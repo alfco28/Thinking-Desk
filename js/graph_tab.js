@@ -60,12 +60,12 @@ TD.graphTab = (function () {
         toolbar.className = 'graph-toolbar';
         var search = document.createElement('input');
         search.type = 'text';
-        search.placeholder = 'Buscar nota… (Enter centra la primera)';
+        search.placeholder = TD.t('graph.searchPh');
         var stats = document.createElement('span');
         stats.className = 'graph-stats';
         var reloadBtn = document.createElement('button');
         reloadBtn.className = 'tool-btn';
-        reloadBtn.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> Recargar';
+        reloadBtn.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
         reloadBtn.title = 'Volver a leer todas las notas desde la fuente actual';
         toolbar.appendChild(search);
         toolbar.appendChild(stats);
@@ -94,10 +94,10 @@ TD.graphTab = (function () {
         async function build() {
             var src = TD.sources.get();
             if (!src) {
-                showStatus('Elige primero una fuente de notas (botón «Fuente» de la barra superior).', true);
+                showStatus(TD.t('graph.noSource'), true);
                 return;
             }
-            showStatus('Cargando notas…');
+            showStatus(TD.t('graph.loading'));
             var noteFiles = await src.listNotes(true);
             var notePaths = new Set(noteFiles.map(function (f) { return f.path; }));
             var texts = await mapLimit(noteFiles, 8, function (f) {
@@ -132,7 +132,7 @@ TD.graphTab = (function () {
                     }
                 });
             });
-            stats.textContent = nodes.length + ' notas · ' + edges.length + ' enlaces';
+            stats.textContent = TD.t('graph.stats', { nodes: nodes.length, edges: edges.length });
             showStatus(null);
             draw();
         }

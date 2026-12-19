@@ -113,18 +113,18 @@ TD.sources = (function () {
             if (!res.ok) {
                 var msg;
                 if (res.status === 401) {
-                    msg = 'Token no válido o caducado (401). Revísalo en «Fuente de las notas» (barra superior).';
+                    msg = TD.t('err.tokenInvalid');
                 } else if (res.status === 403) {
                     var remaining = res.headers.get('X-RateLimit-Remaining');
                     msg = remaining === '0'
-                        ? 'Límite de peticiones de la API de GitHub agotado (403). Prueba más tarde o introduce un token.'
-                        : 'Acceso denegado (403). Si el repositorio es privado, introduce un token con permiso «contents: read».';
+                        ? TD.t('err.rateGithub')
+                        : TD.t('err.forbiddenGithub');
                 } else if (res.status === 404) {
                     msg = token
-                        ? 'Repositorio o ruta no encontrado (404) con ese token. Comprueba owner/repo/rama.'
-                        : 'Repositorio no encontrado (404). Si es privado, introduce un token en «Fuente de las notas» (barra superior).';
+                        ? TD.t('err.notFoundToken')
+                        : TD.t('err.notFound');
                 } else {
-                    msg = 'Error ' + res.status + ' de la API de GitHub.';
+                    msg = TD.t('err.httpGithub', { status: res.status });
                 }
                 var err = new Error(msg);
                 err.status = res.status;
@@ -190,7 +190,7 @@ TD.sources = (function () {
             var files = await listFiles();
             var f = findFile(path);
             if (!f) {
-                throw new Error('El archivo no está en el índice: ' + path);
+                throw new Error(TD.t('err.notInIndex', { path: path }));
             }
             var cacheKey = 'tdgna_file_' + sourceId + '_' + path;
             if (!force) {
@@ -208,7 +208,7 @@ TD.sources = (function () {
                 // Public repo: raw.githubusercontent.com is not rate-limited.
                 var raw = await fetch(rawUrl(f.repoPath));
                 if (!raw.ok) {
-                    var err = new Error('No se pudo descargar ' + path + ' (HTTP ' + raw.status + ').');
+                    var err = new Error(TD.t('err.download', { path: path, status: raw.status }));
                     err.status = raw.status;
                     throw err;
                 }
@@ -307,7 +307,7 @@ TD.sources = (function () {
             readText: async function (path) {
                 var h = handles.get(path);
                 if (!h) {
-                    throw new Error('El archivo ya no está en la carpeta: ' + path);
+                    throw new Error(TD.t('err.notInFolder', { path: path }));
                 }
                 return (await h.getFile()).text();
             },
@@ -350,7 +350,7 @@ TD.sources = (function () {
             readText: async function (path) {
                 var f = map.get(path);
                 if (!f) {
-                    throw new Error('El archivo ya no está en la carpeta: ' + path);
+                    throw new Error(TD.t('err.notInFolder', { path: path }));
                 }
                 return f.text();
             },
@@ -370,7 +370,7 @@ TD.sources = (function () {
             input.onchange = function () {
                 var files = input.files;
                 if (!files || !files.length) {
-                    var e = new Error('No se eligió ninguna carpeta.');
+                    var e = new Error(TD.t('source.noFolder'));
                     e.name = 'AbortError';
                     reject(e);
                     return;
@@ -404,7 +404,7 @@ TD.sources = (function () {
                 perm = await handle.requestPermission({ mode: 'read' });
             }
             if (perm !== 'granted') {
-                var e = new Error('Permiso de lectura denegado.');
+                var e = new Error(TD.t('source.permissionDenied'));
                 e.name = 'NotAllowedError';
                 throw e;
             }

@@ -16,7 +16,7 @@ TD.tabs = (function () {
 
     function titleOf(tab) {
         if (tab.type === 'graph') {
-            return 'Grafo';
+            return TD.t('tabs.graph');
         }
         return TD.links.basename(tab.path);
     }
@@ -63,11 +63,11 @@ TD.tabs = (function () {
         var title = document.createElement('span');
         title.className = 'tab-title';
         title.textContent = titleOf(tab);
-        title.title = tab.path || 'Vista de grafo de las notas';
+        title.title = tab.path || TD.t('tabs.graphTip');
         var close = document.createElement('button');
         close.className = 'tab-close';
         close.textContent = '×';
-        close.title = 'Cerrar pestaña';
+        close.title = TD.t('tabs.closeTab');
         close.addEventListener('click', function (ev) {
             ev.stopPropagation();
             closeTab(tab.id);
