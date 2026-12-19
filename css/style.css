@@ -833,3 +833,17 @@ body.sidebar-hidden #sidebar {
     background: var(--danger);
     color: #fff;
 }
+
+/* ---------- Tab drag & drop reordering ---------- */
+
+.tab.dragging {
+    opacity: 0.45;
+}
+
+.tab.drop-before {
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.tab.drop-after {
+    box-shadow: inset -2px 0 0 var(--accent);
+}

@@ -56,6 +56,7 @@ TD.tabs = (function () {
         // Tab strip element.
         var el = document.createElement('div');
         el.className = 'tab';
+        el.draggable = true;
         var icon = document.createElement('span');
         icon.className = 'tab-icon ic';
         icon.innerHTML = type === 'graph' ? TD.icons.graph : TD.icons.note;
@@ -76,6 +77,37 @@ TD.tabs = (function () {
         el.appendChild(close);
         el.addEventListener('click', function () {
             activate(tab.id);
+        });
+        // Drag & drop to reorder the tabs.
+        el.addEventListener('dragstart', function (ev) {
+            ev.dataTransfer.effectAllowed = 'move';
+            ev.dataTransfer.setData('text/plain', String(tab.id));
+            el.classList.add('dragging');
+        });
+        el.addEventListener('dragend', function () {
+            el.classList.remove('dragging');
+            document.querySelectorAll('.tab.drop-before, .tab.drop-after').forEach(function (x) {
+                x.classList.remove('drop-before', 'drop-after');
+            });
+        });
+        el.addEventListener('dragover', function (ev) {
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
+            var rect = el.getBoundingClientRect();
+            var after = (ev.clientX - rect.left) > rect.width / 2;
+            el.classList.toggle('drop-after', after);
+            el.classList.toggle('drop-before', !after);
+        });
+        el.addEventListener('dragleave', function () {
+            el.classList.remove('drop-after', 'drop-before');
+        });
+        el.addEventListener('drop', function (ev) {
+            ev.preventDefault();
+            el.classList.remove('drop-after', 'drop-before');
+            var fromId = parseInt(ev.dataTransfer.getData('text/plain'), 10);
+            var rect = el.getBoundingClientRect();
+            var after = (ev.clientX - rect.left) > rect.width / 2;
+            moveTab(fromId, tab.id, after);
         });
         tab.tabEl = el;
         // Content panel.
@@ -156,6 +188,28 @@ TD.tabs = (function () {
         return true;
     }
 
+    // Move the tab with id "fromId" next to the tab "toId" (before or after it)
+    // and re-render the strip in the new order.
+    function moveTab(fromId, toId, after) {
+        if (fromId === toId) {
+            return;
+        }
+        var fromIdx = state.tabs.findIndex(function (t) { return t.id === fromId; });
+        if (fromIdx === -1) {
+            return;
+        }
+        var tab = state.tabs.splice(fromIdx, 1)[0];
+        var toIdx = state.tabs.findIndex(function (t) { return t.id === toId; });
+        if (toIdx === -1) {
+            state.tabs.splice(fromIdx, 0, tab);
+            return;
+        }
+        state.tabs.splice(after ? toIdx + 1 : toIdx, 0, tab);
+        var tabsEl = document.getElementById('tabs');
+        state.tabs.forEach(function (t) { tabsEl.appendChild(t.tabEl); });
+        persist();
+    }
+
     // Wire the "+" button and its menu (graph view / pick a note).
     function init() {
         var btn = document.getElementById('btn-new-tab');
@@ -176,6 +230,21 @@ TD.tabs = (function () {
         });
         document.addEventListener('click', function () {
             menu.classList.add('hidden');
+        });
+        // Dropping on the empty strip area moves the tab to the end.
+        var tabsEl = document.getElementById('tabs');
+        tabsEl.addEventListener('dragover', function (ev) {
+            if (ev.target === tabsEl) {
+                ev.preventDefault();
+                ev.dataTransfer.dropEffect = 'move';
+            }
+        });
+        tabsEl.addEventListener('drop', function (ev) {
+            if (ev.target === tabsEl && state.tabs.length) {
+                ev.preventDefault();
+                var fromId = parseInt(ev.dataTransfer.getData('text/plain'), 10);
+                moveTab(fromId, state.tabs[state.tabs.length - 1].id, true);
+            }
         });
     }
 
