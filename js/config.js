@@ -170,6 +170,15 @@ TD.setShowSizes = function (visible) {
     TD.store.set('tdgna_show_sizes', !!visible);
 };
 
+// Show file extensions in the explorer (on by default).
+TD.getShowExtensions = function () {
+    return TD.store.get('tdgna_show_extensions', true);
+};
+
+TD.setShowExtensions = function (visible) {
+    TD.store.set('tdgna_show_extensions', !!visible);
+};
+
 // ---- Icon set: Lucide (https://lucide.dev), embedded inline ----
 // License: ISC, Copyright (c) 2026 Lucide Icons and Contributors.
 // Icons derived from Feather: MIT, Copyright (c) Cole Bemis 2013-2022.

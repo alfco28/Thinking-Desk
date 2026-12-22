@@ -94,7 +94,13 @@ TD.explorer = (function () {
         icon.className = 'exp-icon';
         var name = document.createElement('span');
         name.className = 'exp-name';
-        name.textContent = node.name;
+        // With the "show extensions" setting off, files display without their
+        // extension (folders always keep their full name).
+        var shown = node.name;
+        if (node.type === 'file' && !TD.getShowExtensions()) {
+            shown = node.name.replace(/\.[^./]+$/, '');
+        }
+        name.textContent = shown;
         name.title = node.relPath;
         var size = document.createElement('span');
         size.className = 'exp-size';
