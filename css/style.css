@@ -14,6 +14,7 @@
     --hover: #e8eaef;
     --active-tab: #ffffff;
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+    --toggle-off: #f2ddcb; /* warm pastel (cosy style) */
     color-scheme: light;
 }
 
@@ -31,6 +32,7 @@
         --hover: #2a2e35;
         --active-tab: #17191d;
         --shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+        --toggle-off: #4a3d33; /* warm dark pastel (cosy style) */
         color-scheme: dark;
     }
 }
@@ -48,6 +50,7 @@ html[data-theme="dark"] {
     --hover: #2a2e35;
     --active-tab: #17191d;
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+    --toggle-off: #4a3d33; /* warm dark pastel (cosy style) */
     color-scheme: dark;
 }
 
@@ -733,19 +736,61 @@ body.hide-sizes .exp-size {
     margin: 8px 0 0;
 }
 
-/* Inline checkbox row (e.g. the "show sizes" toggle in settings). */
+/* Inline switch row (e.g. the "show sizes" toggle in settings). */
 .modal-box label.cfg-check {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     margin-top: 10px;
     color: var(--fg);
     cursor: pointer;
+    user-select: none;
 }
 
-.modal-box label.cfg-check input {
-    margin: 0;
+/* The real checkbox stays in the DOM (keyboard + screen readers) but invisible. */
+.modal-box label.cfg-check input.cfg-toggle-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+/* Cosy switch: warm pastel track when off, accent (warm by default) when on,
+   fully rounded with a soft knob that slides over. */
+.modal-box .cfg-toggle {
+    position: relative;
     flex: none;
+    width: 40px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--toggle-off);
+    transition: background 0.18s ease;
+}
+
+.modal-box .cfg-toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fdf8f2;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s ease;
+}
+
+.modal-box label.cfg-check input:checked + .cfg-toggle {
+    background: var(--accent);
+}
+
+.modal-box label.cfg-check input:checked + .cfg-toggle::after {
+    transform: translateX(18px);
+}
+
+.modal-box label.cfg-check input:focus-visible + .cfg-toggle {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .modal-box input[type="text"], .modal-box input[type="password"] {
