@@ -123,3 +123,8 @@ notes/              notas de ejemplo
 - El token de GitHub solo sale del navegador hacia `api.github.com` y el de GitLab solo
   hacia el host de la instancia indicada; usa tokens con el mínimo permiso necesario
   (`contents: read` / `read_api`) y revócalos cuando ya no los necesites.
+
+## Créditos y licencias
+
+- **Iconos de la interfaz**: [Lucide](https://lucide.dev), licencia ISC, Copyright (c) 2026 Lucide Icons and Contributors; los iconos derivados de Feather son Copyright (c) Cole Bemis 2013-2022 (MIT). Texto completo de la licencia: https://github.com/lucide-icons/lucide/blob/main/LICENSE
+- **Librerías vendorizadas** en `vendor/` (DOMPurify, marked y D3): cada una con su propia licencia, según su proyecto.
