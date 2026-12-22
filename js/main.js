@@ -173,6 +173,7 @@ TD.main = (function () {
         document.getElementById('cfg-accent').value = TD.getAccent();
         document.getElementById('cfg-show-sizes').checked = TD.getShowSizes();
         document.getElementById('cfg-show-extensions').checked = TD.getShowExtensions();
+        document.getElementById('cfg-sort').value = TD.getSortOrder();
         setCfgStatus('', false);
         setGlStatus('', false);
         setLocalStatus('', false);
@@ -364,6 +365,10 @@ TD.main = (function () {
         document.getElementById('cfg-show-extensions').addEventListener('change', function (ev) {
             TD.setShowExtensions(ev.target.checked);
             TD.explorer.render(); // re-render so the names show or hide their extension
+        });
+        document.getElementById('cfg-sort').addEventListener('change', function (ev) {
+            TD.setSortOrder(ev.target.value);
+            TD.explorer.render(); // re-render with the new sort order
         });
     }
 

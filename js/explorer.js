@@ -62,11 +62,30 @@ TD.explorer = (function () {
             return total;
         }
         sumSizes(root);
-        // Folders first, then files, both alphabetically (Spanish locale).
+        // Sort according to the configured order (Spanish locale for names).
         function sortRec(node) {
+            var order = TD.getSortOrder();
             node.children.sort(function (a, b) {
-                if (a.type !== b.type) {
+                if (order !== 'mixed' && a.type !== b.type) {
+                    // foldersFirst / type / size keep folders on top; filesFirst does not.
+                    if (order === 'filesFirst') {
+                        return a.type === 'file' ? -1 : 1;
+                    }
                     return a.type === 'dir' ? -1 : 1;
+                }
+                if (order === 'type' && a.type === 'file' && b.type === 'file') {
+                    var ea = (a.name.split('.').pop() || '').toLowerCase();
+                    var eb = (b.name.split('.').pop() || '').toLowerCase();
+                    if (ea !== eb) {
+                        return ea.localeCompare(eb, 'es');
+                    }
+                }
+                if (order === 'size') {
+                    var sa = a.type === 'file' ? (a.file ? Number(a.file.size) || 0 : 0) : (Number(a.size) || 0);
+                    var sb = b.type === 'file' ? (b.file ? Number(b.file.size) || 0 : 0) : (Number(b.size) || 0);
+                    if (sa !== sb) {
+                        return sb - sa; // largest first (folders by their aggregated size)
+                    }
                 }
                 return a.name.localeCompare(b.name, 'es');
             });

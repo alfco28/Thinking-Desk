@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title data-i18n="app.title">Thinking Desk · Notes</title>
-    <link rel="stylesheet" href="css/style.css?v=3013e001">
+    <link rel="stylesheet" href="css/style.css?v=3e8d1433">
 </head>
 <body>
     <header id="topbar">
@@ -111,6 +111,15 @@
                 </label>
                 <label class="cfg-check"><input id="cfg-show-sizes" type="checkbox" class="cfg-toggle-input" checked><span class="cfg-toggle" aria-hidden="true"></span> <span data-i18n="settings.showSizes">Show the size of each note and folder in the explorer</span></label>
                 <label class="cfg-check"><input id="cfg-show-extensions" type="checkbox" class="cfg-toggle-input" checked><span class="cfg-toggle" aria-hidden="true"></span> <span data-i18n="settings.showExtensions">Show file extensions in the explorer</span></label>
+                <label><span data-i18n="settings.sortOrder">Explorer sort order</span>
+                    <select id="cfg-sort">
+                        <option value="foldersFirst" data-i18n="settings.sort.foldersFirst">Folders first</option>
+                        <option value="mixed" data-i18n="settings.sort.mixed">Mixed (by name)</option>
+                        <option value="filesFirst" data-i18n="settings.sort.filesFirst">Files first</option>
+                        <option value="type" data-i18n="settings.sort.type">Group by extension</option>
+                        <option value="size" data-i18n="settings.sort.size">By size (largest first)</option>
+                    </select>
+                </label>
             </div>
 
             <div class="modal-actions">
@@ -132,18 +141,18 @@
 
     <div id="toast" class="hidden"></div>
 
-    <script src="vendor/purify.min.js?v=3013e001"></script>
-    <script src="vendor/marked.min.js?v=3013e001"></script>
-    <script src="vendor/d3.min.js?v=3013e001"></script>
-    <script src="js/config.js?v=3013e001"></script>
-    <script src="js/i18n.js?v=3013e001"></script>
-    <script src="js/source.js?v=3013e001"></script>
-    <script src="js/links.js?v=3013e001"></script>
-    <script src="js/explorer.js?v=3013e001"></script>
-    <script src="js/tabs.js?v=3013e001"></script>
-    <script src="js/markdown_tab.js?v=3013e001"></script>
-    <script src="js/graph_tab.js?v=3013e001"></script>
-    <script src="js/search.js?v=3013e001"></script>
-    <script src="js/main.js?v=3013e001"></script>
+    <script src="vendor/purify.min.js?v=3e8d1433"></script>
+    <script src="vendor/marked.min.js?v=3e8d1433"></script>
+    <script src="vendor/d3.min.js?v=3e8d1433"></script>
+    <script src="js/config.js?v=3e8d1433"></script>
+    <script src="js/i18n.js?v=3e8d1433"></script>
+    <script src="js/source.js?v=3e8d1433"></script>
+    <script src="js/links.js?v=3e8d1433"></script>
+    <script src="js/explorer.js?v=3e8d1433"></script>
+    <script src="js/tabs.js?v=3e8d1433"></script>
+    <script src="js/markdown_tab.js?v=3e8d1433"></script>
+    <script src="js/graph_tab.js?v=3e8d1433"></script>
+    <script src="js/search.js?v=3e8d1433"></script>
+    <script src="js/main.js?v=3e8d1433"></script>
 </body>
 </html>

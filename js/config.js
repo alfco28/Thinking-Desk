@@ -179,6 +179,18 @@ TD.setShowExtensions = function (visible) {
     TD.store.set('tdgna_show_extensions', !!visible);
 };
 
+// Explorer sort order: 'foldersFirst' | 'mixed' | 'filesFirst' | 'type' | 'size'.
+TD.SORT_ORDERS = ['foldersFirst', 'mixed', 'filesFirst', 'type', 'size'];
+
+TD.getSortOrder = function () {
+    var order = TD.store.get('tdgna_sort_order', 'foldersFirst');
+    return TD.SORT_ORDERS.indexOf(order) === -1 ? 'foldersFirst' : order;
+};
+
+TD.setSortOrder = function (order) {
+    TD.store.set('tdgna_sort_order', TD.SORT_ORDERS.indexOf(order) === -1 ? 'foldersFirst' : order);
+};
+
 // ---- Icon set: Lucide (https://lucide.dev), embedded inline ----
 // License: ISC, Copyright (c) 2026 Lucide Icons and Contributors.
 // Icons derived from Feather: MIT, Copyright (c) Cole Bemis 2013-2022.
