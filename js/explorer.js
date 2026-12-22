@@ -95,10 +95,14 @@ TD.explorer = (function () {
         var name = document.createElement('span');
         name.className = 'exp-name';
         // With the "show extensions" setting off, files display without their
-        // extension (folders always keep their full name).
+        // extension (folders always keep their full name; dotfiles like
+        // ".gitignore" are not stripped either).
         var shown = node.name;
         if (node.type === 'file' && !TD.getShowExtensions()) {
-            shown = node.name.replace(/\.[^./]+$/, '');
+            var m = /^(.+?)(\.[^./]+)$/.exec(node.name);
+            if (m) {
+                shown = m[1];
+            }
         }
         name.textContent = shown;
         name.title = node.relPath;
