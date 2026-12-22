@@ -161,6 +161,15 @@ TD.setSidebarVisible = function (visible) {
     TD.store.set('tdgna_sidebar_visible', !!visible);
 };
 
+// Show the size of every note and folder in the explorer (on by default).
+TD.getShowSizes = function () {
+    return TD.store.get('tdgna_show_sizes', true);
+};
+
+TD.setShowSizes = function (visible) {
+    TD.store.set('tdgna_show_sizes', !!visible);
+};
+
 // ---- Icon set: Lucide (https://lucide.dev), embedded inline ----
 // License: ISC, Copyright (c) 2026 Lucide Icons and Contributors.
 // Icons derived from Feather: MIT, Copyright (c) Cole Bemis 2013-2022.
@@ -202,6 +211,11 @@ TD.ui.fillIcons = function (root) {
 // Reflect the persisted sidebar visibility on <body> (class sidebar-hidden).
 TD.ui.applySidebar = function () {
     document.body.classList.toggle('sidebar-hidden', !TD.getSidebarVisible());
+};
+
+// Reflect the persisted "show sizes" preference on <body> (class hide-sizes).
+TD.ui.applyShowSizes = function () {
+    document.body.classList.toggle('hide-sizes', !TD.getShowSizes());
 };
 
 TD.ui.toast = function (message, kind) {

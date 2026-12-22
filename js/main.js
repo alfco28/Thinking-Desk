@@ -171,6 +171,7 @@ TD.main = (function () {
         document.getElementById('cfg-theme').value = TD.getTheme();
         document.getElementById('cfg-lang').value = TD.i18n.lang();
         document.getElementById('cfg-accent').value = TD.getAccent();
+        document.getElementById('cfg-show-sizes').checked = TD.getShowSizes();
         setCfgStatus('', false);
         setGlStatus('', false);
         setLocalStatus('', false);
@@ -355,6 +356,10 @@ TD.main = (function () {
             TD.setAccent(ev.target.value);
             applyAccent();
         });
+        document.getElementById('cfg-show-sizes').addEventListener('change', function (ev) {
+            TD.setShowSizes(ev.target.checked);
+            TD.ui.applyShowSizes();
+        });
     }
 
     // ---- Quick note picker ("Elegir nota…") ----
@@ -426,6 +431,7 @@ TD.main = (function () {
         applyTheme();
         applyAccent();
         applySidebar();
+        TD.ui.applyShowSizes();
         updateBadge();
         TD.tabs.init();
         TD.ui.fillIcons();

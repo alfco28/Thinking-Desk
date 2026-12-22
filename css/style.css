@@ -282,6 +282,11 @@ body.sidebar-hidden #sidebar {
     flex: none;
 }
 
+/* "Show sizes" toggle switched off: hide the per-row size badges. */
+body.hide-sizes .exp-size {
+    display: none;
+}
+
 .exp-children {
     margin-left: 13px;
     padding-left: 10px;
@@ -726,6 +731,21 @@ body.sidebar-hidden #sidebar {
     font-size: 12.5px;
     color: var(--fg-dim);
     margin: 8px 0 0;
+}
+
+/* Inline checkbox row (e.g. the "show sizes" toggle in settings). */
+.modal-box label.cfg-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    color: var(--fg);
+    cursor: pointer;
+}
+
+.modal-box label.cfg-check input {
+    margin: 0;
+    flex: none;
 }
 
 .modal-box input[type="text"], .modal-box input[type="password"] {
