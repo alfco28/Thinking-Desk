@@ -31,7 +31,12 @@ TD.explorer = (function () {
     function buildTree() {
         var root = { name: '', relPath: '', type: 'dir', children: [] };
         var dirs = { '': root };
+        var hideDot = TD.getHideDotfiles();
         files.forEach(function (f) {
+            // With "hide dotfiles" on, skip dotfiles and anything inside dotfolders.
+            if (hideDot && f.path.split('/').some(function (p) { return p.charAt(0) === '.'; })) {
+                return;
+            }
             var parts = f.path.split('/');
             var node = root;
             var acc = '';

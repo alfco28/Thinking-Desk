@@ -174,6 +174,7 @@ TD.main = (function () {
         document.getElementById('cfg-show-sizes').checked = TD.getShowSizes();
         document.getElementById('cfg-show-extensions').checked = TD.getShowExtensions();
         document.getElementById('cfg-sort').value = TD.getSortOrder();
+        document.getElementById('cfg-hide-dotfiles').checked = TD.getHideDotfiles();
         setCfgStatus('', false);
         setGlStatus('', false);
         setLocalStatus('', false);
@@ -369,6 +370,10 @@ TD.main = (function () {
         document.getElementById('cfg-sort').addEventListener('change', function (ev) {
             TD.setSortOrder(ev.target.value);
             TD.explorer.render(); // re-render with the new sort order
+        });
+        document.getElementById('cfg-hide-dotfiles').addEventListener('change', function (ev) {
+            TD.setHideDotfiles(ev.target.checked);
+            TD.explorer.render(); // re-render so dotfiles appear or disappear
         });
     }
 

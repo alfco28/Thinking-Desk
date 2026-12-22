@@ -191,6 +191,16 @@ TD.setSortOrder = function (order) {
     TD.store.set('tdgna_sort_order', TD.SORT_ORDERS.indexOf(order) === -1 ? 'foldersFirst' : order);
 };
 
+// Hide dotfiles (files and folders whose name starts with '.') in the explorer.
+// Off by default: dotfiles stay visible unless the user opts in.
+TD.getHideDotfiles = function () {
+    return TD.store.get('tdgna_hide_dotfiles', false);
+};
+
+TD.setHideDotfiles = function (hidden) {
+    TD.store.set('tdgna_hide_dotfiles', !!hidden);
+};
+
 // ---- Icon set: Lucide (https://lucide.dev), embedded inline ----
 // License: ISC, Copyright (c) 2026 Lucide Icons and Contributors.
 // Icons derived from Feather: MIT, Copyright (c) Cole Bemis 2013-2022.
