@@ -13,6 +13,7 @@ TD.tabs = (function () {
     var COMPACT_ENTER = 340;
     var COMPACT_EXIT = 364;
     var compactMode = false;
+    var suppressClick = false; // set after a touch drag so the trailing click does not activate the tab
 
     function persist() {
         TD.store.set('tdgna_tabs', state.tabs.map(function (t) {
@@ -85,6 +86,10 @@ TD.tabs = (function () {
         el.appendChild(title);
         el.appendChild(close);
         el.addEventListener('click', function () {
+            if (suppressClick) {
+                suppressClick = false;
+                return;
+            }
             activate(tab.id);
         });
         // Drag & drop to reorder the tabs.
@@ -118,6 +123,102 @@ TD.tabs = (function () {
             var after = (ev.clientX - rect.left) > rect.width / 2;
             moveTab(fromId, tab.id, after);
         });
+        // Touch reordering (Capacities pattern): a long-press of 450 ms starts
+        // the drag; moving more than 12 px before that cancels it and lets the
+        // strip scroll instead. Only attached on touch devices.
+        if ('ontouchstart' in window) {
+            var touch = null; // {startX, startY, timer, dragging, targetId, after}
+            el.addEventListener('touchstart', function (ev) {
+                if (ev.touches.length !== 1) {
+                    return;
+                }
+                var t = ev.touches[0];
+                touch = { startX: t.clientX, startY: t.clientY, timer: null, dragging: false, targetId: null, after: false };
+                touch.timer = setTimeout(function () {
+                    if (touch && !touch.dragging) {
+                        touch.dragging = true;
+                        el.classList.add('dragging');
+                        el.style.zIndex = '30';
+                    }
+                }, 450);
+            }, { passive: true });
+            el.addEventListener('touchmove', function (ev) {
+                if (!touch) {
+                    return;
+                }
+                var t = ev.touches[0];
+                if (!touch.dragging) {
+                    var dx = t.clientX - touch.startX;
+                    var dy = t.clientY - touch.startY;
+                    if (Math.sqrt(dx * dx + dy * dy) > 12) { // touchStartThreshold
+                        clearTimeout(touch.timer);
+                        touch = null;
+                    }
+                    return;
+                }
+                ev.preventDefault(); // dragging: block the native strip scroll
+                el.style.transform = 'translateX(' + (t.clientX - touch.startX) + 'px)';
+                var strip = document.getElementById('tabs');
+                var r = strip.getBoundingClientRect();
+                if (t.clientX < r.left + 24) {
+                    strip.scrollLeft -= 12; // edge auto-scroll (Capacities dragEdgeScroll)
+                } else if (t.clientX > r.right - 24) {
+                    strip.scrollLeft += 12;
+                }
+                var found = null;
+                state.tabs.forEach(function (other) {
+                    if (found || other.id === tab.id) {
+                        return;
+                    }
+                    var rect = other.tabEl.getBoundingClientRect();
+                    if (t.clientX < rect.left + rect.width / 2) {
+                        found = { id: other.id, after: false };
+                    }
+                });
+                if (!found && state.tabs.length) {
+                    var last = state.tabs[state.tabs.length - 1];
+                    found = { id: last.id, after: true };
+                }
+                document.querySelectorAll('.tab.drop-before, .tab.drop-after').forEach(function (x) {
+                    x.classList.remove('drop-before', 'drop-after');
+                });
+                if (found) {
+                    touch.targetId = found.id;
+                    touch.after = found.after;
+                    state.tabs.forEach(function (other) {
+                        if (other.id === found.id) {
+                            other.tabEl.classList.add(found.after ? 'drop-after' : 'drop-before');
+                        }
+                    });
+                }
+            }, { passive: false });
+            el.addEventListener('contextmenu', function (ev) {
+                if (touch && touch.dragging) {
+                    ev.preventDefault(); // the long-press menu would interrupt the drag
+                }
+            });
+            function endTouch(commit) {
+                if (!touch) {
+                    return;
+                }
+                clearTimeout(touch.timer);
+                if (touch.dragging) {
+                    el.classList.remove('dragging');
+                    el.style.transform = '';
+                    el.style.zIndex = '';
+                    document.querySelectorAll('.tab.drop-before, .tab.drop-after').forEach(function (x) {
+                        x.classList.remove('drop-before', 'drop-after');
+                    });
+                    if (commit && touch.targetId != null && touch.targetId !== tab.id) {
+                        moveTab(tab.id, touch.targetId, touch.after);
+                        suppressClick = true;
+                    }
+                }
+                touch = null;
+            }
+            el.addEventListener('touchend', function () { endTouch(true); });
+            el.addEventListener('touchcancel', function () { endTouch(false); });
+        }
         tab.tabEl = el;
         // Content panel.
         var panel = document.createElement('div');
