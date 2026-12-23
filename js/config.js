@@ -201,6 +201,15 @@ TD.setHideDotfiles = function (hidden) {
     TD.store.set('tdgna_hide_dotfiles', !!hidden);
 };
 
+// Tab close button side: left (default, switch on) or right (switch off).
+TD.getTabCloseLeft = function () {
+    return TD.store.get('tdgna_tab_close_left', true);
+};
+
+TD.setTabCloseLeft = function (left) {
+    TD.store.set('tdgna_tab_close_left', !!left);
+};
+
 // ---- Icon set: Lucide (https://lucide.dev), embedded inline ----
 // License: ISC, Copyright (c) 2026 Lucide Icons and Contributors.
 // Icons derived from Feather: MIT, Copyright (c) Cole Bemis 2013-2022.
@@ -247,6 +256,12 @@ TD.ui.applySidebar = function () {
 // Reflect the persisted "show sizes" preference on <body> (class hide-sizes).
 TD.ui.applyShowSizes = function () {
     document.body.classList.toggle('hide-sizes', !TD.getShowSizes());
+};
+
+// Reflect the persisted tab close-button side on <body> (class tab-close-right
+// when the button is on the right; left is the default, no class needed).
+TD.ui.applyTabClose = function () {
+    document.body.classList.toggle('tab-close-right', !TD.getTabCloseLeft());
 };
 
 TD.ui.toast = function (message, kind) {

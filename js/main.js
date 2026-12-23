@@ -175,6 +175,7 @@ TD.main = (function () {
         document.getElementById('cfg-show-extensions').checked = TD.getShowExtensions();
         document.getElementById('cfg-sort').value = TD.getSortOrder();
         document.getElementById('cfg-hide-dotfiles').checked = TD.getHideDotfiles();
+        document.getElementById('cfg-tab-close-left').checked = TD.getTabCloseLeft();
         setCfgStatus('', false);
         setGlStatus('', false);
         setLocalStatus('', false);
@@ -375,6 +376,10 @@ TD.main = (function () {
             TD.setHideDotfiles(ev.target.checked);
             TD.explorer.render(); // re-render so dotfiles appear or disappear
         });
+        document.getElementById('cfg-tab-close-left').addEventListener('change', function (ev) {
+            TD.setTabCloseLeft(ev.target.checked);
+            TD.ui.applyTabClose();
+        });
     }
 
     // ---- Quick note picker ("Elegir nota…") ----
@@ -447,6 +452,7 @@ TD.main = (function () {
         applyAccent();
         applySidebar();
         TD.ui.applyShowSizes();
+        TD.ui.applyTabClose();
         updateBadge();
         TD.tabs.init();
         TD.ui.fillIcons();

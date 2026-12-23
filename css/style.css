@@ -374,6 +374,30 @@ body.hide-sizes .exp-size {
     color: var(--fg);
 }
 
+/* Tab close button side: left (default) or right (body.tab-close-right).
+   Left mode puts the button before the icon with flex order. */
+body:not(.tab-close-right) .tab .tab-close {
+    order: -1;
+}
+
+/* Desktop: the close button only appears on hover (or keyboard focus); on the
+   left it takes the icon's place, on the right it appends at the end.
+   Mobile (touch, no hover): the button is always visible; on the left it sits
+   before the icon, on the right at the end as usual. */
+body:not(.mobile) .tab .tab-close {
+    display: none;
+}
+
+body:not(.mobile) .tab:hover .tab-close,
+body:not(.mobile) .tab:focus-within .tab-close {
+    display: inline-block;
+}
+
+body:not(.mobile):not(.tab-close-right) .tab:hover .tab-icon,
+body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
+    display: none;
+}
+
 .new-tab-wrap {
     position: relative;
     display: flex;
