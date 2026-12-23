@@ -155,13 +155,6 @@ TD.tabs = (function () {
                 }
                 ev.preventDefault(); // dragging: block the native strip scroll
                 el.style.transform = 'translateX(' + (t.clientX - touch.startX) + 'px)';
-                var strip = document.getElementById('tabs');
-                var r = strip.getBoundingClientRect();
-                if (t.clientX < r.left + 24) {
-                    strip.scrollLeft -= 12; // edge auto-scroll (Capacities dragEdgeScroll)
-                } else if (t.clientX > r.right - 24) {
-                    strip.scrollLeft += 12;
-                }
                 var found = null;
                 state.tabs.forEach(function (other) {
                     if (found || other.id === tab.id) {
@@ -333,14 +326,39 @@ TD.tabs = (function () {
         refreshRail();
     }
 
-    // Keep the rail in sync: hide the overflow chevron when there are no tabs.
-    // The strip itself never scrolls horizontally; tabs that do not fit are
-    // reached through the down-chevron dropdown at the end of the row.
+    // Hide the first tab that would be cut off by the strip's right edge, and
+    // every tab after it: a tab is either fully visible or not shown at all
+    // (it stays reachable through the down-chevron dropdown). The strip never
+    // scrolls horizontally.
+    function updateVisibleTabs() {
+        var strip = document.getElementById('tabs');
+        if (!strip) {
+            return;
+        }
+        state.tabs.forEach(function (t) { t.tabEl.classList.remove('tab-hidden'); });
+        var stripRight = strip.getBoundingClientRect().right;
+        var cut = false;
+        state.tabs.forEach(function (t) {
+            if (cut) {
+                t.tabEl.classList.add('tab-hidden');
+                return;
+            }
+            var r = t.tabEl.getBoundingClientRect();
+            if (r.width > 0 && r.right > stripRight + 0.5) {
+                cut = true;
+                t.tabEl.classList.add('tab-hidden');
+            }
+        });
+    }
+
+    // Keep the rail in sync: hide the overflow chevron when there are no tabs
+    // and hide the tabs that do not fit in the strip.
     function refreshRail() {
         var tabbar = document.getElementById('tabbar');
         if (tabbar) {
             tabbar.classList.toggle('no-tabs', state.tabs.length === 0);
         }
+        updateVisibleTabs();
     }
 
     // Dropdown behind the down-chevron at the end of the strip: one item per
@@ -440,6 +458,13 @@ TD.tabs = (function () {
         document.addEventListener('click', function () {
             overflowMenu.classList.add('hidden');
         });
+        // Re-hide cut-off tabs whenever the strip changes width (window
+        // resize, sidebar toggle or drag).
+        if (window.ResizeObserver) {
+            new ResizeObserver(updateVisibleTabs).observe(document.getElementById('main'));
+        }
+        window.addEventListener('resize', updateVisibleTabs);
+        window.addEventListener('load', updateVisibleTabs);
         refreshRail();
     }
 

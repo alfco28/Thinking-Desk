@@ -519,6 +519,10 @@ body.hide-sizes .exp-size {
     font: inherit;
 }
 
+.tab.tab-hidden {
+    display: none; /* cut off by the strip's edge: only fully visible tabs are shown */
+}
+
 .tab.active {
     background: var(--active-tab);
     border-color: var(--border);
