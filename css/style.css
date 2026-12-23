@@ -328,6 +328,178 @@ body.hide-sizes .exp-size {
     min-width: 0;
 }
 
+/* Scroll carets shown at the ends of the strip when it overflows (desktop
+   only; on touch the strip is swiped directly). */
+.tab-caret {
+    display: none;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fg-dim);
+    cursor: pointer;
+}
+
+.tab-caret.visible {
+    display: inline-flex;
+}
+
+.tab-caret:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+.tab-caret .ic svg {
+    width: 14px;
+    height: 14px;
+}
+
+.ic-flip svg {
+    transform: rotate(180deg);
+}
+
+.ic-down svg {
+    transform: rotate(90deg);
+}
+
+body.mobile .tab-caret {
+    display: none !important;
+}
+
+/* Compact mode: when the main area is too narrow for the strip, the tabs
+   collapse into a single dropdown button (Capacities pattern; the
+   hysteresis lives in js/tabs.js). */
+#tab-compact {
+    display: none;
+    position: relative;
+    align-items: center;
+    min-width: 0;
+    max-width: 220px;
+    flex: none;
+}
+
+#tabbar.compact #tab-compact {
+    display: flex;
+}
+
+#tabbar.compact #tabs,
+#tabbar.compact .tab-caret {
+    display: none !important;
+}
+
+#tab-compact-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 4px 8px;
+    font: inherit;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+}
+
+#tab-compact-btn:hover {
+    background: var(--hover);
+}
+
+#tab-compact-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#tab-compact-btn .ic svg {
+    width: 13px;
+    height: 13px;
+}
+
+#tab-compact-menu {
+    position: absolute;
+    top: 34px;
+    left: 0;
+    z-index: 60;
+    min-width: 200px;
+    max-width: 280px;
+    max-height: 50vh;
+    overflow-y: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+}
+
+#tab-compact-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: inherit;
+    text-align: left;
+    padding: 7px 10px;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+    cursor: pointer;
+    border-radius: 5px;
+    white-space: nowrap;
+}
+
+#tab-compact-menu button:hover {
+    background: var(--hover);
+}
+
+#tab-compact-menu .tc-icon {
+    flex: none;
+    display: inline-flex;
+}
+
+#tab-compact-menu .tc-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+#tab-compact-menu .tc-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#tab-compact-menu .tc-check {
+    flex: none;
+    width: 14px;
+    color: var(--accent);
+    font-weight: 700;
+}
+
+#tab-compact-menu .tc-close {
+    flex: none;
+    border: none;
+    background: transparent;
+    color: var(--fg-dim);
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 13px;
+    padding: 0 4px;
+    line-height: 1;
+}
+
+#tab-compact-menu .tc-close:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
 .tab {
     position: relative; /* anchor for the overlaid close button (right side) */
     overflow: hidden;   /* clips the title where the close button overlays it */

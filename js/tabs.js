@@ -7,6 +7,13 @@ window.TD = window.TD || {};
 TD.tabs = (function () {
     var state = { tabs: [], activeId: null, nextId: 1 };
 
+    // Compact rail mode: when #main is narrower than COMPACT_ENTER px the tab
+    // strip collapses into a dropdown button (Capacities pattern). The 24 px
+    // hysteresis (COMPACT_EXIT) avoids flickering between the two modes.
+    var COMPACT_ENTER = 340;
+    var COMPACT_EXIT = 364;
+    var compactMode = false;
+
     function persist() {
         TD.store.set('tdgna_tabs', state.tabs.map(function (t) {
             return { type: t.type, path: t.path || null };
@@ -42,6 +49,7 @@ TD.tabs = (function () {
         // Notify views (e.g. the graph) that the visible area may have changed size.
         window.dispatchEvent(new Event('resize'));
         persist();
+        updateCompactLabel();
     }
 
     function addTab(type, path, opts) {
@@ -120,6 +128,7 @@ TD.tabs = (function () {
         state.tabs.push(tab);
         mountView(tab);
         activate(tab.id);
+        refreshRail();
         return tab;
     }
 
@@ -180,6 +189,7 @@ TD.tabs = (function () {
             });
         }
         persist();
+        refreshRail();
     }
 
     // Restore the tabs saved in the previous session.
@@ -222,6 +232,100 @@ TD.tabs = (function () {
         var tabsEl = document.getElementById('tabs');
         state.tabs.forEach(function (t) { tabsEl.appendChild(t.tabEl); });
         persist();
+        refreshRail();
+    }
+
+    // Show the scroll carets only when the strip actually overflows, and only
+    // in the direction that still has somewhere to go.
+    function updateCarets() {
+        var el = document.getElementById('tabs');
+        var left = document.getElementById('tab-caret-left');
+        var right = document.getElementById('tab-caret-right');
+        if (!el || !left || !right) {
+            return;
+        }
+        var scrollable = el.scrollWidth > el.clientWidth + 1;
+        var max = el.scrollWidth - el.clientWidth;
+        left.classList.toggle('visible', scrollable && el.scrollLeft > 2);
+        right.classList.toggle('visible', scrollable && el.scrollLeft < max - 2);
+    }
+
+    function updateCompactLabel() {
+        var label = document.getElementById('tab-compact-label');
+        if (!label) {
+            return;
+        }
+        var tab = state.tabs.find(function (t) { return t.id === state.activeId; }) || state.tabs[0];
+        label.textContent = tab ? titleOf(tab) : '';
+    }
+
+    function updateCompact() {
+        var main = document.getElementById('main');
+        var tabbar = document.getElementById('tabbar');
+        if (!main || !tabbar) {
+            return;
+        }
+        var w = main.clientWidth;
+        if (!compactMode && w > 0 && w < COMPACT_ENTER) {
+            compactMode = true;
+        } else if (compactMode && w >= COMPACT_EXIT) {
+            compactMode = false;
+        }
+        tabbar.classList.toggle('compact', compactMode);
+        if (compactMode) {
+            updateCompactLabel();
+        }
+        updateCarets();
+    }
+
+    function refreshRail() {
+        updateCompact();
+        updateCarets();
+        updateCompactLabel();
+    }
+
+    // Dropdown shown in compact mode: one item per tab, a check on the active
+    // one, and a small "×" to close a tab from the menu itself.
+    function buildCompactMenu() {
+        var menu = document.getElementById('tab-compact-menu');
+        if (!menu) {
+            return;
+        }
+        menu.innerHTML = '';
+        state.tabs.forEach(function (t) {
+            var item = document.createElement('button');
+            item.type = 'button';
+            var ic = document.createElement('span');
+            ic.className = 'tc-icon ic';
+            ic.innerHTML = t.type === 'graph' ? TD.icons.graph : TD.icons.note;
+            var title = document.createElement('span');
+            title.className = 'tc-title';
+            title.textContent = titleOf(t);
+            var check = document.createElement('span');
+            check.className = 'tc-check';
+            check.textContent = t.id === state.activeId ? '✓' : '';
+            var close = document.createElement('span');
+            close.className = 'tc-close';
+            close.textContent = '×';
+            close.title = TD.t('tabs.closeTab');
+            close.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                closeTab(t.id);
+                var m = document.getElementById('tab-compact-menu');
+                if (m && !m.classList.contains('hidden')) {
+                    buildCompactMenu();
+                }
+            });
+            item.appendChild(ic);
+            item.appendChild(title);
+            item.appendChild(check);
+            item.appendChild(close);
+            item.addEventListener('click', function () {
+                activate(t.id);
+                document.getElementById('tab-compact-menu').classList.add('hidden');
+            });
+            menu.appendChild(item);
+        });
     }
 
     // Wire the "+" button and its menu (graph view / pick a note).
@@ -260,6 +364,36 @@ TD.tabs = (function () {
                 moveTab(fromId, state.tabs[state.tabs.length - 1].id, true);
             }
         });
+        // Scroll carets: scroll the strip by most of its visible width.
+        document.getElementById('tab-caret-left').addEventListener('click', function () {
+            tabsEl.scrollBy({ left: -tabsEl.clientWidth * 0.8, behavior: 'smooth' });
+        });
+        document.getElementById('tab-caret-right').addEventListener('click', function () {
+            tabsEl.scrollBy({ left: tabsEl.clientWidth * 0.8, behavior: 'smooth' });
+        });
+        tabsEl.addEventListener('scroll', updateCarets, { passive: true });
+        // Compact dropdown (visible when #tabbar has the "compact" class).
+        var compactBtn = document.getElementById('tab-compact-btn');
+        var compactMenu = document.getElementById('tab-compact-menu');
+        compactBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            if (compactMenu.classList.contains('hidden')) {
+                buildCompactMenu();
+                compactMenu.classList.remove('hidden');
+            } else {
+                compactMenu.classList.add('hidden');
+            }
+        });
+        document.addEventListener('click', function () {
+            compactMenu.classList.add('hidden');
+        });
+        // Recompute compact mode and carets whenever the main area resizes
+        // (window resize, sidebar toggle or drag).
+        if (window.ResizeObserver) {
+            new ResizeObserver(function () { updateCompact(); }).observe(document.getElementById('main'));
+        }
+        window.addEventListener('resize', updateCompact);
+        updateCompact();
     }
 
     return {
