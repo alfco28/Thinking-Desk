@@ -7,12 +7,10 @@ window.TD = window.TD || {};
 TD.tabs = (function () {
     var state = { tabs: [], activeId: null, nextId: 1 };
 
-    // Compact rail mode: when #main is narrower than COMPACT_ENTER px the tab
-    // strip collapses into a dropdown button (Capacities pattern). The 24 px
-    // hysteresis (COMPACT_EXIT) avoids flickering between the two modes.
-    var COMPACT_ENTER = 340;
-    var COMPACT_EXIT = 364;
-    var compactMode = false;
+    // Tabs never shrink: each one keeps its full title (ellipsis only when the
+    // name itself is very long) and the strip scrolls instead. A fixed
+    // down-chevron at the end of the row opens a dropdown with every tab
+    // (Capacities pattern).
     var suppressClick = false; // set after a touch drag so the trailing click does not activate the tab
 
     function persist() {
@@ -50,7 +48,6 @@ TD.tabs = (function () {
         // Notify views (e.g. the graph) that the visible area may have changed size.
         window.dispatchEvent(new Event('resize'));
         persist();
-        updateCompactLabel();
     }
 
     function addTab(type, path, opts) {
@@ -351,44 +348,21 @@ TD.tabs = (function () {
         right.classList.toggle('visible', scrollable && el.scrollLeft < max - 2);
     }
 
-    function updateCompactLabel() {
-        var label = document.getElementById('tab-compact-label');
-        if (!label) {
-            return;
-        }
-        var tab = state.tabs.find(function (t) { return t.id === state.activeId; }) || state.tabs[0];
-        label.textContent = tab ? titleOf(tab) : '';
-    }
-
-    function updateCompact() {
-        var main = document.getElementById('main');
-        var tabbar = document.getElementById('tabbar');
-        if (!main || !tabbar) {
-            return;
-        }
-        var w = main.clientWidth;
-        if (!compactMode && w > 0 && w < COMPACT_ENTER) {
-            compactMode = true;
-        } else if (compactMode && w >= COMPACT_EXIT) {
-            compactMode = false;
-        }
-        tabbar.classList.toggle('compact', compactMode);
-        if (compactMode) {
-            updateCompactLabel();
-        }
-        updateCarets();
-    }
-
+    // Keep the rail in sync: hide the overflow chevron when there are no tabs
+    // and refresh the scroll carets.
     function refreshRail() {
-        updateCompact();
+        var tabbar = document.getElementById('tabbar');
+        if (tabbar) {
+            tabbar.classList.toggle('no-tabs', state.tabs.length === 0);
+        }
         updateCarets();
-        updateCompactLabel();
     }
 
-    // Dropdown shown in compact mode: one item per tab, a check on the active
-    // one, and a small "×" to close a tab from the menu itself.
-    function buildCompactMenu() {
-        var menu = document.getElementById('tab-compact-menu');
+    // Dropdown behind the down-chevron at the end of the strip: one item per
+    // tab, a check on the active one, and a small "×" to close a tab from the
+    // menu itself.
+    function buildOverflowMenu() {
+        var menu = document.getElementById('tab-overflow-menu');
         if (!menu) {
             return;
         }
@@ -412,9 +386,9 @@ TD.tabs = (function () {
             close.addEventListener('click', function (ev) {
                 ev.stopPropagation();
                 closeTab(t.id);
-                var m = document.getElementById('tab-compact-menu');
+                var m = document.getElementById('tab-overflow-menu');
                 if (m && !m.classList.contains('hidden')) {
-                    buildCompactMenu();
+                    buildOverflowMenu();
                 }
             });
             item.appendChild(ic);
@@ -423,7 +397,7 @@ TD.tabs = (function () {
             item.appendChild(close);
             item.addEventListener('click', function () {
                 activate(t.id);
-                document.getElementById('tab-compact-menu').classList.add('hidden');
+                document.getElementById('tab-overflow-menu').classList.add('hidden');
             });
             menu.appendChild(item);
         });
@@ -473,28 +447,29 @@ TD.tabs = (function () {
             tabsEl.scrollBy({ left: tabsEl.clientWidth * 0.8, behavior: 'smooth' });
         });
         tabsEl.addEventListener('scroll', updateCarets, { passive: true });
-        // Compact dropdown (visible when #tabbar has the "compact" class).
-        var compactBtn = document.getElementById('tab-compact-btn');
-        var compactMenu = document.getElementById('tab-compact-menu');
-        compactBtn.addEventListener('click', function (ev) {
+        // Overflow dropdown: the down-chevron at the end of the strip toggles
+        // the menu with all tabs.
+        var overflowBtn = document.getElementById('tab-overflow-btn');
+        var overflowMenu = document.getElementById('tab-overflow-menu');
+        overflowBtn.addEventListener('click', function (ev) {
             ev.stopPropagation();
-            if (compactMenu.classList.contains('hidden')) {
-                buildCompactMenu();
-                compactMenu.classList.remove('hidden');
+            if (overflowMenu.classList.contains('hidden')) {
+                buildOverflowMenu();
+                overflowMenu.classList.remove('hidden');
             } else {
-                compactMenu.classList.add('hidden');
+                overflowMenu.classList.add('hidden');
             }
         });
         document.addEventListener('click', function () {
-            compactMenu.classList.add('hidden');
+            overflowMenu.classList.add('hidden');
         });
-        // Recompute compact mode and carets whenever the main area resizes
-        // (window resize, sidebar toggle or drag).
+        // Recompute the carets whenever the main area resizes (window resize,
+        // sidebar toggle or drag).
         if (window.ResizeObserver) {
-            new ResizeObserver(function () { updateCompact(); }).observe(document.getElementById('main'));
+            new ResizeObserver(updateCarets).observe(document.getElementById('main'));
         }
-        window.addEventListener('resize', updateCompact);
-        updateCompact();
+        window.addEventListener('resize', updateCarets);
+        refreshRail();
     }
 
     return {
