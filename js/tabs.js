@@ -333,29 +333,14 @@ TD.tabs = (function () {
         refreshRail();
     }
 
-    // Show the scroll carets only when the strip actually overflows, and only
-    // in the direction that still has somewhere to go.
-    function updateCarets() {
-        var el = document.getElementById('tabs');
-        var left = document.getElementById('tab-caret-left');
-        var right = document.getElementById('tab-caret-right');
-        if (!el || !left || !right) {
-            return;
-        }
-        var scrollable = el.scrollWidth > el.clientWidth + 1;
-        var max = el.scrollWidth - el.clientWidth;
-        left.classList.toggle('visible', scrollable && el.scrollLeft > 2);
-        right.classList.toggle('visible', scrollable && el.scrollLeft < max - 2);
-    }
-
-    // Keep the rail in sync: hide the overflow chevron when there are no tabs
-    // and refresh the scroll carets.
+    // Keep the rail in sync: hide the overflow chevron when there are no tabs.
+    // The strip itself never scrolls horizontally; tabs that do not fit are
+    // reached through the down-chevron dropdown at the end of the row.
     function refreshRail() {
         var tabbar = document.getElementById('tabbar');
         if (tabbar) {
             tabbar.classList.toggle('no-tabs', state.tabs.length === 0);
         }
-        updateCarets();
     }
 
     // Dropdown behind the down-chevron at the end of the strip: one item per
@@ -439,14 +424,6 @@ TD.tabs = (function () {
                 moveTab(fromId, state.tabs[state.tabs.length - 1].id, true);
             }
         });
-        // Scroll carets: scroll the strip by most of its visible width.
-        document.getElementById('tab-caret-left').addEventListener('click', function () {
-            tabsEl.scrollBy({ left: -tabsEl.clientWidth * 0.8, behavior: 'smooth' });
-        });
-        document.getElementById('tab-caret-right').addEventListener('click', function () {
-            tabsEl.scrollBy({ left: tabsEl.clientWidth * 0.8, behavior: 'smooth' });
-        });
-        tabsEl.addEventListener('scroll', updateCarets, { passive: true });
         // Overflow dropdown: the down-chevron at the end of the strip toggles
         // the menu with all tabs.
         var overflowBtn = document.getElementById('tab-overflow-btn');
@@ -463,12 +440,6 @@ TD.tabs = (function () {
         document.addEventListener('click', function () {
             overflowMenu.classList.add('hidden');
         });
-        // Recompute the carets whenever the main area resizes (window resize,
-        // sidebar toggle or drag).
-        if (window.ResizeObserver) {
-            new ResizeObserver(updateCarets).observe(document.getElementById('main'));
-        }
-        window.addEventListener('resize', updateCarets);
         refreshRail();
     }
 

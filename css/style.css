@@ -374,39 +374,8 @@ body.hide-sizes .exp-size {
     display: flex;
     gap: 4px;
     flex: 1;
-    overflow-x: auto;
+    overflow: hidden; /* no horizontal scroll: overflowed tabs are reached via the down-chevron dropdown */
     min-width: 0;
-}
-
-/* Scroll carets shown at the ends of the strip when it overflows (desktop
-   only; on touch the strip is swiped directly). */
-.tab-caret {
-    display: none;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--fg-dim);
-    cursor: pointer;
-}
-
-.tab-caret.visible {
-    display: inline-flex;
-}
-
-.tab-caret:hover {
-    background: var(--hover);
-    color: var(--fg);
-}
-
-.tab-caret .ic svg {
-    width: 14px;
-    height: 14px;
 }
 
 .ic-flip svg {
@@ -415,10 +384,6 @@ body.hide-sizes .exp-size {
 
 .ic-down svg {
     transform: rotate(90deg);
-}
-
-body.mobile .tab-caret {
-    display: none !important;
 }
 
 /* Overflow dropdown: a fixed down-chevron at the end of the tab row opens a
