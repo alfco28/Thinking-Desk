@@ -329,6 +329,8 @@ body.hide-sizes .exp-size {
 }
 
 .tab {
+    position: relative; /* anchor for the overlaid close button (right side) */
+    overflow: hidden;   /* clips the title where the close button overlays it */
     display: flex;
     align-items: center;
     gap: 6px;
@@ -349,14 +351,26 @@ body.hide-sizes .exp-size {
     color: var(--fg);
 }
 
-.tab .tab-icon {
+/* The icon and the close button share the exact same 16px box, so swapping
+   one for the other (left side, on hover) never changes the tab's size. */
+.tab .tab-icon,
+.tab .tab-close {
     flex: none;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
 }
 
 .tab .tab-title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    min-width: 0;
 }
 
 .tab .tab-close {
@@ -365,8 +379,7 @@ body.hide-sizes .exp-size {
     color: var(--fg-dim);
     cursor: pointer;
     border-radius: 4px;
-    font-size: 13px;
-    padding: 0 4px;
+    font-size: 14px;
 }
 
 .tab .tab-close:hover {
@@ -375,22 +388,42 @@ body.hide-sizes .exp-size {
 }
 
 /* Tab close button side: left (default) or right (body.tab-close-right).
-   Left mode puts the button before the icon with flex order. */
+   Left mode puts the button before the icon with flex order; both share the
+   same 16px box, so the hover swap does not resize the tab.
+   Right mode overlays the button on the title's right end (absolute), so the
+   tab never grows: the text goes behind the button and stays hidden thanks to
+   its opaque background. */
 body:not(.tab-close-right) .tab .tab-close {
     order: -1;
 }
 
+body.tab-close-right .tab .tab-close {
+    position: absolute;
+    right: 3px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--bg-topbar);
+}
+
+body.tab-close-right .tab.active .tab-close {
+    background: var(--active-tab);
+}
+
+body.tab-close-right .tab .tab-close:hover {
+    background: var(--hover);
+}
+
 /* Desktop: the close button only appears on hover (or keyboard focus); on the
-   left it takes the icon's place, on the right it appends at the end.
+   left it takes the icon's place, on the right it overlays the title.
    Mobile (touch, no hover): the button is always visible; on the left it sits
-   before the icon, on the right at the end as usual. */
+   before the icon, on the right overlaid on the title as on desktop. */
 body:not(.mobile) .tab .tab-close {
     display: none;
 }
 
 body:not(.mobile) .tab:hover .tab-close,
 body:not(.mobile) .tab:focus-within .tab-close {
-    display: inline-block;
+    display: inline-flex;
 }
 
 body:not(.mobile):not(.tab-close-right) .tab:hover .tab-icon,
