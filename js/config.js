@@ -325,3 +325,13 @@ TD.net = {
         };
     }
 };
+
+// ---------------------------------------------------------------------------
+// Version indicator, hidden on purpose. Since 23-12-2026 Thinking Desk uses
+// the same versioning system as GadirE: x.y.z, where z counts every change
+// (+1 per commit), y counts notable eras and no counter ever resets; x stays 0
+// until the app gets official publicity. Commit messages carry the version
+// as "vX.Y.Z: message" (z always +1 with respect to the current one).
+// Current: 52 commits on main, 3 notable eras (app birth + Pages 18/19-12,
+// identity + settings overhaul 22-12, tab strip + sidebar overhaul 23-12).
+TD.version = '0.3.53';
