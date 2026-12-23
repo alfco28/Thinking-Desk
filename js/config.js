@@ -161,6 +161,16 @@ TD.setSidebarVisible = function (visible) {
     TD.store.set('tdgna_sidebar_visible', !!visible);
 };
 
+// Sidebar width in px (null = the 250px default of the --sidebar-w CSS var).
+TD.getSidebarWidth = function () {
+    var w = TD.store.get('tdgna_sidebar_width', null);
+    return (typeof w === 'number' && isFinite(w)) ? w : null;
+};
+
+TD.setSidebarWidth = function (w) {
+    TD.store.set('tdgna_sidebar_width', (typeof w === 'number' && isFinite(w)) ? Math.round(w) : null);
+};
+
 // Show the size of every note and folder in the explorer (on by default).
 TD.getShowSizes = function () {
     return TD.store.get('tdgna_show_sizes', true);
@@ -251,6 +261,20 @@ TD.ui.fillIcons = function (root) {
 // Reflect the persisted sidebar visibility on <body> (class sidebar-hidden).
 TD.ui.applySidebar = function () {
     document.body.classList.toggle('sidebar-hidden', !TD.getSidebarVisible());
+};
+
+// Reflect the persisted sidebar width on #sidebar as the --sidebar-w CSS var.
+TD.ui.applySidebarWidth = function () {
+    var sidebar = document.getElementById('sidebar');
+    if (!sidebar) {
+        return;
+    }
+    var w = TD.getSidebarWidth();
+    if (w) {
+        sidebar.style.setProperty('--sidebar-w', w + 'px');
+    } else {
+        sidebar.style.removeProperty('--sidebar-w');
+    }
 };
 
 // Reflect the persisted "show sizes" preference on <body> (class hide-sizes).

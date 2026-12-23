@@ -213,8 +213,9 @@ html, body {
 }
 
 #sidebar {
-    width: 250px;
-    min-width: 250px;
+    position: relative;
+    width: var(--sidebar-w, 250px);
+    min-width: var(--sidebar-w, 250px);
     border-right: 1px solid var(--border);
     background: var(--bg-alt);
     overflow-y: auto;
@@ -222,7 +223,56 @@ html, body {
 }
 
 body.sidebar-hidden #sidebar {
-    margin-left: -250px;
+    margin-left: calc(-1 * var(--sidebar-w, 250px) - 1px);
+}
+
+/* Resize handle on the sidebar right edge (desktop only): a 6px hit area
+   with a slim bar that appears on hover and turns accent while dragging.
+   Double-click resets the width to the default (handled in js/main.js). */
+#sidebar-resize-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -3px;
+    width: 6px;
+    cursor: ew-resize;
+    z-index: 25;
+    display: none;
+}
+
+body:not(.mobile) #sidebar-resize-handle {
+    display: block;
+}
+
+#sidebar-resize-handle::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    right: 2px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--border);
+    opacity: 0;
+    transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+#sidebar-resize-handle:hover::after,
+body.sidebar-resizing #sidebar-resize-handle::after {
+    opacity: 1;
+}
+
+body.sidebar-resizing #sidebar-resize-handle::after {
+    background: var(--accent);
+}
+
+body.sidebar-resizing #sidebar {
+    transition: none;
+}
+
+body.sidebar-resizing {
+    user-select: none;
+    cursor: ew-resize;
 }
 
 #explorer-header {

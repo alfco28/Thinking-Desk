@@ -40,6 +40,52 @@ TD.main = (function () {
         TD.ui.applySidebar();
     }
 
+    // Desktop-only sidebar resize: drag the handle to set the width (persisted
+    // in localStorage), double-click the handle to reset to the default 250px.
+    function wireSidebarResize() {
+        var handle = document.getElementById('sidebar-resize-handle');
+        var sidebar = document.getElementById('sidebar');
+        var layout = document.getElementById('layout');
+        if (!handle || !sidebar || !layout) {
+            return;
+        }
+        var MIN_W = 160;
+        handle.addEventListener('mousedown', function (ev) {
+            if (TD.layout.isMobile()) {
+                return;
+            }
+            ev.preventDefault();
+            document.body.classList.add('sidebar-resizing');
+            function maxW() {
+                return Math.max(MIN_W + 40, Math.min(560, window.innerWidth * 0.6));
+            }
+            function onMove(e) {
+                var x = e.clientX - layout.getBoundingClientRect().left;
+                var w = Math.max(MIN_W, Math.min(maxW(), Math.round(x)));
+                sidebar.style.setProperty('--sidebar-w', w + 'px');
+            }
+            function onUp() {
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+                document.body.classList.remove('sidebar-resizing');
+                var cur = parseFloat(sidebar.style.getPropertyValue('--sidebar-w'));
+                if (isFinite(cur)) {
+                    TD.setSidebarWidth(cur);
+                }
+            }
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        });
+        handle.addEventListener('dblclick', function (ev) {
+            if (TD.layout.isMobile()) {
+                return;
+            }
+            ev.preventDefault();
+            TD.setSidebarWidth(null);
+            TD.ui.applySidebarWidth();
+        });
+    }
+
     function updateBadge() {
         var badge = document.getElementById('source-badge');
         var src = TD.sources.get();
@@ -451,10 +497,12 @@ TD.main = (function () {
         applyTheme();
         applyAccent();
         applySidebar();
+        TD.ui.applySidebarWidth();
         TD.ui.applyShowSizes();
         TD.ui.applyTabClose();
         updateBadge();
         TD.tabs.init();
+        wireSidebarResize();
         TD.ui.fillIcons();
         TD.i18n.apply();
         TD.search.init();
