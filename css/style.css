@@ -793,9 +793,12 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
     margin: 8px 0 0;
 }
 
-/* Inline switch row (e.g. the "show sizes" toggle in settings). */
+/* Inline switch row (e.g. the "show sizes" toggle in settings): the label sits
+   on the left and the switch on the right edge of the row. */
 .modal-box label.cfg-check {
     display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
     align-items: center;
     gap: 10px;
     margin-top: 10px;
