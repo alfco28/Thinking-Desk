@@ -46,7 +46,7 @@ TD.main = (function () {
         badge.innerHTML = '';
         var ic = document.createElement('span');
         ic.className = 'ic';
-        ic.innerHTML = src ? (src.kind === 'local' ? TD.icons.lock : TD.icons.branch) : TD.icons.sliders;
+        ic.innerHTML = src ? (src.kind === 'local' ? TD.icons.lock : TD.icons.branch) : TD.icons.settings;
         var txt = document.createElement('span');
         txt.textContent = src
             ? src.label + ' · ' + src.rootLabel + (src.kind === 'local' ? TD.t('badge.offline') : '')
