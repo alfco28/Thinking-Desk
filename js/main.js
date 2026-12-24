@@ -494,6 +494,9 @@ TD.main = (function () {
         }
         document.getElementById('btn-sidebar').addEventListener('click', toggleSidebar);
         document.getElementById('btn-sidebar-tab').addEventListener('click', toggleSidebar);
+        document.getElementById('btn-search').addEventListener('click', function () {
+            TD.search.open(); // magnifier in the tab bar, touch devices only
+        });
         document.getElementById('btn-reload').addEventListener('click', function () {
             // Drop the cached note contents and reload: the source is re-read.
             try {

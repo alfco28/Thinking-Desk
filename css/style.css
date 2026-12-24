@@ -1236,23 +1236,23 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
     cursor: pointer;
 }
 
-/* ---------- Global search (top bar) ---------- */
+/* ---------- Global search (centred Cmd/Ctrl+K palette) ---------- */
 
-.search-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
+/* The input and the results live inside the centred modal, so no absolute
+   positioning is needed any more. */
+.search-box {
+    width: 560px;
 }
 
 #global-search {
+    width: 100%;
     font: inherit;
-    font-size: 12.5px;
-    padding: 5px 12px;
+    padding: 8px 10px;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--bg);
     color: var(--fg);
-    width: 250px;
+    margin-bottom: 8px;
 }
 
 #global-search:focus {
@@ -1261,19 +1261,21 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
 }
 
 #search-results {
-    position: absolute;
-    top: 34px;
-    left: 0;
-    width: 400px;
-    max-width: 70vw;
-    max-height: 60vh;
+    width: 100%;
+    max-height: 50vh;
     overflow-y: auto;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: var(--shadow);
-    z-index: 90;
-    padding: 4px;
+    padding: 2px;
+}
+
+/* Magnifier in the tab bar opens the same palette; touch devices only. */
+#btn-search {
+    display: none;
+    align-self: center;
+    flex: none;
+}
+
+body.mobile #btn-search {
+    display: inline-flex;
 }
 
 .search-row {
@@ -1371,25 +1373,6 @@ body.mobile #topbar {
 
 body.mobile #layout {
     height: calc(100% - 50px);
-}
-
-body.mobile .search-wrap {
-    flex: 1;
-    min-width: 0;
-}
-
-body.mobile #global-search {
-    width: 100%;
-}
-
-body.mobile #search-results {
-    position: fixed;
-    top: 54px;
-    left: 8px;
-    right: 8px;
-    width: auto;
-    max-width: none;
-    max-height: 55vh;
 }
 
 /* Bigger tap targets on touch screens. */

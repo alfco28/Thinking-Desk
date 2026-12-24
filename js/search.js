@@ -1,4 +1,4 @@
-// Global search in the top bar: matches note titles (their paths) and note
+// Global search in the centred Cmd/Ctrl+K palette: matches note titles (their paths) and note
 // contents. Contents are read once per source and cached; the cache is dropped
 // when the source changes. Results open in a Markdown tab and the matches are
 // highlighted inside the note (<mark class="search-hit">).
@@ -7,6 +7,7 @@ window.TD = window.TD || {};
 TD.search = (function () {
     var input = null;
     var dropdown = null;
+    var modal = null;
     var cache = null; // { sourceId, texts: Map(path -> text), promise }
     var debounceTimer = null;
     var lastQuery = '';
@@ -98,6 +99,24 @@ TD.search = (function () {
         if (dropdown) {
             dropdown.classList.add('hidden');
         }
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+    }
+
+    // Open the centred search palette and focus its input.
+    function open() {
+        if (!modal) {
+            return;
+        }
+        modal.classList.remove('hidden');
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
+        if (dropdown) {
+            dropdown.classList.add('hidden');
+        }
     }
 
     function openHit(path) {
@@ -157,6 +176,7 @@ TD.search = (function () {
     function init() {
         input = document.getElementById('global-search');
         dropdown = document.getElementById('search-results');
+        modal = document.getElementById('search-modal');
         input.addEventListener('input', function () {
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(function () {
@@ -178,12 +198,19 @@ TD.search = (function () {
                 input.blur();
             }
         });
-        document.addEventListener('click', function (ev) {
-            if (!ev.target.closest('.search-wrap')) {
-                close();
+        modal.addEventListener('click', function (ev) {
+            if (ev.target === modal) {
+                close(); // click on the dimmed backdrop
+            }
+        });
+        // Cmd/Ctrl+K opens the palette from anywhere.
+        document.addEventListener('keydown', function (ev) {
+            if ((ev.metaKey || ev.ctrlKey) && (ev.key === 'k' || ev.key === 'K')) {
+                ev.preventDefault();
+                open();
             }
         });
     }
 
-    return { init: init, invalidate: invalidate, query: query };
+    return { init: init, invalidate: invalidate, query: query, open: open };
 })();
