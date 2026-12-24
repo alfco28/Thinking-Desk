@@ -453,17 +453,40 @@ TD.tabs = (function () {
         }, true);
     }
 
+    // Toggle the new-tab menu from its button or keyboard shortcut. Keyboard
+    // opening focuses the first action; closing returns focus to the trigger.
+    function toggleNewTabMenu(focusFirst) {
+        var btn = document.getElementById('btn-new-tab');
+        var menu = document.getElementById('new-tab-menu');
+        if (!btn || !menu) {
+            return false;
+        }
+        var opening = TD.ui.toggleContextMenu(menu);
+        if (focusFirst) {
+            if (opening) {
+                var first = menu.querySelector('button');
+                if (first) {
+                    first.focus();
+                }
+            } else {
+                btn.focus();
+            }
+        }
+        return true;
+    }
+
     // Wire the "+" button and its menu (graph view / pick a note).
     function init() {
         var btn = document.getElementById('btn-new-tab');
         var menu = document.getElementById('new-tab-menu');
         btn.addEventListener('click', function (ev) {
             ev.stopPropagation();
-            TD.ui.toggleContextMenu(menu);
+            toggleNewTabMenu(false);
         });
         menu.querySelectorAll('button').forEach(function (b) {
             b.addEventListener('click', function () {
                 menu.classList.add('hidden');
+                btn.focus();
                 if (b.dataset.action === 'graph') {
                     openGraph();
                 } else if (b.dataset.action === 'pick-note') {
@@ -539,6 +562,7 @@ TD.tabs = (function () {
         init: init,
         activePath: activePath,
         openFindInActiveNote: openFindInActiveNote,
+        toggleNewTabMenu: toggleNewTabMenu,
         openNote: openNote,
         clearSearchHighlights: clearSearchHighlights,
         openGraph: openGraph,

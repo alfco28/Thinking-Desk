@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.77**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.78**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -54,7 +54,7 @@ recargar toda la aplicación.
 | `js/source.js` | Proveedores de GitHub, GitLab y carpeta local; índice de archivos, lectura y URLs de medios. |
 | `js/links.js` | Normalización de rutas y resolución de enlaces Markdown y wikilinks. |
 | `js/explorer.js` | Conversión de la lista plana en árbol, tamaños acumulados, filtros, orden y renderizado. |
-| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, persistencia y limpieza de resaltados. |
+| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, menú de nueva pestaña, persistencia y limpieza de resaltados. |
 | `js/note_find.js` | Barra de búsqueda en la nota, contador, navegación, resaltado y limpieza de coincidencias. |
 | `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, recarga, resaltado y retirada de marcas. |
 | `js/graph_tab.js` | Construcción del grafo, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
@@ -266,6 +266,12 @@ localStorage. IndexedDB solo guarda el handle y el nombre de la carpeta local.
   o grafo) llevan la clase `context-menu` y usan `TD.ui.toggleContextMenu()`. Al abrir
   uno se cierran todos los demás; al pulsar de nuevo el mismo botón se cierra el suyo.
   Los diálogos modales y los resultados del buscador no usan esta clase.
+- Cmd/Ctrl+T intenta alternar el menú de nueva pestaña mediante
+  `TD.tabs.toggleNewTabMenu(true)`: al abrir enfoca la primera acción y al cerrar devuelve
+  el foco al botón. El navegador puede reservarse este atajo antes de entregar el evento a
+  la página; en ese caso abre su pestaña nativa y la app no puede interceptarlo. El tooltip
+  del botón indica esta limitación. Los eventos repetidos o con Alt/Mayús no activan
+  ninguno de estos atajos; los modales abiertos conservan su comportamiento.
 - Los select de tema, idioma y orden conservan el `<select>` nativo oculto como estado y
   usan `TD.customSelect` para el botón y el menú visibles. Comparten la clase
   `context-menu`, la estética y el cierre exclusivo, con navegación por teclado, scroll y
@@ -303,7 +309,7 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 8. Internacionalización
 
-- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 105 claves; los
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 106 claves; los
   otros 31 tienen 82. Las claves ausentes usan el valor de `en-GB`.
 - `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
   `en-GB`, devuelve la propia clave para hacer visible el fallo.
@@ -346,7 +352,8 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    existentes.
 6. Probar manualmente los flujos afectados: fuentes, enlaces y medios, pestañas,
    búsqueda global y en la nota (Cmd/Ctrl+K, Cmd/Ctrl+F, Enter, Mayús+Enter y Esc),
-   grafo, selects, persistencia,
+   menú de nueva pestaña (Cmd/Ctrl+T, si el navegador entrega el evento), grafo, selects,
+   persistencia,
    temas y móvil.
 7. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
@@ -368,9 +375,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.77
+## 12. Deuda técnica conocida en v0.3.78
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.77:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.78:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

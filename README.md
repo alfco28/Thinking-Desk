@@ -78,8 +78,10 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   Enter y Mayús+Enter recorren los resultados y Esc cierra y limpia las marcas.
   Funciona en las vistas renderizada y de texto plano. La búsqueda recorre nodos de
   texto: una coincidencia que atraviese varios elementos en línea puede no detectarse.
-- **Pestañas**: el botón `+` abre el grafo o el selector rápido de notas. Se reordenan
-  arrastrando; en táctil, con una pulsación larga de 450 ms. No se encogen: las que no
+- **Pestañas**: el botón `+` abre el grafo o el selector rápido de notas. Cmd/Ctrl+T
+  intenta abrir o cerrar ese menú y enfoca la primera opción; el navegador puede reservarse
+  el atajo para abrir una pestaña nativa e impedir que el evento llegue a la app.
+  Se reordenan arrastrando; en táctil, con una pulsación larga de 450 ms. No se encogen: las que no
   caben enteras se ocultan y se alcanzan desde la flecha final. El botón de cerrar puede
   ir a la izquierda o a la derecha según los ajustes. El orden y las pestañas abiertas
   se guardan para restaurarlos. El interruptor de extensiones actualiza las pestañas ya

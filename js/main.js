@@ -452,20 +452,23 @@ TD.main = (function () {
         };
     }
 
-    // Open the in-note find bar when a Markdown view is active. Otherwise,
-    // keep the browser default. Modal dialogs keep their own keyboard behaviour.
+    // Handle in-note find and the new-tab menu. Browsers may reserve
+    // Cmd/Ctrl+T before the page receives it; then the native new tab wins.
+    // Modal dialogs keep their own keyboard behaviour.
     function wireKeyboardShortcuts() {
         document.addEventListener('keydown', function (ev) {
-            if (!(ev.metaKey || ev.ctrlKey) || ev.altKey || ev.shiftKey) {
+            if (!(ev.metaKey || ev.ctrlKey) || ev.altKey || ev.shiftKey || ev.repeat) {
                 return;
             }
-            if (String(ev.key).toLowerCase() !== 'f') {
+            var key = String(ev.key).toLowerCase();
+            if (key !== 'f' && key !== 't') {
                 return;
             }
             if (document.querySelector('.modal:not(.hidden)')) {
                 return;
             }
-            if (TD.tabs.openFindInActiveNote()) {
+            var handled = key === 'f' ? TD.tabs.openFindInActiveNote() : TD.tabs.toggleNewTabMenu(true);
+            if (handled) {
                 ev.preventDefault();
                 ev.stopPropagation();
             }
