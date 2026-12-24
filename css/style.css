@@ -15,6 +15,7 @@
     --active-tab: #ffffff;
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
     --toggle-off: #f2ddcb; /* warm pastel (cosy style) */
+    --tabbar-h: 36px; /* shared height of the tab bar and the sidebar header */
     color-scheme: light;
 }
 
@@ -90,6 +91,22 @@ html, body {
 #app-title {
     font-weight: 600;
     white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Sidebar header: toggle button followed by the app title, exactly as tall
+   as the tab bar (--tabbar-h), so the two bars line up pixel by pixel. */
+#sidebar-header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--tabbar-h);
+    padding: 0 8px;
+    background: var(--bg-topbar);
+    border-bottom: 1px solid var(--border);
 }
 
 #source-badge {
@@ -369,6 +386,7 @@ body.hide-sizes .exp-size {
 
 #tabbar {
     display: flex;
+    height: var(--tabbar-h);
     align-items: stretch;
     background: var(--bg-topbar);
     border-bottom: 1px solid var(--border);
@@ -1386,10 +1404,6 @@ body.mobile #layout {
     height: calc(100% - 50px);
 }
 
-body.mobile #app-title {
-    display: none; /* room for the search on narrow screens */
-}
-
 body.mobile .search-wrap {
     flex: 1;
     min-width: 0;
@@ -1419,6 +1433,13 @@ body.mobile .icon-btn {
     width: 38px;
     height: 38px;
     flex: none;
+}
+
+/* Inside the fixed-height tab bar the icon buttons stay 32px so the bar
+   keeps the same height as the sidebar header on mobile too. */
+body.mobile #tabbar .icon-btn {
+    width: 32px;
+    height: 32px;
 }
 
 body.mobile .exp-row {
