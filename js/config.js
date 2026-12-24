@@ -258,15 +258,29 @@ TD.icons = {
 TD.ui = TD.ui || {};
 
 // Toggle a contextual menu and close every other one. All contextual menus
-// carry the "context-menu" class. Returns true when this menu was opened.
+// carry the "context-menu" class. Returns true when this menu was opened
+// and keeps any trigger linked with aria-controls in sync.
 TD.ui.toggleContextMenu = function (menu) {
     var opening = menu.classList.contains('hidden');
+
+    function syncTrigger(target, expanded) {
+        if (!target.id) {
+            return;
+        }
+        var trigger = document.querySelector('[aria-controls="' + target.id + '"]');
+        if (trigger) {
+            trigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        }
+    }
+
     document.querySelectorAll('.context-menu').forEach(function (other) {
         if (other !== menu) {
             other.classList.add('hidden');
+            syncTrigger(other, false);
         }
     });
     menu.classList.toggle('hidden', !opening);
+    syncTrigger(menu, opening);
     return opening;
 };
 
@@ -354,4 +368,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.74';
+TD.version = '0.3.75';

@@ -80,6 +80,7 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
 - **Menús contextuales**: nueva pestaña, lista de pestañas y herramientas de nota o
   grafo son excluyentes: al abrir uno se cierra cualquier otro que estuviera abierto.
   Pulsar de nuevo el mismo botón cierra su menú.
+  Los select de ajustes comparten su estética y su cierre exclusivo.
 - **Nota Markdown**: vista renderizada con marked y DOMPurify, o texto plano. El botón
   flotante de tres puntos muestra la ruta, cambia el modo y recarga la nota. Los enlaces
   a otras notas `.md` abren pestañas; las imágenes y los demás archivos se resuelven
@@ -120,6 +121,7 @@ index.html          estructura de la app y URLs de assets con invalidación de c
 css/style.css       estilos, tarjetas, paleta cálida y temas claro/oscuro/automático
 docs/technical.md   arquitectura, estado, versiones, pruebas y mantenimiento
 js/config.js        namespace, almacenamiento, preferencias, iconos SVG y versión
+js/custom_select.js despliegues propios para los select de ajustes
 js/i18n.js          33 idiomas con fallback a inglés británico por clave
 js/source.js        fuentes de notas: GitHub, GitLab y carpeta local
 js/links.js         rutas, enlaces Markdown y wikilinks

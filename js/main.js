@@ -186,6 +186,7 @@ TD.main = (function () {
         document.getElementById('cfg-sort').value = TD.getSortOrder();
         document.getElementById('cfg-hide-dotfiles').checked = TD.getHideDotfiles();
         document.getElementById('cfg-tab-close-left').checked = TD.getTabCloseLeft();
+        TD.customSelect.refreshAll();
         setCfgStatus('', false);
         setGlStatus('', false);
         setLocalStatus('', false);
@@ -200,6 +201,7 @@ TD.main = (function () {
     }
 
     function closeSourceModal() {
+        TD.customSelect.closeAll();
         document.getElementById('source-modal').classList.add('hidden');
     }
 
@@ -463,6 +465,7 @@ TD.main = (function () {
         wireSidebarResize();
         TD.ui.fillIcons();
         TD.i18n.apply();
+        TD.customSelect.init();
         TD.search.init();
         wireSourceModal();
 
