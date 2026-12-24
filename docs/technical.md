@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.76**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.77**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -25,13 +25,13 @@ Restricciones de diseño:
 
 El espacio de nombres global es `window.TD`. Los módulos se cargan como scripts
 clásicos en este orden: configuración, selects personalizados, idiomas, fuentes, enlaces,
-explorador, pestañas, nota, grafo, búsqueda y arranque.
+explorador, pestañas, búsqueda en la nota, nota, grafo, búsqueda global y arranque.
 
 Secuencia de `TD.main.init()` en `js/main.js`:
 
 1. Inicializa el modo móvil, el tema, la sidebar, sus preferencias y las pestañas.
-2. Rellena iconos y textos, inicializa los select personalizados, la búsqueda y los
-   controles del modal.
+2. Rellena iconos y textos, inicializa los select personalizados, la búsqueda global,
+   los atajos de teclado y los controles del modal.
 3. `resolveInitialSource()` prioriza los parámetros de URL, después la fuente guardada.
    Si una carpeta local necesita permiso, prepara su reapertura; si no hay fuente,
    abre el modal.
@@ -55,15 +55,16 @@ recargar toda la aplicación.
 | `js/links.js` | Normalización de rutas y resolución de enlaces Markdown y wikilinks. |
 | `js/explorer.js` | Conversión de la lista plana en árbol, tamaños acumulados, filtros, orden y renderizado. |
 | `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, persistencia y limpieza de resaltados. |
+| `js/note_find.js` | Barra de búsqueda en la nota, contador, navegación, resaltado y limpieza de coincidencias. |
 | `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, recarga, resaltado y retirada de marcas. |
 | `js/graph_tab.js` | Construcción del grafo, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
 | `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K con cierre por teclado. |
-| `js/main.js` | Arranque, selección de fuente, modal de ajustes, selector rápido, sidebar redimensionable y recarga del índice. |
+| `js/main.js` | Arranque, fuente, ajustes, selector rápido, sidebar, atajos de teclado y recarga del índice. |
 
 ## 3. Estructura del repositorio
 
 ```
-index.html          estructura estática, modales y 15 referencias a CSS/JS con ?v=
+index.html          estructura estática, modales y 16 referencias a CSS/JS con ?v=
 css/style.css       layout, componentes, paleta y temas
 docs/technical.md   esta guía técnica
 js/                 módulos de la aplicación
@@ -161,6 +162,20 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   vista; no es una preferencia global.
 - El resaltado de búsqueda recorre nodos de texto y crea `mark.search-hit`.
   `clearHighlight()` retira las marcas sin volver a renderizar la nota.
+
+### Búsqueda dentro de la nota
+
+- Cmd/Ctrl+F abre el buscador de la pestaña Markdown activa mediante un listener en
+  fase de captura. Si no hay una nota activa o hay un modal abierto, no se intercepta
+  el atajo y conserva el comportamiento del navegador.
+- `js/note_find.js` crea una barra por vista con entrada, contador, botones anterior,
+  siguiente y cerrar. Enter salta a la siguiente coincidencia y Mayús+Enter a la anterior,
+  con giro circular; Esc cierra desde cualquier foco dentro del panel.
+- Las marcas `mark.note-find-hit` y `mark.note-find-current` son independientes de
+  `mark.search-hit`. Al limpiar el resaltado global se conserva el índice activo del
+  buscador de la nota. Los cambios pretty/raw y las recargas recomponen las marcas.
+- Limitación: las coincidencias se buscan dentro de cada nodo de texto; una consulta
+  que atraviese varios elementos en línea puede no detectarse.
 
 ### Grafo
 
@@ -288,7 +303,7 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 8. Internacionalización
 
-- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 99 claves; los
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 105 claves; los
   otros 31 tienen 82. Las claves ausentes usan el valor de `en-GB`.
 - `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
   `en-GB`, devuelve la propia clave para hacer visible el fallo.
@@ -306,7 +321,7 @@ seleccionadas; la activa se distingue por fondo y borde.
 - `TD.version`, al final de `js/config.js`, indica la versión de la app.
 - Los commits usan `vX.Y.Z: message` en inglés británico, con un cambio coherente por
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
-- `index.html` contiene 15 URL con `?v=`: una hoja CSS y 14 scripts. Si cambian esos
+- `index.html` contiene 16 URL con `?v=`: una hoja CSS y 15 scripts. Si cambian esos
   assets, se actualizan todas con el SHA corto de la punta de `main` anterior al commit
   que se está preparando.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
@@ -325,12 +340,13 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    comprobar el fallback y la ausencia de claves sobrantes.
 3. Si cambia CSS, comprobar llaves, selectores, valores de los tres bloques de tema y
    contrastes cuando cambien colores.
-4. Si cambian assets, comprobar `TD.version` y que las 15 URL de `index.html` llevan el
+4. Si cambian assets, comprobar `TD.version` y que las 16 URL de `index.html` llevan el
    nuevo valor de caché.
 5. Comprobar que los enlaces relativos de README y documentación apuntan a archivos
    existentes.
 6. Probar manualmente los flujos afectados: fuentes, enlaces y medios, pestañas,
-   búsqueda (doble Cmd/Ctrl+K, Esc y limpieza de marcas), grafo, selects, persistencia,
+   búsqueda global y en la nota (Cmd/Ctrl+K, Cmd/Ctrl+F, Enter, Mayús+Enter y Esc),
+   grafo, selects, persistencia,
    temas y móvil.
 7. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
@@ -352,9 +368,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.76
+## 12. Deuda técnica conocida en v0.3.77
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.76:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.77:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

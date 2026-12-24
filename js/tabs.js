@@ -514,16 +514,31 @@ TD.tabs = (function () {
         refreshRail();
     }
 
+    function activeTab() {
+        return state.tabs.find(function (t) { return t.id === state.activeId; }) || null;
+    }
+
+    // Open find only in an active Markdown view; return false for graph/no tabs.
+    function openFindInActiveNote() {
+        var tab = activeTab();
+        if (!tab || tab.type !== 'markdown' || !tab.view || typeof tab.view.openFind !== 'function') {
+            return false;
+        }
+        tab.view.openFind();
+        return true;
+    }
+
     // Path of the note in the active tab (null for the graph tab or no
     // tabs): used by search to rank results by graph proximity.
     function activePath() {
-        var tab = state.tabs.find(function (t) { return t.id === state.activeId; });
+        var tab = activeTab();
         return tab && tab.type === 'markdown' ? tab.path : null;
     }
 
     return {
         init: init,
         activePath: activePath,
+        openFindInActiveNote: openFindInActiveNote,
         openNote: openNote,
         clearSearchHighlights: clearSearchHighlights,
         openGraph: openGraph,

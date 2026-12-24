@@ -58,6 +58,11 @@ TD.markdownTab = (function () {
         btnRaw.dataset.mode = 'raw';
         seg.appendChild(btnPretty);
         seg.appendChild(btnRaw);
+        var findItem = document.createElement('button');
+        findItem.type = 'button';
+        findItem.className = 'pm-item';
+        findItem.innerHTML = '<span class="ic">' + TD.icons.search + '</span> ' + TD.t('note.find');
+        findItem.title = TD.t('note.findShortcut');
         var reloadItem = document.createElement('button');
         reloadItem.type = 'button';
         reloadItem.className = 'pm-item';
@@ -65,11 +70,13 @@ TD.markdownTab = (function () {
         reloadItem.title = 'Volver a leer la nota desde la fuente actual';
         menu.appendChild(pathItem);
         menu.appendChild(seg);
+        menu.appendChild(findItem);
         menu.appendChild(reloadItem);
 
         panel.appendChild(content);
         panel.appendChild(menuBtn);
         panel.appendChild(menu);
+        var find = TD.noteFind ? TD.noteFind.mount(panel, content) : null;
 
         function setMode(next) {
             mode = next;
@@ -78,6 +85,12 @@ TD.markdownTab = (function () {
             render();
         }
 
+        findItem.addEventListener('click', function () {
+            if (find) {
+                find.open();
+            }
+            menu.classList.add('hidden');
+        });
         btnPretty.addEventListener('click', function () { setMode('pretty'); });
         btnRaw.addEventListener('click', function () { setMode('raw'); });
         reloadItem.addEventListener('click', function () { load(true); menu.classList.add('hidden'); });
@@ -239,6 +252,9 @@ TD.markdownTab = (function () {
             } else {
                 renderPretty();
             }
+            if (find) {
+                find.refresh();
+            }
         }
 
         async function load(force) {
@@ -248,6 +264,9 @@ TD.markdownTab = (function () {
                 render();
             } catch (err) {
                 status(err.message, true);
+                if (find) {
+                    find.refresh();
+                }
             }
         }
 
@@ -257,11 +276,28 @@ TD.markdownTab = (function () {
         return {
             destroy: function () {
                 destroyed = true;
+                if (find) {
+                    find.destroy();
+                }
                 document.removeEventListener('click', onDocClick);
             },
+            openFind: function () {
+                if (find) {
+                    find.open();
+                }
+            },
+            closeFind: function () {
+                if (find) {
+                    find.close();
+                }
+            },
             clearHighlight: function () {
+                var findIndex = find ? find.prepareForGlobalClear() : -1;
                 highlight = '';
                 clearHighlightMarks(panel);
+                if (find) {
+                    find.refresh(findIndex);
+                }
             },
             setHighlight: function (q) {
                 highlight = String(q || '');

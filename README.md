@@ -73,6 +73,11 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   nota abierta, grado (degree) y nombre. Enter abre el primer resultado directo y las
   coincidencias se resaltan en la nota. El resaltado se retira al pulsar fuera de las
   marcas o al abrir otro resultado.
+- **Búsqueda dentro de la nota**: Cmd/Ctrl+F abre un buscador en la nota activa;
+  también está en el menú de tres puntos. Muestra el contador de coincidencias,
+  Enter y Mayús+Enter recorren los resultados y Esc cierra y limpia las marcas.
+  Funciona en las vistas renderizada y de texto plano. La búsqueda recorre nodos de
+  texto: una coincidencia que atraviese varios elementos en línea puede no detectarse.
 - **Pestañas**: el botón `+` abre el grafo o el selector rápido de notas. Se reordenan
   arrastrando; en táctil, con una pulsación larga de 450 ms. No se encogen: las que no
   caben enteras se ocultan y se alcanzan desde la flecha final. El botón de cerrar puede
@@ -84,7 +89,7 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   Pulsar de nuevo el mismo botón cierra su menú.
   Los select de ajustes comparten su estética y su cierre exclusivo.
 - **Nota Markdown**: vista renderizada con marked y DOMPurify, o texto plano. El botón
-  flotante de tres puntos muestra la ruta, cambia el modo y recarga la nota. Los enlaces
+  flotante de tres puntos muestra la ruta, cambia el modo, abre la búsqueda y recarga. Los enlaces
   a otras notas `.md` abren pestañas; las imágenes y los demás archivos se resuelven
   respecto a la nota. La app todavía no permite editar notas.
 - **Grafo**: cada nota es un nodo (node) y cada enlace entre notas, una arista (edge).
@@ -129,6 +134,7 @@ js/source.js        fuentes de notas: GitHub, GitLab y carpeta local
 js/links.js         rutas, enlaces Markdown y wikilinks
 js/explorer.js      árbol de archivos de la barra lateral
 js/tabs.js          pestañas, reordenación, desbordamiento y persistencia
+js/note_find.js     buscador de coincidencias dentro de la nota activa
 js/markdown_tab.js  vista de nota renderizada o en texto plano
 js/graph_tab.js     vista de grafo con D3
 js/search.js        buscador global con índice de enlaces y notas relacionadas

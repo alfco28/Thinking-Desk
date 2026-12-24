@@ -452,6 +452,26 @@ TD.main = (function () {
         };
     }
 
+    // Open the in-note find bar when a Markdown view is active. Otherwise,
+    // keep the browser default. Modal dialogs keep their own keyboard behaviour.
+    function wireKeyboardShortcuts() {
+        document.addEventListener('keydown', function (ev) {
+            if (!(ev.metaKey || ev.ctrlKey) || ev.altKey || ev.shiftKey) {
+                return;
+            }
+            if (String(ev.key).toLowerCase() !== 'f') {
+                return;
+            }
+            if (document.querySelector('.modal:not(.hidden)')) {
+                return;
+            }
+            if (TD.tabs.openFindInActiveNote()) {
+                ev.preventDefault();
+                ev.stopPropagation();
+            }
+        }, true);
+    }
+
     // ---- Boot ----
 
     async function init() {
@@ -467,6 +487,7 @@ TD.main = (function () {
         TD.i18n.apply();
         TD.customSelect.init();
         TD.search.init();
+        wireKeyboardShortcuts();
         wireSourceModal();
 
         function toggleSidebar() {

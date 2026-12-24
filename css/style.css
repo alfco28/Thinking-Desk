@@ -810,6 +810,72 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
     color: var(--accent-fg);
 }
 
+.note-find {
+    position: absolute;
+    top: 6px;
+    right: 48px;
+    z-index: 7;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100% - 56px);
+    padding: 3px 4px;
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    box-shadow: var(--shadow);
+}
+
+.note-find-input {
+    flex: 1;
+    width: 180px;
+    min-width: 80px;
+    font: inherit;
+    padding: 4px 6px;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+}
+
+.note-find-count {
+    min-width: 52px;
+    color: var(--fg-dim);
+    font-size: 12px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.note-find-button {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+}
+
+.note-find-previous .ic {
+    transform: rotate(180deg);
+}
+
+.note-find-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+body.mobile .note-find {
+    right: 44px;
+    left: 6px;
+    max-width: none;
+}
+
+body.mobile .note-find-input {
+    width: auto;
+    min-width: 0;
+}
+
+body.mobile .note-find-count {
+    min-width: 44px;
+}
+
 .note-content {
     flex: 1;
     overflow: auto;
@@ -1500,6 +1566,19 @@ mark.search-hit {
     color: inherit;
     border-radius: 3px;
     padding: 0 1px;
+}
+
+mark.note-find-hit {
+    background: var(--hit-bg);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 1px;
+}
+
+mark.note-find-current {
+    background: var(--accent);
+    color: var(--accent-fg);
+    outline: 1px solid var(--accent);
 }
 
 /* ---------- Mobile layout (phones and portrait tablets) ---------- */
