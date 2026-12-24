@@ -508,11 +508,13 @@ TD.main = (function () {
         TD.search.init();
         wireSourceModal();
 
-        document.getElementById('btn-sidebar').addEventListener('click', function () {
+        function toggleSidebar() {
             var visible = !TD.getSidebarVisible();
             TD.setSidebarVisible(visible);
             applySidebar();
-        });
+        }
+        document.getElementById('btn-sidebar').addEventListener('click', toggleSidebar);
+        document.getElementById('btn-sidebar-tab').addEventListener('click', toggleSidebar);
         document.getElementById('btn-reload').addEventListener('click', function () {
             // Drop the cached note contents and reload: the source is re-read.
             try {

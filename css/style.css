@@ -376,6 +376,18 @@ body.hide-sizes .exp-size {
     gap: 4px;
 }
 
+/* With the sidebar hidden, its toggle stays reachable as the first icon of the tab bar. */
+#btn-sidebar-tab {
+    display: none;
+    align-self: center;
+    flex: none;
+    margin-right: 2px;
+}
+
+body.sidebar-hidden #btn-sidebar-tab {
+    display: inline-flex;
+}
+
 #tabs {
     display: flex;
     gap: 4px;
