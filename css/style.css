@@ -1,23 +1,23 @@
 /* Thinking Desk · Notas — layout and theme.
    Theme via [data-theme="light"|"dark"] on <html>; default follows the OS. */
 
-/* Warm Capacities-inspired palette: amber/orange OKLCH scales converted to sRGB. */
+/* Warm Capacities-inspired palette: white-led light surfaces and warm dark neutrals. */
 :root {
-    --bg: #fffbeb; /* Capacities amber 50: warm cream note surface */
-    --bg-alt: #ffedd5; /* Capacities orange 100: warm panel surface */
-    --bg-topbar: #fef3c7; /* Capacities amber 100 */
+    --bg: #ffffff; /* pure white note surface */
+    --bg-alt: #fffbeb; /* Capacities amber 50: near-white warm panel */
+    --bg-topbar: #fffbeb; /* Capacities amber 50: near-white warm top bar */
     --fg: #35231a; /* Capacities amber 950: dark brown text */
     --fg-dim: #945424; /* Capacities amber 700 */
-    --border: #fed7aa; /* Capacities orange 200 */
+    --border: #ffedd5; /* Capacities orange 100: subtle warm border */
     --accent: #f97316; /* matches TD.DEFAULT_ACCENT until applyAccent runs */
     --accent-fg: #35231a;
     --danger: #c0392b;
-    --hover: #fde68a; /* Capacities amber 200 */
-    --active-tab: #fffbeb;
+    --hover: #fef3c7; /* Capacities amber 100: soft warm hover */
+    --active-tab: #ffffff;
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
-    --toggle-off: #fed7aa; /* warm pastel (cosy style) */
+    --toggle-off: #ffedd5; /* warm pastel (cosy style) */
     --tabbar-h: 36px; /* shared height of the tab bar and the sidebar header */
-    --bg-app: #fef3c7; /* app backdrop behind the cards */
+    --bg-app: #fff7ed; /* Capacities orange 50: near-white app backdrop */
     --app-inset: 8px; /* gap and outer padding between cards (Capacities --app-window-card-inset: .5rem) */
     --card-radius: 12px; /* card corners (Capacities rounded-xl = .75rem) */
     color-scheme: light;
@@ -1362,7 +1362,7 @@ body.mobile #btn-search {
 
 /* Highlighted search hits inside a note */
 :root {
-    --hit-bg: #fde68a;
+    --hit-bg: #fef3c7;
 }
 
 html[data-theme="dark"] {
