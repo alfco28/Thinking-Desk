@@ -118,16 +118,8 @@ TD.explorer = (function () {
         icon.className = 'exp-icon';
         var name = document.createElement('span');
         name.className = 'exp-name';
-        // With the "show extensions" setting off, files display without their
-        // extension (folders always keep their full name; dotfiles like
-        // ".gitignore" are not stripped either).
-        var shown = node.name;
-        if (node.type === 'file' && !TD.getShowExtensions()) {
-            var m = /^(.+?)(\.[^./]+)$/.exec(node.name);
-            if (m) {
-                shown = m[1];
-            }
-        }
+        // Folders keep their full name; files follow the shared extension setting.
+        var shown = node.type === 'file' ? TD.displayFileName(node.name) : node.name;
         name.textContent = shown;
         name.title = node.relPath;
         var size = document.createElement('span');

@@ -24,7 +24,23 @@ TD.tabs = (function () {
         if (tab.type === 'graph') {
             return TD.t('tabs.graph');
         }
-        return TD.links.basename(tab.path);
+        return TD.displayFileName(TD.links.basename(tab.path));
+    }
+
+    // Apply the current extension preference to every open tab. Rebuild a visible
+    // overflow menu and recalculate which tabs fit after their titles change width.
+    function refreshTitles() {
+        state.tabs.forEach(function (tab) {
+            var title = tab.tabEl.querySelector('.tab-title');
+            if (title) {
+                title.textContent = titleOf(tab);
+            }
+        });
+        var menu = document.getElementById('tab-overflow-menu');
+        if (menu && !menu.classList.contains('hidden')) {
+            buildOverflowMenu();
+        }
+        refreshRail();
     }
 
     function mountView(tab) {
@@ -482,6 +498,7 @@ TD.tabs = (function () {
         openGraph: openGraph,
         closeTab: closeTab,
         activate: activate,
+        refreshTitles: refreshTitles,
         restore: restore
     };
 })();

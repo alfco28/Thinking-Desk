@@ -66,6 +66,7 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   acumulados. Solo los archivos `.md` se abren desde el árbol. Los ajustes permiten
   mostrar u ocultar tamaños y extensiones, cambiar el orden (carpetas primero, mixto,
   archivos primero, extensión o tamaño) y ocultar los dotfiles, incluido su contenido.
+  Al ocultar las extensiones, también dejan de verse en los títulos de las pestañas.
 - **Búsqueda global**: se abre con Cmd/Ctrl+K; en móvil también con la lupa de la
   barra de pestañas. Busca en rutas y contenido, muestra notas relacionadas a un salto
   (hop) y ordena por proximidad a la nota abierta, grado (degree) y nombre. Enter abre
@@ -74,7 +75,8 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   arrastrando; en táctil, con una pulsación larga de 450 ms. No se encogen: las que no
   caben enteras se ocultan y se alcanzan desde la flecha final. El botón de cerrar puede
   ir a la izquierda o a la derecha según los ajustes. El orden y las pestañas abiertas
-  se guardan para restaurarlos.
+  se guardan para restaurarlos. El interruptor de extensiones actualiza las pestañas ya
+  abiertas y el menú de desbordamiento; los tooltips conservan la ruta completa.
 - **Nota Markdown**: vista renderizada con marked y DOMPurify, o texto plano. El botón
   flotante de tres puntos muestra la ruta, cambia el modo y recarga la nota. Los enlaces
   a otras notas `.md` abren pestañas; las imágenes y los demás archivos se resuelven
@@ -86,8 +88,9 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   Cerrar la pestaña conserva el grafo en memoria para reabrirlo rápido; cambiar de
   fuente lo descarta.
 - **Ajustes**: tema automático, claro u oscuro; 33 idiomas con inglés británico por
-  defecto; tamaños, extensiones, orden y dotfiles del explorador; y lado del botón de
-  cerrar. El color de énfasis es fijo y acorde con la paleta, no configurable.
+  defecto; tamaños y orden del explorador; extensiones en el explorador y los títulos de
+  las pestañas; dotfiles; y lado del botón de cerrar. El color de énfasis es fijo y
+  acorde con la paleta, no configurable.
 - **Móvil**: con un ancho de hasta 900 px, o puntero táctil en vertical, la barra
   lateral se superpone a todo el ancho y está oculta por defecto si no hay preferencia
   guardada. Se cierra al abrir una nota y los modales se abren como hoja inferior.

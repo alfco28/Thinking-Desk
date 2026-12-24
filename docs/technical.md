@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.72**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.73**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -206,7 +206,7 @@ deshabilitado. Las claves actuales son:
 | `tdgna_sidebar_visible` | `null`; si no hay valor, visible en escritorio y oculta en móvil. |
 | `tdgna_sidebar_width` | `null`; anchura en px, con 250 px como valor CSS inicial. |
 | `tdgna_show_sizes` | `true`; tamaños en el explorador. |
-| `tdgna_show_extensions` | `true`; extensiones en nombres de archivo. |
+| `tdgna_show_extensions` | `true`; extensiones en el explorador y en los títulos de las pestañas. |
 | `tdgna_sort_order` | `'foldersFirst'`; también `mixed`, `filesFirst`, `type` o `size`. |
 | `tdgna_hide_dotfiles` | `false`; al activarse excluye dotfiles y contenido de dotfolders. |
 | `tdgna_tab_close_left` | `true`; si es `false`, el botón de cerrar va a la derecha. |
@@ -234,6 +234,10 @@ localStorage. IndexedDB solo guarda el handle y el nombre de la carpeta local.
 - Las pestañas no se encogen (`flex: 0 0 auto`) y tienen un máximo de 320 px. La tira
   usa `overflow: hidden`: desde la primera pestaña cortada, todas se ocultan y quedan
   accesibles en el menú de desbordamiento.
+- Los nombres de archivo se formatean con `TD.displayFileName`, que comparte la
+  preferencia de extensiones entre el explorador y las pestañas. Al cambiar el ajuste,
+  `TD.tabs.refreshTitles()` actualiza las pestañas abiertas y el menú de desbordamiento
+  si está visible, y recalcula qué pestañas caben. Los tooltips conservan la ruta completa.
 - El botón de cerrar va a la izquierda por defecto. En escritorio aparece con hover o
   foco; en móvil está siempre visible. En táctil, el arrastre empieza tras 450 ms y se
   cancela si antes se supera un movimiento de 12 px.
@@ -330,10 +334,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.72
+## 12. Deuda técnica conocida en v0.3.73
 
-Detectada al contrastar el código para crear esta guía. No se ha cambiado el
-comportamiento de la app en esta tarea de documentación:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.73:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

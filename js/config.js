@@ -173,13 +173,24 @@ TD.setShowSizes = function (visible) {
     TD.store.set('tdgna_show_sizes', !!visible);
 };
 
-// Show file extensions in the explorer (on by default).
+// Show file extensions in the explorer and tab titles (on by default).
 TD.getShowExtensions = function () {
     return TD.store.get('tdgna_show_extensions', true);
 };
 
 TD.setShowExtensions = function (visible) {
     TD.store.set('tdgna_show_extensions', !!visible);
+};
+
+// Format a file name according to the shared extension preference. Dotfiles
+// such as ".gitignore" keep their full name when extensions are hidden.
+TD.displayFileName = function (name) {
+    var fileName = String(name);
+    if (TD.getShowExtensions()) {
+        return fileName;
+    }
+    var match = /^(.+?)(\.[^./]+)$/.exec(fileName);
+    return match ? match[1] : fileName;
 };
 
 // Explorer sort order: 'foldersFirst' | 'mixed' | 'filesFirst' | 'type' | 'size'.
@@ -330,4 +341,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.72';
+TD.version = '0.3.73';

@@ -371,7 +371,8 @@ TD.main = (function () {
         });
         document.getElementById('cfg-show-extensions').addEventListener('change', function (ev) {
             TD.setShowExtensions(ev.target.checked);
-            TD.explorer.render(); // re-render so the names show or hide their extension
+            TD.explorer.render(); // re-render so file names show or hide their extension
+            TD.tabs.refreshTitles(); // update open tabs and the overflow menu too
         });
         document.getElementById('cfg-sort').addEventListener('change', function (ev) {
             TD.setSortOrder(ev.target.value);
