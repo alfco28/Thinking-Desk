@@ -224,6 +224,15 @@ TD.setTabCloseLeft = function (left) {
     TD.store.set('tdgna_tab_close_left', !!left);
 };
 
+// Graph type: undirected by default; the panel menu can switch to directed.
+TD.getGraphDirected = function () {
+    return TD.store.get('tdgna_graph_directed', false) === true;
+};
+
+TD.setGraphDirected = function (directed) {
+    TD.store.set('tdgna_graph_directed', !!directed);
+};
+
 // ---- Icon set: Lucide (https://lucide.dev), embedded inline ----
 // License: ISC, Copyright (c) 2026 Lucide Icons and Contributors.
 // Icons derived from Feather: MIT, Copyright (c) Cole Bemis 2013-2022.
@@ -368,4 +377,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.80';
+TD.version = '0.3.81';

@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.80**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.81**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -58,7 +58,7 @@ recargar toda la aplicación.
 | `js/note_find.js` | Barra de búsqueda en la nota, contador, navegación, resaltado y limpieza de coincidencias. |
 | `js/exporter.js` | Renderizado y descarga local de notas en Markdown, HTML saneado y JSON. |
 | `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, menú de nota, exportación, recarga, resaltado y retirada de marcas. |
-| `js/graph_tab.js` | Construcción del digrafo, arcos con punta, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
+| `js/graph_tab.js` | Construcción del grafo no dirigido o del digrafo, aristas y arcos, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
 | `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K con cierre por teclado. |
 | `js/main.js` | Arranque, fuente, ajustes, selector rápido, sidebar, atajos de teclado y recarga del índice. |
 
@@ -203,30 +203,48 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
 - Limitación: las coincidencias se buscan dentro de cada nodo de texto; una consulta
   que atraviese varios elementos en línea puede no detectarse.
 
-### Grafo dirigido
+### Grafo configurable
 
-- Cada archivo `.md` produce un nodo (node). Cada enlace válido produce un arco dirigido
-  (directed edge) `sourceId → targetId`; solo se deduplican pares con la misma dirección.
-  `A → B` y `B → A` conservan dos arcos, dibujados como curvas cuadráticas separadas.
-  Un autoenlace produce un bucle cúbico sobre la propia nota.
-- Los arcos son `path` SVG con `marker-end=url(#graph-arrowhead)`. `edgePath()` recorta
-  los extremos contra los radios de los nodos para que la punta sea visible y devuelve
-  coordenadas finitas incluso si dos nodos comienzan en la misma posición.
-- `buildDirectedEdges()` conserva `sourceId`/`targetId` estables cuando D3 sustituye
-  `source`/`target` por objetos, marca la reciprocidad y calcula grados entrantes y
-  salientes. El radio conserva el comportamiento anterior: enlaces salientes únicos.
-- Las notas destino directas son vecinos salientes (out-neighbours) o sucesores inmediatos
-  (immediate successors); las de origen directo, vecinos entrantes (in-neighbours) o
-  predecesores inmediatos (immediate predecessors). Considerando todos los caminos dirigidos,
-  se llaman sucesores (successors) y predecesores (predecessors), respectivamente.
-- D3 aplica enlace, carga, centro y colisión. Clic abre; doble clic centra; arrastre mueve;
-  el fondo permite pan y zoom. El hover resalta deliberadamente la unión de vecinos
-  entrantes y salientes, no solo los de una dirección.
+- `TD.getGraphDirected()` lee la preferencia booleana `tdgna_graph_directed`, con `false`
+  por defecto. El selector segmentado del menú de tres puntos muestra «No dirigido»
+  y «Dirigido», con clase `active` y `aria-pressed` sincronizados. Al cambiar,
+  `TD.setGraphDirected()` guarda la elección y `setGraphType()` reconstruye las
+  aristas desde los `nodes` ya cargados, conserva sus posiciones y vuelve a dibujar
+  sin llamar de nuevo a `listNotes()` ni a `readText()`.
+- Cada archivo `.md` produce un nodo (node). `buildEdges(nodes, directed)`
+  implementa ambos modos; `buildDirectedEdges()` y `buildUndirectedEdges()` son
+  wrappers compatibles. En el grafo no dirigido (undirected graph), cada par no
+  ordenado se canonicaliza y se deduplica con una clave JSON: `A ↔ B` y `B ↔ A`
+  producen una sola arista (edge), sin punta, y los duplicados del mismo enlace también
+  se ignoran. Un autoenlace (self-loop) produce un bucle y cuenta dos para el grado
+  (degree). En el digrafo (directed graph), solo se deduplican pares con la misma
+  dirección: `A → B` y `B → A` conservan dos arcos dirigidos (directed edges),
+  dibujados como curvas cuadráticas separadas.
+- Solo el digrafo crea `marker#graph-arrowhead` y aplica `marker-end` a los arcos.
+  El marcador conserva `viewBox="0 0 10 10"` y `markerUnits="userSpaceOnUse"`, pero
+  `markerWidth` y `markerHeight` pasan de 12 a 6: la punta tiene la mitad de anchura
+  y altura que antes. `edgePath()` recorta los extremos contra los radios de los nodos
+  y devuelve coordenadas finitas incluso si dos nodos comienzan en la misma posición.
+- En el digrafo, `sourceId`/`targetId` estables sobreviven a la sustitución de
+  `source`/`target` por objetos que hace D3. El radio conserva el comportamiento
+  anterior: enlaces salientes únicos. En el no dirigido usa el grado calculado sobre
+  aristas únicas. Las estadísticas usan `graph.stats` o `graph.statsUndirected`.
+- Las notas destino directas son vecinos salientes (out-neighbours) o sucesores
+  inmediatos (immediate successors); las de origen directo, vecinos entrantes
+  (in-neighbours) o predecesores inmediatos (immediate predecessors). Considerando
+  todos los caminos dirigidos, se llaman sucesores (successors) y predecesores
+  (predecessors), respectivamente.
+- D3 aplica enlace, carga, centro y colisión. Clic abre; doble clic centra; arrastre
+  mueve; el fondo permite pan y zoom. El hover resalta los vecinos (neighbours) en el
+  grafo no dirigido y deliberadamente la unión de vecinos entrantes y salientes en el
+  digrafo. La búsqueda global y «notas relacionadas» conservan su adyacencia no
+  dirigida (undirected adjacency), independiente del selector.
+- Antes de cada nuevo dibujo se desconecta el `ResizeObserver` anterior y se retira el
+  listener `resize` anterior, para que cambiar de tipo repetidamente no los acumule.
 - `--graph-label` vale `#000000` en el tema claro y `#ffffff` en los dos bloques
-  oscuros; `.node-label` usa esa variable. Las estadísticas cuentan arcos dirigidos.
-- La lectura usa hasta 8 trabajadores concurrentes. Una nota ilegible conserva su nodo
-  con texto vacío. Al cerrar, el panel se guarda en `stash`; `TD.graphTab.reset()` lo
-  descarta al cambiar de fuente.
+  oscuros; `.node-label` usa esa variable. La lectura usa hasta 8 trabajadores
+  concurrentes. Una nota ilegible conserva su nodo con texto vacío. Al cerrar, el panel
+  se guarda en `stash`; `TD.graphTab.reset()` lo descarta al cambiar de fuente.
 
 ### Búsqueda global
 
@@ -273,6 +291,7 @@ deshabilitado. Las claves actuales son:
 | `tdgna_sort_order` | `'foldersFirst'`; también `mixed`, `filesFirst`, `type` o `size`. |
 | `tdgna_hide_dotfiles` | `false`; al activarse excluye dotfiles y contenido de dotfolders. |
 | `tdgna_tab_close_left` | `true`; si es `false`, el botón de cerrar va a la derecha. |
+| `tdgna_graph_directed` | `false`; grafo no dirigido por defecto, `true` para digrafo. |
 | `tdgna_open_folders` | `null`; rutas de carpetas abiertas. En la primera ejecución se abren las de primer nivel. |
 | `tdgna_tabs` | `[]`; tipo y ruta de las pestañas para restaurarlas. |
 | `tdgna_active_tab` | `null`; identificador de la pestaña activa guardado. |
@@ -352,7 +371,7 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 8. Internacionalización
 
-- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 106 claves; los
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 113 claves; los
   otros 31 tienen 82. Las claves ausentes usan el valor de `en-GB`.
 - `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
   `en-GB`, devuelve la propia clave para hacer visible el fallo.
@@ -395,8 +414,9 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    existentes.
 6. Probar manualmente los flujos afectados: fuentes, enlaces y medios, pestañas,
    búsqueda global y en la nota (Cmd/Ctrl+K, Cmd/Ctrl+F, Enter, Mayús+Enter y Esc),
-   menú de nueva pestaña (Cmd/Ctrl+T, si el navegador entrega el evento), digrafo
-   (puntas, reciprocidad, autoenlaces y etiquetas), exportación (submenú,
+   menú de nueva pestaña (Cmd/Ctrl+T, si el navegador entrega el evento), grafo
+   (ambos tipos, cambio sin recargar, puntas, reciprocidad, autoenlaces, etiquetas y
+   persistencia), exportación (submenú,
    Markdown/HTML/JSON, descarga y errores), selects, persistencia, temas y móvil.
 7. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
@@ -418,9 +438,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.80
+## 12. Deuda técnica conocida en v0.3.81
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.80:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.81:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

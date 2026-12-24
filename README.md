@@ -101,15 +101,25 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   `format`, `version`, `path`, `title` y `markdown` para automatización. La descarga se
   crea localmente con `Blob`, sin backend. LaTeX, EPUB, ODT y PDF quedan fuera por requerir
   conversión o maquetación adicional; TXT queda fuera por la decisión de alcance.
-- **Grafo dirigido**: cada nota es un nodo (node) y cada enlace, un arco dirigido
-  (directed edge) con punta en el destino. Los enlaces recíprocos se dibujan como curvas
-  separadas y los autoenlaces como bucles. Las notas a las que una nota enlaza son sus
-  vecinos salientes (out-neighbours) o sucesores inmediatos (immediate successors); las
-  que la enlazan a ella son sus vecinos entrantes (in-neighbours) o predecesores
-  inmediatos (immediate predecessors). Clic para abrir, doble clic para centrar, arrastre
-  para mover y rueda para zoom. El hover resalta la unión de vecinos entrantes y salientes.
-  Los nombres son negros en el tema claro y blancos en el oscuro. El menú flotante contiene
-  buscador, estadísticas y recarga. Cerrar conserva el grafo; cambiar de fuente lo descarta.
+- **Grafo configurable**: cada nota es un nodo (node). Por defecto se muestra un
+  grafo no dirigido (undirected graph): cada par de notas enlazadas tiene una sola
+  arista (edge), sin punta; los enlaces recíprocos se agrupan y los autoenlaces
+  (self-loops) conservan su bucle. El menú flotante incluye un selector para cambiar
+  a digrafo (directed graph) y volver sin recargar las notas. La elección se guarda
+  en el navegador.
+- En el digrafo, cada enlace es un arco dirigido (directed edge) con una punta
+  compacta de 6 × 6 unidades SVG. Los arcos recíprocos se dibujan como curvas
+  separadas. Las notas a las que una nota enlaza son sus vecinos salientes
+  (out-neighbours) o sucesores inmediatos (immediate successors); las que la enlazan
+  a ella son sus vecinos entrantes (in-neighbours) o predecesores inmediatos
+  (immediate predecessors). Clic para abrir, doble clic para centrar, arrastre para
+  mover y rueda para zoom. El hover resalta los vecinos (neighbours) en el grafo no
+  dirigido y la unión de vecinos entrantes y salientes en el digrafo.
+- Al cambiar de tipo se reconstruyen las aristas desde las notas ya cargadas, se
+  conservan sus posiciones y no se vuelve a leer la fuente. Los nombres son negros
+  en el tema claro y blancos en el oscuro. El menú flotante contiene selector de
+  tipo, buscador, estadísticas y recarga. Cerrar conserva el grafo; cambiar de fuente
+  lo descarta.
 - **Ajustes**: tema automático, claro u oscuro; 33 idiomas con inglés británico por
   defecto; tamaños y orden del explorador; extensiones en el explorador y los títulos de
   las pestañas; dotfiles; y lado del botón de cerrar. El color de énfasis es fijo y
@@ -149,7 +159,7 @@ js/tabs.js          pestañas, reordenación, desbordamiento y persistencia
 js/note_find.js     buscador de coincidencias dentro de la nota activa
 js/exporter.js      exportación local a Markdown, HTML y JSON
 js/markdown_tab.js  vista de nota renderizada o en texto plano
-js/graph_tab.js     digrafo con D3, arcos dirigidos, puntas y bucles
+js/graph_tab.js     grafo configurable con D3, aristas, arcos, puntas y bucles
 js/search.js        buscador global con índice de enlaces y notas relacionadas
 js/main.js          arranque, fuente, ajustes, selector rápido y recarga del índice
 vendor/             DOMPurify, marked y D3 vendorizados (sin CDN)

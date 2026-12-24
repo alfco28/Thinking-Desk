@@ -1,11 +1,12 @@
 // Graph tab: force-directed graph (D3) of all Markdown notes of the active
-// source. Nodes are notes, directed edges are note-to-note links (Markdown links
-// to .md and wikilinks). Interactions, Capacities-style:
+// source. Nodes are notes and edges are note-to-note links (Markdown links to
+// .md and wikilinks). The panel menu switches between an undirected graph and
+// a digraph. Interactions, Capacities-style:
 //   - click a node        -> open the note in a new Markdown tab
 //   - double-click a node -> centre the view on it
 //   - drag a node         -> move it (the simulation keeps running)
 //   - drag the background -> pan, mouse wheel -> zoom
-//   - hover a node        -> highlight it and its incoming/outgoing neighbours
+//   - hover a node        -> highlight it and its neighbours
 window.TD = window.TD || {};
 
 TD.graphTab = (function () {
@@ -43,13 +44,16 @@ TD.graphTab = (function () {
         return idx === -1 ? '' : path.slice(0, idx);
     }
 
+    // Directed radius follows unique outgoing links; undirected radius uses
+    // the degree calculated from unique undirected edges.
     function nodeRadius(d) {
         return 7 + Math.min(9, Math.sqrt(d.degree) * 2.5);
     }
 
-    // Build one arc per directed pair. Reciprocal arcs stay distinct and carry
-    // stable IDs because D3 later replaces source/target strings with objects.
-    function buildDirectedEdges(nodes) {
+    // Build edges from the loaded nodes. Directed mode keeps one arc per
+    // ordered pair. Undirected mode canonicalises each unordered pair, so
+    // reciprocal links collapse into one edge and duplicate links are ignored.
+    function buildEdges(nodes, directed) {
         var byId = new Map();
         var edgeSet = new Set();
         var edges = [];
@@ -61,34 +65,60 @@ TD.graphTab = (function () {
         });
         nodes.forEach(function (n) {
             n.links.forEach(function (target) {
-                var key = n.id + '→' + target;
+                var sourceId = n.id;
+                var targetId = target;
+                if (!directed && sourceId > targetId) {
+                    sourceId = target;
+                    targetId = n.id;
+                }
+                // JSON avoids collisions between paths and a delimiter character.
+                var key = JSON.stringify([sourceId, targetId]);
                 if (edgeSet.has(key)) {
                     return;
                 }
                 edgeSet.add(key);
                 edges.push({
-                    source: n.id,
-                    target: target,
-                    sourceId: n.id,
-                    targetId: target,
+                    source: sourceId,
+                    target: targetId,
+                    sourceId: sourceId,
+                    targetId: targetId,
                     reciprocal: false
                 });
             });
         });
         edges.forEach(function (e) {
-            e.reciprocal = e.sourceId !== e.targetId && edgeSet.has(e.targetId + '→' + e.sourceId);
-            byId.get(e.sourceId).outDegree += 1;
-            byId.get(e.targetId).inDegree += 1;
+            var sourceNode = byId.get(e.sourceId);
+            var targetNode = byId.get(e.targetId);
+            if (directed) {
+                e.reciprocal = e.sourceId !== e.targetId &&
+                    edgeSet.has(JSON.stringify([e.targetId, e.sourceId]));
+                sourceNode.outDegree += 1;
+                targetNode.inDegree += 1;
+            } else {
+                // A self-loop contributes two to the undirected degree.
+                sourceNode.degree += 1;
+                targetNode.degree += 1;
+            }
         });
-        // Preserve the existing layout: radius follows unique outgoing links.
-        nodes.forEach(function (n) {
-            n.degree = n.outDegree;
-        });
+        if (directed) {
+            // Preserve the existing layout: radius follows unique outgoing links.
+            nodes.forEach(function (n) {
+                n.degree = n.outDegree;
+            });
+        }
         return edges;
     }
 
-    // Hover keeps the former undirected neighbourhood: both incoming and
-    // outgoing notes are relevant, regardless of the drawn arrow direction.
+    function buildDirectedEdges(nodes) {
+        return buildEdges(nodes, true);
+    }
+
+    function buildUndirectedEdges(nodes) {
+        return buildEdges(nodes, false);
+    }
+
+    // Hover uses the same neighbourhood in both modes: both incoming and
+    // outgoing notes are relevant in a digraph, regardless of arrow direction.
     function neighboursOf(id, edges) {
         var set = new Set([id]);
         edges.forEach(function (e) {
@@ -110,8 +140,8 @@ TD.graphTab = (function () {
         return { x: x / length, y: y / length };
     }
 
-    // Trim endpoints to the node boundaries so the arrowhead remains visible.
-    // Reciprocal arcs use opposite quadratic curves; self-links use a loop.
+    // Trim endpoints to the node boundaries so a directed arrowhead remains
+    // visible. Reciprocal arcs use opposite curves; self-links use a loop.
     function edgePath(d) {
         var source = d.source;
         var target = d.target;
@@ -176,6 +206,7 @@ TD.graphTab = (function () {
         var zoomBehaviour = null;
         var nodes = [];
         var edges = [];
+        var directed = TD.getGraphDirected();
         var width = 0;
         var height = 0;
 
@@ -201,6 +232,19 @@ TD.graphTab = (function () {
         search.type = 'text';
         search.className = 'pm-search';
         search.placeholder = TD.t('graph.searchPh');
+        var typeSeg = document.createElement('div');
+        typeSeg.className = 'seg graph-type';
+        typeSeg.setAttribute('role', 'group');
+        typeSeg.setAttribute('aria-label', TD.t('graph.type'));
+        typeSeg.title = TD.t('graph.type');
+        var undirectedBtn = document.createElement('button');
+        undirectedBtn.type = 'button';
+        undirectedBtn.textContent = TD.t('graph.undirected');
+        var directedBtn = document.createElement('button');
+        directedBtn.type = 'button';
+        directedBtn.textContent = TD.t('graph.directed');
+        typeSeg.appendChild(undirectedBtn);
+        typeSeg.appendChild(directedBtn);
         var stats = document.createElement('span');
         stats.className = 'pm-stats';
         var reloadItem = document.createElement('button');
@@ -209,6 +253,7 @@ TD.graphTab = (function () {
         reloadItem.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
         reloadItem.title = 'Volver a leer todas las notas desde la fuente actual';
         menu.appendChild(search);
+        menu.appendChild(typeSeg);
         menu.appendChild(stats);
         menu.appendChild(reloadItem);
 
@@ -235,6 +280,33 @@ TD.graphTab = (function () {
             status.textContent = msg;
             status.classList.toggle('error', !!isError);
             status.classList.remove('hidden');
+        }
+
+        function syncTypeButtons() {
+            undirectedBtn.classList.toggle('active', !directed);
+            directedBtn.classList.toggle('active', directed);
+            undirectedBtn.setAttribute('aria-pressed', String(!directed));
+            directedBtn.setAttribute('aria-pressed', String(directed));
+        }
+
+        function rebuildEdges() {
+            edges = directed ? buildDirectedEdges(nodes) : buildUndirectedEdges(nodes);
+            var statsKey = directed ? 'graph.stats' : 'graph.statsUndirected';
+            stats.textContent = TD.t(statsKey, { nodes: nodes.length, edges: edges.length });
+        }
+
+        function setGraphType(nextDirected) {
+            var value = !!nextDirected;
+            if (value === directed) {
+                syncTypeButtons();
+                return;
+            }
+            directed = value;
+            TD.setGraphDirected(directed);
+            syncTypeButtons();
+            // Reuse the loaded nodes and their positions; do not read the source.
+            rebuildEdges();
+            draw();
         }
 
         // Read every note and extract its links; build nodes and edges.
@@ -267,8 +339,7 @@ TD.graphTab = (function () {
                     links: links
                 };
             });
-            edges = buildDirectedEdges(nodes);
-            stats.textContent = TD.t('graph.stats', { nodes: nodes.length, edges: edges.length });
+            rebuildEdges();
             showStatus(null);
             draw();
         }
@@ -288,6 +359,15 @@ TD.graphTab = (function () {
         }
 
         function draw() {
+            // Redrawing for a type change or reload must not accumulate handlers.
+            if (panel._graphRO) {
+                panel._graphRO.disconnect();
+                panel._graphRO = null;
+            }
+            if (panel._graphOnResize) {
+                window.removeEventListener('resize', panel._graphOnResize);
+                panel._graphOnResize = null;
+            }
             if (simulation) {
                 simulation.stop();
             }
@@ -302,18 +382,20 @@ TD.graphTab = (function () {
                 .attr('width', width)
                 .attr('height', height);
 
-            var marker = svg.append('defs').append('marker')
-                .attr('id', 'graph-arrowhead')
-                .attr('viewBox', '0 0 10 10')
-                .attr('refX', 10)
-                .attr('refY', 5)
-                .attr('markerWidth', 12)
-                .attr('markerHeight', 12)
-                .attr('markerUnits', 'userSpaceOnUse')
-                .attr('orient', 'auto');
-            marker.append('path')
-                .attr('d', 'M 0 0 L 10 5 L 0 10 z')
-                .attr('class', 'edge-arrowhead');
+            if (directed) {
+                var marker = svg.append('defs').append('marker')
+                    .attr('id', 'graph-arrowhead')
+                    .attr('viewBox', '0 0 10 10')
+                    .attr('refX', 10)
+                    .attr('refY', 5)
+                    .attr('markerWidth', 6)
+                    .attr('markerHeight', 6)
+                    .attr('markerUnits', 'userSpaceOnUse')
+                    .attr('orient', 'auto');
+                marker.append('path')
+                    .attr('d', 'M 0 0 L 10 5 L 0 10 z')
+                    .attr('class', 'edge-arrowhead');
+            }
 
             var g = svg.append('g').attr('class', 'zoom-layer');
 
@@ -332,8 +414,10 @@ TD.graphTab = (function () {
                 .selectAll('path')
                 .data(edges)
                 .join('path')
-                .attr('class', 'edge')
-                .attr('marker-end', 'url(#graph-arrowhead)');
+                .attr('class', 'edge');
+            if (directed) {
+                link.attr('marker-end', 'url(#graph-arrowhead)');
+            }
 
             var node = g.append('g').attr('class', 'nodes')
                 .selectAll('g')
@@ -455,6 +539,10 @@ TD.graphTab = (function () {
                 }
             }
         });
+
+        undirectedBtn.addEventListener('click', function () { setGraphType(false); });
+        directedBtn.addEventListener('click', function () { setGraphType(true); });
+        syncTypeButtons();
 
         reloadItem.addEventListener('click', function () { menu.classList.add('hidden'); build().catch(function (err) { showStatus(err.message, true); }); });
 
