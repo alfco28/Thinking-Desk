@@ -76,18 +76,6 @@ html, body {
     display: none !important;
 }
 
-/* ---------- Top bar ---------- */
-
-#topbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 46px;
-    padding: 0 10px;
-    background: var(--bg-topbar);
-    border-bottom: 1px solid var(--border);
-}
-
 #app-title {
     font-weight: 600;
     white-space: nowrap;
@@ -107,10 +95,6 @@ html, body {
     padding: 0 8px;
     background: var(--bg-topbar);
     border-bottom: 1px solid var(--border);
-}
-
-.spacer {
-    flex: 1;
 }
 
 .icon-btn {
@@ -184,7 +168,7 @@ html, body {
 
 #layout {
     display: flex;
-    height: calc(100% - 46px);
+    height: 100%; /* no top bar any more (removed in v0.3.62) */
 }
 
 #sidebar {
@@ -1368,7 +1352,7 @@ mark.search-hit {
    slides in with a transform, so the tab area is never squeezed. */
 body.mobile #sidebar {
     position: fixed;
-    top: 50px;
+    top: 0;
     left: 0;
     right: 0;
     bottom: 0;
@@ -1387,16 +1371,6 @@ body.mobile.sidebar-hidden #sidebar {
 }
 
 /* ---------- Mobile polish ---------- */
-
-body.mobile #topbar {
-    height: 50px;
-    gap: 6px;
-    padding: 0 8px;
-}
-
-body.mobile #layout {
-    height: calc(100% - 50px);
-}
 
 /* Bigger tap targets on touch screens. */
 body.mobile .icon-btn {
