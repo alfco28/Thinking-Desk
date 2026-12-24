@@ -181,9 +181,11 @@ TD.explorer = (function () {
             files = fileList;
         }
         var rootEl = document.getElementById('explorer');
-        var header = document.getElementById('explorer-header');
+        var rootLabel = document.getElementById('explorer-root');
         var s = src();
-        header.textContent = s ? s.rootLabel : '…';
+        // Root folder name in the header row; the reload button sits on its right.
+        rootLabel.textContent = s ? s.rootLabel : '…';
+        rootLabel.title = s ? s.rootLabel : '';
         rootEl.innerHTML = '';
         if (!s) {
             var empty0 = document.createElement('div');

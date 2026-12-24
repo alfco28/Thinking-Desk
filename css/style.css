@@ -267,16 +267,39 @@ body.sidebar-resizing {
     cursor: ew-resize;
 }
 
+/* Root-folder row of the explorer: the name (ellipsis when too long, so the
+   reload button always fits) plus the reload-index button on its right. */
 #explorer-header {
-    padding: 10px 12px 6px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 10px 12px 6px 10px;
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--fg-dim);
+}
+
+#explorer-root {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+#explorer-header #btn-reload {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    color: var(--fg-dim);
+}
+
+#explorer-header #btn-reload .ic svg {
+    width: 14px;
+    height: 14px;
 }
 
 .exp-row {
