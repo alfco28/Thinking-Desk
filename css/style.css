@@ -585,6 +585,7 @@ body.sidebar-hidden #btn-sidebar-tab {
     text-overflow: ellipsis;
     white-space: nowrap;
     min-width: 0;
+    color: var(--fg); /* primary text colour keeps unselected names readable */
 }
 
 .tab .tab-close {
