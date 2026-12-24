@@ -428,7 +428,7 @@ TD.tabs = (function () {
         var menu = document.getElementById('new-tab-menu');
         btn.addEventListener('click', function (ev) {
             ev.stopPropagation();
-            menu.classList.toggle('hidden');
+            TD.ui.toggleContextMenu(menu);
         });
         menu.querySelectorAll('button').forEach(function (b) {
             b.addEventListener('click', function () {
@@ -466,10 +466,8 @@ TD.tabs = (function () {
             ev.stopPropagation();
             if (overflowMenu.classList.contains('hidden')) {
                 buildOverflowMenu();
-                overflowMenu.classList.remove('hidden');
-            } else {
-                overflowMenu.classList.add('hidden');
             }
+            TD.ui.toggleContextMenu(overflowMenu);
         });
         document.addEventListener('click', function () {
             overflowMenu.classList.add('hidden');

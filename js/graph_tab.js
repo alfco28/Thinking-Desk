@@ -85,7 +85,7 @@ TD.graphTab = (function () {
         menuBtn.title = TD.t('panel.tools');
         menuBtn.innerHTML = '<span class="ic">' + TD.icons.dots + '</span>';
         var menu = document.createElement('div');
-        menu.className = 'panel-menu hidden';
+        menu.className = 'panel-menu context-menu hidden';
         var search = document.createElement('input');
         search.type = 'text';
         search.className = 'pm-search';
@@ -109,8 +109,7 @@ TD.graphTab = (function () {
         document.addEventListener('click', onDocClick);
         menuBtn.addEventListener('click', function (ev) {
             ev.stopPropagation();
-            var opening = menu.classList.contains('hidden');
-            menu.classList.toggle('hidden');
+            var opening = TD.ui.toggleContextMenu(menu);
             if (opening) {
                 search.focus();
             }

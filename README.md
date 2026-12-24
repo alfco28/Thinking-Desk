@@ -77,6 +77,9 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   ir a la izquierda o a la derecha según los ajustes. El orden y las pestañas abiertas
   se guardan para restaurarlos. El interruptor de extensiones actualiza las pestañas ya
   abiertas y el menú de desbordamiento; los tooltips conservan la ruta completa.
+- **Menús contextuales**: nueva pestaña, lista de pestañas y herramientas de nota o
+  grafo son excluyentes: al abrir uno se cierra cualquier otro que estuviera abierto.
+  Pulsar de nuevo el mismo botón cierra su menú.
 - **Nota Markdown**: vista renderizada con marked y DOMPurify, o texto plano. El botón
   flotante de tres puntos muestra la ruta, cambia el modo y recarga la nota. Los enlaces
   a otras notas `.md` abren pestañas; las imágenes y los demás archivos se resuelven

@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.73**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.74**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -238,6 +238,10 @@ localStorage. IndexedDB solo guarda el handle y el nombre de la carpeta local.
   preferencia de extensiones entre el explorador y las pestañas. Al cambiar el ajuste,
   `TD.tabs.refreshTitles()` actualiza las pestañas abiertas y el menú de desbordamiento
   si está visible, y recalcula qué pestañas caben. Los tooltips conservan la ruta completa.
+- Los menús contextuales (nueva pestaña, desbordamiento y herramientas de cada nota
+  o grafo) llevan la clase `context-menu` y usan `TD.ui.toggleContextMenu()`. Al abrir
+  uno se cierran todos los demás; al pulsar de nuevo el mismo botón se cierra el suyo.
+  Los diálogos modales y los resultados del buscador no usan esta clase.
 - El botón de cerrar va a la izquierda por defecto. En escritorio aparece con hover o
   foco; en móvil está siempre visible. En táctil, el arrastre empieza tras 450 ms y se
   cancela si antes se supera un movimiento de 12 px.
@@ -334,9 +338,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.73
+## 12. Deuda técnica conocida en v0.3.74
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.73:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.74:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

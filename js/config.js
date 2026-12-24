@@ -257,6 +257,19 @@ TD.icons = {
 // Small helpers shared by the modules.
 TD.ui = TD.ui || {};
 
+// Toggle a contextual menu and close every other one. All contextual menus
+// carry the "context-menu" class. Returns true when this menu was opened.
+TD.ui.toggleContextMenu = function (menu) {
+    var opening = menu.classList.contains('hidden');
+    document.querySelectorAll('.context-menu').forEach(function (other) {
+        if (other !== menu) {
+            other.classList.add('hidden');
+        }
+    });
+    menu.classList.toggle('hidden', !opening);
+    return opening;
+};
+
 // Replace every <span data-icon="..."> placeholder with its SVG icon.
 TD.ui.fillIcons = function (root) {
     (root || document).querySelectorAll('[data-icon]').forEach(function (el) {
@@ -341,4 +354,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.73';
+TD.version = '0.3.74';

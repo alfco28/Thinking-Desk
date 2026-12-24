@@ -29,7 +29,7 @@ TD.markdownTab = (function () {
         menuBtn.title = TD.t('panel.tools');
         menuBtn.innerHTML = '<span class="ic">' + TD.icons.dots + '</span>';
         var menu = document.createElement('div');
-        menu.className = 'panel-menu hidden';
+        menu.className = 'panel-menu context-menu hidden';
         var pathItem = document.createElement('div');
         pathItem.className = 'pm-path';
         pathItem.textContent = path;
@@ -69,7 +69,7 @@ TD.markdownTab = (function () {
         reloadItem.addEventListener('click', function () { load(true); menu.classList.add('hidden'); });
         menuBtn.addEventListener('click', function (ev) {
             ev.stopPropagation();
-            menu.classList.toggle('hidden');
+            TD.ui.toggleContextMenu(menu);
         });
         menu.addEventListener('click', function (ev) { ev.stopPropagation(); });
         function onDocClick() { menu.classList.add('hidden'); }
