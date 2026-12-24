@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.81**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.82**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -25,24 +25,27 @@ Restricciones de diseño:
 
 El espacio de nombres global es `window.TD`. Los módulos se cargan como scripts
 clásicos en este orden: configuración, selects personalizados, idiomas, fuentes, enlaces,
-explorador, pestañas, búsqueda en la nota, nota, grafo, búsqueda global y arranque.
+explorador, pestañas, búsqueda en la nota, exportación, nota, grafo, sidebar, búsqueda
+global y arranque.
 
 Secuencia de `TD.main.init()` en `js/main.js`:
 
 1. Inicializa el modo móvil, el tema, la sidebar, sus preferencias y las pestañas.
-2. Rellena iconos y textos, inicializa los select personalizados, la búsqueda global,
-   los atajos de teclado y los controles del modal.
+2. Rellena iconos y textos, inicializa el controlador de la sidebar, los select
+   personalizados, la búsqueda global, los atajos de teclado y los controles del modal.
 3. `resolveInitialSource()` prioriza los parámetros de URL, después la fuente guardada.
    Si una carpeta local necesita permiso, prepara su reapertura; si no hay fuente,
    abre el modal.
 4. `activateSource()` registra el proveedor, invalida la caché de búsqueda y descarta
-   el grafo guardado. En modo local instala el guardián de red.
+   el grafo guardado, la vista lateral y la caché del vecindario. En modo local instala
+   el guardián de red.
 5. Lee `provider.listFiles(true)`, renderiza el explorador y restaura las pestañas.
-   Si no había ninguna guardada, abre el grafo.
+   Si no había ninguna guardada, abre el grafo. Finalmente sincroniza la sidebar con
+   la pestaña activa.
 
 El botón de recarga del explorador elimina las claves `tdgna_file_` y recarga la
-página. Los botones de recarga de una nota o del grafo vuelven a leer su contenido sin
-recargar toda la aplicación.
+página. Los botones de recarga de una nota, del grafo o del vecindario vuelven a leer
+su contenido sin recargar toda la aplicación.
 
 ### Módulos
 
@@ -54,18 +57,19 @@ recargar toda la aplicación.
 | `js/source.js` | Proveedores de GitHub, GitLab y carpeta local; índice de archivos, lectura y URLs de medios. |
 | `js/links.js` | Normalización de rutas y resolución de enlaces Markdown y wikilinks. |
 | `js/explorer.js` | Conversión de la lista plana en árbol, tamaños acumulados, filtros, orden y renderizado. |
-| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, menú de nueva pestaña, persistencia y limpieza de resaltados. |
+| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, menú de nueva pestaña, persistencia, limpieza de resaltados y aviso a la sidebar al activar o cerrar. |
 | `js/note_find.js` | Barra de búsqueda en la nota, contador, navegación, resaltado y limpieza de coincidencias. |
 | `js/exporter.js` | Renderizado y descarga local de notas en Markdown, HTML saneado y JSON. |
 | `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, menú de nota, exportación, recarga, resaltado y retirada de marcas. |
-| `js/graph_tab.js` | Construcción del grafo no dirigido o del digrafo, aristas y arcos, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
+| `js/graph_tab.js` | Renderizador D3 compartido: grafo completo no dirigido o dirigido y vecindario lateral dirigido; aristas, arcos, caché por fuente, interacciones y limpieza. |
+| `js/sidebar.js` | Selector de sesión Explorador/Vecindario, seguimiento de `TD.tabs.activePath()`, estados vacíos, recarga y destrucción de la vista lateral. |
 | `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K con cierre por teclado. |
 | `js/main.js` | Arranque, fuente, ajustes, selector rápido, sidebar, atajos de teclado y recarga del índice. |
 
 ## 3. Estructura del repositorio
 
 ```
-index.html          estructura estática, modales y 17 referencias a CSS/JS con ?v=
+index.html          estructura estática, modales y 18 referencias a CSS/JS con ?v=
 css/style.css       layout, componentes, paleta y temas
 docs/technical.md   esta guía técnica
 js/                 módulos de la aplicación
@@ -246,6 +250,39 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   concurrentes. Una nota ilegible conserva su nodo con texto vacío. Al cerrar, el panel
   se guarda en `stash`; `TD.graphTab.reset()` lo descarta al cambiar de fuente.
 
+### Vecindario dirigido en la sidebar
+
+- `TD.sidebar` mantiene un modo de sesión, `explorer` por defecto, sin nueva clave de
+  persistencia. El selector horizontal `#sidebar-mode` está debajo del título, usa
+  `role="group"`, clase `active` y `aria-pressed`. `#sidebar-footer` queda fuera de
+  `#explorer` y `#sidebar-neighbourhood`, como elemento flex independiente, para que
+  fuente y ajustes se vean en ambos modos.
+- La raíz es `TD.tabs.activePath()`, no la última nota abierta. `js/tabs.js` llama a
+  `TD.sidebar.refresh()` al activar y al cerrar pestañas. Sin nota activa, o con el
+  grafo completo activo, el modo Vecindario sigue seleccionado y muestra
+  `sidebar.neighbourhoodEmpty`; no cambia automáticamente ni deshabilita el selector.
+  Pulsar un nodo llama a `TD.tabs.openNote()` y la vista sigue la nueva pestaña activa.
+- `buildNeighbourhood(nodes, rootPath)` calcula el vecindario cerrado (closed
+  neighbourhood): raíz, vecinos entrantes (in-neighbours) y salientes (out-neighbours)
+  inmediatos. `buildEdges()` descarta destinos fuera del conjunto recibido, de modo que
+  el digrafo (directed graph) resultante es el subgrafo inducido (induced subgraph):
+  conserva arcos dirigidos (directed edges) entre vecinos, arcos recíprocos y
+  autoenlaces (self-loops), pero no arcos hacia notas fuera del vecindario.
+- La vista lateral es siempre dirigida e independiente de `tdgna_graph_directed`. Usa
+  `marker#sidebar-graph-arrowhead`, distinto de `graph-arrowhead` del grafo completo,
+  con las mismas puntas de 6 × 6. La raíz lleva `.neighbourhood-root`. Su dibujo mínimo
+  es 120 × 160; el del grafo completo conserva 200 × 200.
+- `neighbourhoodCache` guarda `source` y `nodes` por proveedor. Cambiar la raíz o
+  alternar Explorador/Vecindario reutiliza nodos y posiciones sin llamar de nuevo a
+  `listNotes()` ni `readText()`. `view.reload()` ejecuta `build(true)`, omite la caché
+  y la sustituye tras una lectura correcta. `TD.graphTab.reset()` la invalida al cambiar
+  de fuente. Si la raíz no existe en los nodos cargados se muestra
+  `sidebar.neighbourhoodMissing`.
+- Destruir la vista lateral detiene la simulación, desconecta su `ResizeObserver`,
+  retira el listener `resize` y limpia el panel. Una lectura que termine después de
+  destruirla no dibuja ni pobla la caché. El `stash` del grafo completo conserva su
+  comportamiento anterior.
+
 ### Búsqueda global
 
 - La paleta se abre con Cmd/Ctrl+K o con la lupa visible en móvil. Un segundo
@@ -297,11 +334,16 @@ deshabilitado. Las claves actuales son:
 | `tdgna_active_tab` | `null`; identificador de la pestaña activa guardado. |
 | `tdgna_file_…` | Caché `{ sha, text }` de GitHub/GitLab, con `sourceId` y ruta en la clave. |
 
+El selector Explorador/Vecindario no añade ninguna clave: su modo es solo de sesión y
+vuelve a Explorador al recargar la página. La preferencia `tdgna_graph_directed` sigue
+aplicando únicamente al grafo completo, no al vecindario lateral.
+
 `tdgna_accent` es una clave obsoleta: `js/config.js` la elimina al cargar y no debe
 volver a utilizarse. El acento actual se define solo en CSS.
 
-La caché de búsqueda y los árboles de los proveedores son en memoria, no en
-localStorage. IndexedDB solo guarda el handle y el nombre de la carpeta local.
+La caché de búsqueda, la de nodos del vecindario y los árboles de los proveedores son
+en memoria, no en localStorage. IndexedDB solo guarda el handle y el nombre de la
+carpeta local.
 
 ## 7. Interfaz, tema y comportamiento adaptable
 
@@ -310,6 +352,10 @@ localStorage. IndexedDB solo guarda el handle y el nombre de la carpeta local.
 - Sidebar, barra de pestañas y contenido son tarjetas independientes: separación y
   padding de 8 px (`--app-inset`) y radio de 12 px (`--card-radius`).
 - La cabecera de la sidebar y la barra de pestañas comparten `--tabbar-h: 36px`.
+  Debajo de la cabecera de la sidebar, `#sidebar-mode` presenta dos botones
+  horizontales con estética `.seg`. Explorador y Vecindario son paneles flexibles
+  alternativos; el pie de ajustes
+  no pertenece a ninguno y conserva su posición inferior en los dos.
 - En escritorio, la sidebar parte de 250 px. Al arrastrar, el mínimo es 160 px y el
   tope se calcula como `max(200, min(560, 60 % del ancho de ventana))`; doble clic
   restaura el valor inicial.
@@ -317,9 +363,11 @@ localStorage. IndexedDB solo guarda el handle y el nombre de la carpeta local.
   usa `overflow: hidden`: desde la primera pestaña cortada, todas se ocultan y quedan
   accesibles en el menú de desbordamiento.
 - Los nombres de archivo se formatean con `TD.displayFileName`, que comparte la
-  preferencia de extensiones entre el explorador y las pestañas. Al cambiar el ajuste,
-  `TD.tabs.refreshTitles()` actualiza las pestañas abiertas y el menú de desbordamiento
-  si está visible, y recalcula qué pestañas caben. Los tooltips conservan la ruta completa.
+  preferencia de extensiones entre el explorador, las pestañas y el rótulo de la nota
+  activa del vecindario. Al cambiar el ajuste, `TD.explorer.render()`,
+  `TD.tabs.refreshTitles()` y `TD.sidebar.refresh()` actualizan esas tres vistas; la
+  segunda también actualiza el menú de desbordamiento y recalcula qué pestañas caben.
+  Los tooltips conservan la ruta completa.
 - Los menús contextuales (nueva pestaña, desbordamiento y herramientas de cada nota
   o grafo) llevan la clase `context-menu` y usan `TD.ui.toggleContextMenu()`. Al abrir
   uno se cierran todos los demás; al pulsar de nuevo el mismo botón se cierra el suyo.
@@ -371,8 +419,9 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 8. Internacionalización
 
-- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 113 claves; los
-  otros 31 tienen 82. Las claves ausentes usan el valor de `en-GB`.
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 121 claves; los
+  otros 31 tienen 82. Las ocho claves nuevas de la sidebar están en esos dos idiomas y
+  las claves ausentes usan el valor de `en-GB`.
 - `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
   `en-GB`, devuelve la propia clave para hacer visible el fallo.
 - `TD.i18n.apply()` procesa `data-i18n` como texto, `data-i18n-title` como `title`,
@@ -389,9 +438,10 @@ seleccionadas; la activa se distingue por fondo y borde.
 - `TD.version`, al final de `js/config.js`, indica la versión de la app.
 - Los commits usan `vX.Y.Z: message` en inglés británico, con un cambio coherente por
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
-- `index.html` contiene 17 URL con `?v=`: una hoja CSS y 16 scripts. Si cambian esos
-  assets, se actualizan todas con el SHA corto de la punta de `main` anterior al commit
-  que se está preparando.
+- `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
+  `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
+  punta de `main` anterior al commit que se está preparando. En v0.3.82 el valor es
+  `bde36710`, la punta v0.3.81.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -408,7 +458,7 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    comprobar el fallback y la ausencia de claves sobrantes.
 3. Si cambia CSS, comprobar llaves, selectores, valores de los tres bloques de tema y
    contrastes cuando cambien colores.
-4. Si cambian assets, comprobar `TD.version` y que las 17 URL de `index.html` llevan el
+4. Si cambian assets, comprobar `TD.version` y que las 18 URL de `index.html` llevan el
    nuevo valor de caché.
 5. Comprobar que los enlaces relativos de README y documentación apuntan a archivos
    existentes.
@@ -416,10 +466,21 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    búsqueda global y en la nota (Cmd/Ctrl+K, Cmd/Ctrl+F, Enter, Mayús+Enter y Esc),
    menú de nueva pestaña (Cmd/Ctrl+T, si el navegador entrega el evento), grafo
    (ambos tipos, cambio sin recargar, puntas, reciprocidad, autoenlaces, etiquetas y
-   persistencia), exportación (submenú,
-   Markdown/HTML/JSON, descarga y errores), selects, persistencia, temas y móvil.
+   persistencia), vecindario lateral (nota activa y pestaña de grafo, entrantes y
+   salientes, subgrafo inducido, reciprocidad, autoenlaces, cambio de raíz, recarga,
+   caché, pie visible en ambos modos), exportación (submenú, Markdown/HTML/JSON,
+   descarga y errores), selects, persistencia, temas y móvil.
 7. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
+
+En v0.3.82 se superaron ocho comprobaciones estáticas y funcionales, cinco grupos de
+montaje con DOM y D3 simulados y una prueba del motor de fuerzas real de D3 7.9.0.
+Cubren el subgrafo inducido, arcos recíprocos, autoenlaces, cambio de raíz durante la
+carga, reutilización de caché, recarga forzada, limpieza de listeners, estados vacíos,
+fallback de idiomas y regresiones del grafo completo. **No se ha hecho validación visual
+en un navegador real**; quedan pendientes el aspecto del selector, el dibujo en ambos
+temas y móvil, y los recorridos manuales de la lista anterior. Los scripts de comprobación
+son temporales y no forman una suite versionada del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -438,9 +499,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.81
+## 12. Deuda técnica conocida en v0.3.82
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.81:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.82:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
@@ -455,5 +516,7 @@ Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.
   el selector de acento y la barra superior ya no existen.
 - `<html lang="es">` es estático y `TD.i18n.apply()` no actualiza el atributo `lang`
   al cambiar de idioma.
-- No existe una suite automatizada; las comprobaciones actuales son estáticas y
-  manuales, como se describe en la sección 10.
+- No existe una suite automatizada versionada ni validación visual real automatizada.
+  Las comprobaciones de v0.3.82 son scripts temporales estáticos y funcionales, con DOM
+  y D3 simulados en el montaje y motor D3 real solo para las fuerzas; la revisión visual
+  en navegador queda pendiente, como se describe en la sección 10.

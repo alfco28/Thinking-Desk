@@ -64,6 +64,9 @@ TD.tabs = (function () {
         // Notify views (e.g. the graph) that the visible area may have changed size.
         window.dispatchEvent(new Event('resize'));
         persist();
+        if (TD.sidebar && TD.sidebar.refresh) {
+            TD.sidebar.refresh();
+        }
     }
 
     function addTab(type, path, opts) {
@@ -312,6 +315,9 @@ TD.tabs = (function () {
         }
         persist();
         refreshRail();
+        if (TD.sidebar && TD.sidebar.refresh) {
+            TD.sidebar.refresh();
+        }
     }
 
     // Restore the tabs saved in the previous session.

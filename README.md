@@ -1,8 +1,9 @@
 # Thinking Desk · Graph Notes App
 
 Aplicación web estática (HTML/CSS/JS puro, sin paso de build) para navegar por una
-carpeta de notas Markdown con un explorador de archivos, pestañas y una vista de
-grafo con disposición por fuerzas (force-directed layout). Todo se ejecuta en el
+carpeta de notas Markdown con un explorador de archivos, pestañas, el vecindario
+dirigido de la nota activa y una vista de grafo con disposición por fuerzas
+(force-directed layout). Todo se ejecuta en el
 navegador: no hay backend ni servidor intermedio, así que se puede publicar tal
 cual en GitHub Pages.
 
@@ -58,15 +59,33 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
 ## Interfaz y vistas
 
 - **Barra lateral**: la cabecera contiene el botón para mostrarla u ocultarla y el
-  título. Sobre el explorador están la raíz activa y el botón para recargar el
-  índice; abajo a la izquierda está el botón de fuente y ajustes. En escritorio se
-  puede cambiar su anchura arrastrando el borde derecho; un doble clic restaura los
-  250 px.
+  título. Debajo hay un selector horizontal entre **Explorador** y **Vecindario**;
+  el explorador es el modo inicial y la elección solo dura la sesión de la página.
+  Sobre cada vista están su raíz o nota activa y el botón de recarga correspondiente.
+  El pie con el botón de fuente y ajustes queda fuera de ambos paneles y se ve en
+  los dos modos. En escritorio se puede cambiar la anchura arrastrando el borde
+  derecho; un doble clic restaura los 250 px.
 - **Explorador**: árbol de archivos con carpetas plegables, líneas de árbol y tamaños
   acumulados. Solo los archivos `.md` se abren desde el árbol. Los ajustes permiten
   mostrar u ocultar tamaños y extensiones, cambiar el orden (carpetas primero, mixto,
   archivos primero, extensión o tamaño) y ocultar los dotfiles, incluido su contenido.
-  Al ocultar las extensiones, también dejan de verse en los títulos de las pestañas.
+  Al ocultar las extensiones, también dejan de verse en los títulos de las pestañas
+  y en el nombre de la nota activa del vecindario.
+- **Vecindario de la nota activa**: vista lateral siempre dirigida que reutiliza el
+  renderizador D3 del grafo. Parte de la nota de la pestaña activa, no de la última
+  nota abierta, e incluye su vecindario cerrado (closed neighbourhood): la propia
+  nota, sus vecinos entrantes (in-neighbours) y salientes (out-neighbours) inmediatos
+  y todos los arcos dirigidos (directed edges) inducidos entre esos nodos, incluidos
+  los arcos entre vecinos, los recíprocos y los autoenlaces (self-loops). Si no hay
+  una nota activa, el modo permanece seleccionado y muestra una explicación. Al
+  pulsar un nodo se abre o activa esa nota y el vecindario pasa a seguirla.
+- El vecindario lateral es independiente de la preferencia dirigido/no dirigido del
+  grafo completo y usa su propio marcador de 6 × 6. Cambiar de nota o entre explorador
+  y vecindario reutiliza los nodos cargados y sus posiciones mediante una caché por
+  fuente, sin volver a leer todas las notas; el botón de recarga sí omite esa caché y
+  cambiar de fuente la invalida. Si la nota activa ya no existe en la fuente, se muestra
+  un aviso. Las interacciones son las del grafo: clic, doble clic, arrastre, pan, zoom
+  y resaltado al pasar el cursor.
 - **Búsqueda global**: Cmd/Ctrl+K la abre y un segundo Cmd/Ctrl+K o Esc la cierra;
   en móvil también se abre con la lupa de la barra de pestañas. Busca en rutas y
   contenido, muestra notas relacionadas a un salto (hop) y ordena por proximidad a la
@@ -101,9 +120,9 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   `format`, `version`, `path`, `title` y `markdown` para automatización. La descarga se
   crea localmente con `Blob`, sin backend. LaTeX, EPUB, ODT y PDF quedan fuera por requerir
   conversión o maquetación adicional; TXT queda fuera por la decisión de alcance.
-- **Grafo configurable**: cada nota es un nodo (node). Por defecto se muestra un
-  grafo no dirigido (undirected graph): cada par de notas enlazadas tiene una sola
-  arista (edge), sin punta; los enlaces recíprocos se agrupan y los autoenlaces
+- **Grafo configurable en pestaña**: cada nota es un nodo (node). Por defecto se
+  muestra un grafo no dirigido (undirected graph): cada par de notas enlazadas tiene
+  una sola arista (edge), sin punta; los enlaces recíprocos se agrupan y los autoenlaces
   (self-loops) conservan su bucle. El menú flotante incluye un selector para cambiar
   a digrafo (directed graph) y volver sin recargar las notas. La elección se guarda
   en el navegador.
@@ -121,9 +140,9 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   tipo, buscador, estadísticas y recarga. Cerrar conserva el grafo; cambiar de fuente
   lo descarta.
 - **Ajustes**: tema automático, claro u oscuro; 33 idiomas con inglés británico por
-  defecto; tamaños y orden del explorador; extensiones en el explorador y los títulos de
-  las pestañas; dotfiles; y lado del botón de cerrar. El color de énfasis es fijo y
-  acorde con la paleta, no configurable.
+  defecto; tamaños y orden del explorador; extensiones en el explorador, los títulos de
+  las pestañas y el rótulo del vecindario; dotfiles; y lado del botón de cerrar. El
+  color de énfasis es fijo y acorde con la paleta, no configurable.
 - **Móvil**: con un ancho de hasta 900 px, o puntero táctil en vertical, la barra
   lateral se superpone a todo el ancho y está oculta por defecto si no hay preferencia
   guardada. Se cierra al abrir una nota y los modales se abren como hoja inferior.
@@ -159,7 +178,8 @@ js/tabs.js          pestañas, reordenación, desbordamiento y persistencia
 js/note_find.js     buscador de coincidencias dentro de la nota activa
 js/exporter.js      exportación local a Markdown, HTML y JSON
 js/markdown_tab.js  vista de nota renderizada o en texto plano
-js/graph_tab.js     grafo configurable con D3, aristas, arcos, puntas y bucles
+js/graph_tab.js     renderizador D3 del grafo completo y del vecindario dirigido
+js/sidebar.js       selector Explorador/Vecindario, nota activa, recarga y estados vacíos
 js/search.js        buscador global con índice de enlaces y notas relacionadas
 js/main.js          arranque, fuente, ajustes, selector rápido y recarga del índice
 vendor/             DOMPurify, marked y D3 vendorizados (sin CDN)

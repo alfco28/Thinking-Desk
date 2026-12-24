@@ -113,6 +113,9 @@ TD.main = (function () {
     async function activateSource(provider, meta) {
         TD.sources.set(provider, meta);
         TD.search.invalidate();
+        if (TD.sidebar && TD.sidebar.reset) {
+            TD.sidebar.reset();
+        }
         if (TD.graphTab && TD.graphTab.reset) {
             TD.graphTab.reset(); // drop a stashed graph from the previous source
         }
@@ -140,6 +143,9 @@ TD.main = (function () {
         if (!restored) {
             // First visit with a source: land on the graph view.
             TD.tabs.openGraph();
+        }
+        if (TD.sidebar && TD.sidebar.refresh) {
+            TD.sidebar.refresh();
         }
         return true;
     }
@@ -375,6 +381,9 @@ TD.main = (function () {
             TD.setShowExtensions(ev.target.checked);
             TD.explorer.render(); // re-render so file names show or hide their extension
             TD.tabs.refreshTitles(); // update open tabs and the overflow menu too
+            if (TD.sidebar && TD.sidebar.refresh) {
+                TD.sidebar.refresh(); // update the active-note label too
+            }
         });
         document.getElementById('cfg-sort').addEventListener('change', function (ev) {
             TD.setSortOrder(ev.target.value);
@@ -488,6 +497,9 @@ TD.main = (function () {
         wireSidebarResize();
         TD.ui.fillIcons();
         TD.i18n.apply();
+        if (TD.sidebar && TD.sidebar.init) {
+            TD.sidebar.init();
+        }
         TD.customSelect.init();
         TD.search.init();
         wireKeyboardShortcuts();

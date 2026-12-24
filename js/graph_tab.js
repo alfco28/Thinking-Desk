@@ -1,7 +1,8 @@
 // Graph tab: force-directed graph (D3) of all Markdown notes of the active
 // source. Nodes are notes and edges are note-to-note links (Markdown links to
 // .md and wikilinks). The panel menu switches between an undirected graph and
-// a digraph. Interactions, Capacities-style:
+// a digraph. The same renderer also draws the directed neighbourhood of the
+// active note in the sidebar. Interactions, Capacities-style:
 //   - click a node        -> open the note in a new Markdown tab
 //   - double-click a node -> centre the view on it
 //   - drag a node         -> move it (the simulation keeps running)
@@ -53,6 +54,8 @@ TD.graphTab = (function () {
     // Build edges from the loaded nodes. Directed mode keeps one arc per
     // ordered pair. Undirected mode canonicalises each unordered pair, so
     // reciprocal links collapse into one edge and duplicate links are ignored.
+    // Targets outside the supplied node set are omitted: this is essential for
+    // the induced subgraph of a neighbourhood.
     function buildEdges(nodes, directed) {
         var byId = new Map();
         var edgeSet = new Set();
@@ -65,6 +68,9 @@ TD.graphTab = (function () {
         });
         nodes.forEach(function (n) {
             n.links.forEach(function (target) {
+                if (!byId.has(target)) {
+                    return;
+                }
                 var sourceId = n.id;
                 var targetId = target;
                 if (!directed && sourceId > targetId) {
@@ -115,6 +121,38 @@ TD.graphTab = (function () {
 
     function buildUndirectedEdges(nodes) {
         return buildEdges(nodes, false);
+    }
+
+    // Closed directed neighbourhood: the root, its immediate outgoing and
+    // incoming neighbours, and every arc induced by that vertex set. Arcs to
+    // vertices outside the set are removed later by buildEdges().
+    function buildNeighbourhood(nodes, rootPath) {
+        if (!rootPath) {
+            return [];
+        }
+        var byId = new Map();
+        nodes.forEach(function (node) {
+            byId.set(node.id, node);
+        });
+        if (!byId.has(rootPath)) {
+            return [];
+        }
+        var included = new Set([rootPath]);
+        nodes.forEach(function (node) {
+            if (node.id === rootPath) {
+                node.links.forEach(function (target) {
+                    if (byId.has(target)) {
+                        included.add(target);
+                    }
+                });
+            }
+            if (node.links.indexOf(rootPath) !== -1) {
+                included.add(node.id);
+            }
+        });
+        return nodes.filter(function (node) {
+            return included.has(node.id);
+        });
     }
 
     // Hover uses the same neighbourhood in both modes: both incoming and
@@ -184,13 +222,19 @@ TD.graphTab = (function () {
             ' ' + endX + ' ' + endY;
     }
 
-    // Detached graph UI kept alive after its tab is closed, so reopening the
-    // graph tab is instant instead of re-reading every note from the source.
+    // Detached full-graph UI kept alive after its tab is closed, so reopening
+    // the graph tab is instant instead of re-reading every note from the source.
     var stash = null;
 
-    function mount(panel) {
-        if (stash && stash !== panel) {
-            // Re-attach the stashed graph into the new panel.
+    // Sidebar views share loaded nodes per source. Changing the root or switching
+    // between explorer and neighbourhood therefore does not read every note again.
+    var neighbourhoodCache = { source: null, nodes: null };
+
+    function mount(panel, options) {
+        var settings = options || {};
+        var neighbourhood = !!settings.neighbourhood;
+        if (!neighbourhood && stash && stash !== panel) {
+            // Re-attach the stashed full graph into the new panel.
             panel.innerHTML = '';
             panel.classList.add('graph-tab-panel');
             while (stash.firstChild) {
@@ -205,13 +249,23 @@ TD.graphTab = (function () {
         var svg = null;
         var zoomBehaviour = null;
         var nodes = [];
+        var visibleNodes = [];
         var edges = [];
-        var directed = TD.getGraphDirected();
+        var directed = neighbourhood ? true : TD.getGraphDirected();
+        var rootPath = neighbourhood ? (settings.rootPath || null) : null;
+        var loaded = false;
+        var loading = false;
         var width = 0;
         var height = 0;
+        var minWidth = neighbourhood ? 120 : 200;
+        var minHeight = neighbourhood ? 160 : 200;
+        var markerId = neighbourhood ? 'sidebar-graph-arrowhead' : 'graph-arrowhead';
 
         panel.innerHTML = '';
         panel.classList.add('graph-tab-panel');
+        if (neighbourhood) {
+            panel.classList.add('sidebar-graph-panel');
+        }
 
         var body = document.createElement('div');
         body.className = 'graph-body';
@@ -219,58 +273,75 @@ TD.graphTab = (function () {
         status.className = 'graph-status hidden';
         body.appendChild(status);
 
-        // Three-dots button floating at the top right of the panel; its menu
-        // holds the search box, the node/edge stats and the reload action.
-        var menuBtn = document.createElement('button');
-        menuBtn.type = 'button';
-        menuBtn.className = 'icon-btn panel-menu-btn';
-        menuBtn.title = TD.t('panel.tools');
-        menuBtn.innerHTML = '<span class="ic">' + TD.icons.dots + '</span>';
-        var menu = document.createElement('div');
-        menu.className = 'panel-menu context-menu hidden';
-        var search = document.createElement('input');
-        search.type = 'text';
-        search.className = 'pm-search';
-        search.placeholder = TD.t('graph.searchPh');
-        var typeSeg = document.createElement('div');
-        typeSeg.className = 'seg graph-type';
-        typeSeg.setAttribute('role', 'group');
-        typeSeg.setAttribute('aria-label', TD.t('graph.type'));
-        typeSeg.title = TD.t('graph.type');
-        var undirectedBtn = document.createElement('button');
-        undirectedBtn.type = 'button';
-        undirectedBtn.textContent = TD.t('graph.undirected');
-        var directedBtn = document.createElement('button');
-        directedBtn.type = 'button';
-        directedBtn.textContent = TD.t('graph.directed');
-        typeSeg.appendChild(undirectedBtn);
-        typeSeg.appendChild(directedBtn);
-        var stats = document.createElement('span');
-        stats.className = 'pm-stats';
-        var reloadItem = document.createElement('button');
-        reloadItem.type = 'button';
-        reloadItem.className = 'pm-item';
-        reloadItem.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
-        reloadItem.title = 'Volver a leer todas las notas desde la fuente actual';
-        menu.appendChild(search);
-        menu.appendChild(typeSeg);
-        menu.appendChild(stats);
-        menu.appendChild(reloadItem);
+        // The full graph keeps its floating tools menu. The sidebar has a small
+        // external header instead, so it does not create these controls.
+        var menuBtn = null;
+        var menu = null;
+        var search = null;
+        var stats = null;
+        var reloadItem = null;
+        var undirectedBtn = null;
+        var directedBtn = null;
+        if (!neighbourhood) {
+            menuBtn = document.createElement('button');
+            menuBtn.type = 'button';
+            menuBtn.className = 'icon-btn panel-menu-btn';
+            menuBtn.title = TD.t('panel.tools');
+            menuBtn.innerHTML = '<span class="ic">' + TD.icons.dots + '</span>';
+            menu = document.createElement('div');
+            menu.className = 'panel-menu context-menu hidden';
+            search = document.createElement('input');
+            search.type = 'text';
+            search.className = 'pm-search';
+            search.placeholder = TD.t('graph.searchPh');
+            var typeSeg = document.createElement('div');
+            typeSeg.className = 'seg graph-type';
+            typeSeg.setAttribute('role', 'group');
+            typeSeg.setAttribute('aria-label', TD.t('graph.type'));
+            typeSeg.title = TD.t('graph.type');
+            undirectedBtn = document.createElement('button');
+            undirectedBtn.type = 'button';
+            undirectedBtn.textContent = TD.t('graph.undirected');
+            directedBtn = document.createElement('button');
+            directedBtn.type = 'button';
+            directedBtn.textContent = TD.t('graph.directed');
+            typeSeg.appendChild(undirectedBtn);
+            typeSeg.appendChild(directedBtn);
+            stats = document.createElement('span');
+            stats.className = 'pm-stats';
+            reloadItem = document.createElement('button');
+            reloadItem.type = 'button';
+            reloadItem.className = 'pm-item';
+            reloadItem.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
+            reloadItem.title = 'Volver a leer todas las notas desde la fuente actual';
+            menu.appendChild(search);
+            menu.appendChild(typeSeg);
+            menu.appendChild(stats);
+            menu.appendChild(reloadItem);
+        }
 
         panel.appendChild(body);
-        panel.appendChild(menuBtn);
-        panel.appendChild(menu);
+        if (menuBtn) {
+            panel.appendChild(menuBtn);
+            panel.appendChild(menu);
+        }
 
-        function onDocClick() { menu.classList.add('hidden'); }
-        document.addEventListener('click', onDocClick);
-        menuBtn.addEventListener('click', function (ev) {
-            ev.stopPropagation();
-            var opening = TD.ui.toggleContextMenu(menu);
-            if (opening) {
-                search.focus();
+        function onDocClick() {
+            if (menu) {
+                menu.classList.add('hidden');
             }
-        });
-        menu.addEventListener('click', function (ev) { ev.stopPropagation(); });
+        }
+        if (menuBtn) {
+            document.addEventListener('click', onDocClick);
+            menuBtn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                var opening = TD.ui.toggleContextMenu(menu);
+                if (opening) {
+                    search.focus();
+                }
+            });
+            menu.addEventListener('click', function (ev) { ev.stopPropagation(); });
+        }
 
         function showStatus(msg, isError) {
             if (!msg) {
@@ -282,7 +353,16 @@ TD.graphTab = (function () {
             status.classList.remove('hidden');
         }
 
+        function reportError(err) {
+            if (!destroyed) {
+                showStatus(err.message, true);
+            }
+        }
+
         function syncTypeButtons() {
+            if (!undirectedBtn || !directedBtn) {
+                return;
+            }
             undirectedBtn.classList.toggle('active', !directed);
             directedBtn.classList.toggle('active', directed);
             undirectedBtn.setAttribute('aria-pressed', String(!directed));
@@ -290,12 +370,40 @@ TD.graphTab = (function () {
         }
 
         function rebuildEdges() {
-            edges = directed ? buildDirectedEdges(nodes) : buildUndirectedEdges(nodes);
-            var statsKey = directed ? 'graph.stats' : 'graph.statsUndirected';
-            stats.textContent = TD.t(statsKey, { nodes: nodes.length, edges: edges.length });
+            visibleNodes = neighbourhood ? buildNeighbourhood(nodes, rootPath) : nodes;
+            edges = directed ? buildDirectedEdges(visibleNodes) : buildUndirectedEdges(visibleNodes);
+            if (stats) {
+                var statsKey = directed ? 'graph.stats' : 'graph.statsUndirected';
+                stats.textContent = TD.t(statsKey, { nodes: visibleNodes.length, edges: edges.length });
+            }
+        }
+
+        function showLoadedStatus() {
+            if (!neighbourhood) {
+                showStatus(null);
+                return;
+            }
+            if (!rootPath) {
+                showStatus(TD.t('sidebar.neighbourhoodEmpty'));
+                return;
+            }
+            if (!visibleNodes.length) {
+                showStatus(TD.t('sidebar.neighbourhoodMissing'), true);
+                return;
+            }
+            showStatus(null);
+        }
+
+        function rebuildAndDraw() {
+            rebuildEdges();
+            showLoadedStatus();
+            draw();
         }
 
         function setGraphType(nextDirected) {
+            if (neighbourhood) {
+                return;
+            }
             var value = !!nextDirected;
             if (value === directed) {
                 syncTypeButtons();
@@ -305,43 +413,82 @@ TD.graphTab = (function () {
             TD.setGraphDirected(directed);
             syncTypeButtons();
             // Reuse the loaded nodes and their positions; do not read the source.
+            // Keep the full graph's existing loading status untouched meanwhile.
             rebuildEdges();
             draw();
         }
 
-        // Read every note and extract its links; build nodes and edges.
-        async function build() {
+        // Read every note and extract its links; build nodes and edges. A forced
+        // build bypasses the sidebar cache and replaces it after a successful read.
+        async function build(force) {
+            if (loading) {
+                return;
+            }
             var src = TD.sources.get();
             if (!src) {
+                loaded = false;
                 showStatus(TD.t('graph.noSource'), true);
                 return;
             }
-            showStatus(TD.t('graph.loading'));
-            var noteFiles = await src.listNotes(true);
-            var notePaths = new Set(noteFiles.map(function (f) { return f.path; }));
-            var texts = await mapLimit(noteFiles, 8, function (f) {
-                return src.readText(f.path, true).then(function (t) {
-                    return { path: f.path, text: t };
-                }).catch(function () {
-                    return { path: f.path, text: '' }; // unreadable note: still a node
-                });
-            });
-            if (destroyed) {
+            if (neighbourhood && !force && neighbourhoodCache.source === src && neighbourhoodCache.nodes !== null) {
+                nodes = neighbourhoodCache.nodes;
+                loaded = true;
+                rebuildAndDraw();
                 return;
             }
-            nodes = noteFiles.map(function (f) {
-                var t = texts.find(function (x) { return x.path === f.path; });
-                var links = TD.links.noteLinks(f.path, t.text, notePaths);
-                return {
-                    id: f.path,
-                    label: TD.links.basename(f.path).replace(/\.md$/i, ''),
-                    folder: folderOf(f.path),
-                    links: links
-                };
-            });
-            rebuildEdges();
-            showStatus(null);
-            draw();
+            loading = true;
+            showStatus(TD.t('graph.loading'));
+            try {
+                var noteFiles = await src.listNotes(true);
+                var notePaths = new Set(noteFiles.map(function (f) { return f.path; }));
+                var texts = await mapLimit(noteFiles, 8, function (f) {
+                    return src.readText(f.path, true).then(function (t) {
+                        return { path: f.path, text: t };
+                    }).catch(function () {
+                        return { path: f.path, text: '' }; // unreadable note: still a node
+                    });
+                });
+                if (destroyed) {
+                    return;
+                }
+                nodes = noteFiles.map(function (f) {
+                    var t = texts.find(function (x) { return x.path === f.path; });
+                    var links = TD.links.noteLinks(f.path, t.text, notePaths);
+                    return {
+                        id: f.path,
+                        label: TD.links.basename(f.path).replace(/\.md$/i, ''),
+                        folder: folderOf(f.path),
+                        links: links
+                    };
+                });
+                if (neighbourhood) {
+                    neighbourhoodCache.source = src;
+                    neighbourhoodCache.nodes = nodes;
+                }
+                loaded = true;
+                rebuildAndDraw();
+            } finally {
+                loading = false;
+            }
+        }
+
+        function clearDrawing() {
+            // Redrawing or destroying must not accumulate handlers or simulations.
+            if (panel._graphRO) {
+                panel._graphRO.disconnect();
+                panel._graphRO = null;
+            }
+            if (panel._graphOnResize) {
+                window.removeEventListener('resize', panel._graphOnResize);
+                panel._graphOnResize = null;
+            }
+            if (simulation) {
+                simulation.stop();
+                simulation = null;
+            }
+            body.querySelectorAll('svg').forEach(function (s) { s.remove(); });
+            svg = null;
+            zoomBehaviour = null;
         }
 
         function centerOn(d) {
@@ -359,23 +506,11 @@ TD.graphTab = (function () {
         }
 
         function draw() {
-            // Redrawing for a type change or reload must not accumulate handlers.
-            if (panel._graphRO) {
-                panel._graphRO.disconnect();
-                panel._graphRO = null;
-            }
-            if (panel._graphOnResize) {
-                window.removeEventListener('resize', panel._graphOnResize);
-                panel._graphOnResize = null;
-            }
-            if (simulation) {
-                simulation.stop();
-            }
-            body.querySelectorAll('svg').forEach(function (s) { s.remove(); });
+            clearDrawing();
 
             var rect = body.getBoundingClientRect();
-            width = Math.max(200, rect.width);
-            height = Math.max(200, rect.height);
+            width = Math.max(minWidth, rect.width);
+            height = Math.max(minHeight, rect.height);
 
             svg = d3.select(body).append('svg')
                 .attr('class', 'graph-svg')
@@ -384,7 +519,7 @@ TD.graphTab = (function () {
 
             if (directed) {
                 var marker = svg.append('defs').append('marker')
-                    .attr('id', 'graph-arrowhead')
+                    .attr('id', markerId)
                     .attr('viewBox', '0 0 10 10')
                     .attr('refX', 10)
                     .attr('refY', 5)
@@ -416,14 +551,17 @@ TD.graphTab = (function () {
                 .join('path')
                 .attr('class', 'edge');
             if (directed) {
-                link.attr('marker-end', 'url(#graph-arrowhead)');
+                link.attr('marker-end', 'url(#' + markerId + ')');
             }
 
             var node = g.append('g').attr('class', 'nodes')
                 .selectAll('g')
-                .data(nodes)
+                .data(visibleNodes)
                 .join('g')
-                .attr('class', 'node');
+                .attr('class', 'node')
+                .classed('neighbourhood-root', function (d) {
+                    return neighbourhood && d.id === rootPath;
+                });
 
             node.append('circle')
                 .attr('r', nodeRadius)
@@ -447,6 +585,7 @@ TD.graphTab = (function () {
             });
 
             // Click opens the note (d3-drag suppresses the click after a real drag).
+            // tabs.js then notifies the sidebar, which moves the root to this note.
             node.on('click', function (event, d) {
                 TD.tabs.openNote(d.id);
             });
@@ -478,7 +617,7 @@ TD.graphTab = (function () {
                     d.fy = null;
                 }));
 
-            simulation = d3.forceSimulation(nodes)
+            simulation = d3.forceSimulation(visibleNodes)
                 .force('link', d3.forceLink(edges).id(function (d) { return d.id; }).distance(90))
                 .force('charge', d3.forceManyBody().strength(-260))
                 .force('center', d3.forceCenter(width / 2, height / 2))
@@ -495,8 +634,8 @@ TD.graphTab = (function () {
                     return;
                 }
                 var r = body.getBoundingClientRect();
-                width = Math.max(200, r.width);
-                height = Math.max(200, r.height);
+                width = Math.max(minWidth, r.width);
+                height = Math.max(minHeight, r.height);
                 svg.attr('width', width).attr('height', height);
                 if (simulation) {
                     simulation.force('center').x(width / 2).y(height / 2);
@@ -512,62 +651,96 @@ TD.graphTab = (function () {
             panel._graphOnResize = onResize;
         }
 
-        // Search: highlight matches, dim the rest; Enter centres the first one.
-        search.addEventListener('input', function () {
-            var q = search.value.trim().toLowerCase();
-            if (!q || !nodes.length) {
-                if (svg) {
-                    svg.selectAll('.node').classed('match', false).classed('dim', false);
-                    svg.selectAll('.edge').classed('dim', false);
-                }
-                return;
-            }
-            svg.selectAll('.node').each(function (d) {
-                var hit = d.label.toLowerCase().indexOf(q) !== -1 || d.id.toLowerCase().indexOf(q) !== -1;
-                d3.select(this).classed('match', hit).classed('dim', !hit);
-            });
-            svg.selectAll('.edge').classed('dim', true);
-        });
-        search.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Enter') {
+        if (search) {
+            // Search: highlight matches, dim the rest; Enter centres the first one.
+            search.addEventListener('input', function () {
                 var q = search.value.trim().toLowerCase();
-                var match = nodes.find(function (d) {
-                    return d.label.toLowerCase().indexOf(q) !== -1;
-                });
-                if (match && match.x !== undefined) {
-                    centerOn(match);
+                if (!q || !visibleNodes.length) {
+                    if (svg) {
+                        svg.selectAll('.node').classed('match', false).classed('dim', false);
+                        svg.selectAll('.edge').classed('dim', false);
+                    }
+                    return;
                 }
-            }
-        });
+                svg.selectAll('.node').each(function (d) {
+                    var hit = d.label.toLowerCase().indexOf(q) !== -1 || d.id.toLowerCase().indexOf(q) !== -1;
+                    d3.select(this).classed('match', hit).classed('dim', !hit);
+                });
+                svg.selectAll('.edge').classed('dim', true);
+            });
+            search.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Enter') {
+                    var q = search.value.trim().toLowerCase();
+                    var match = visibleNodes.find(function (d) {
+                        return d.label.toLowerCase().indexOf(q) !== -1;
+                    });
+                    if (match && match.x !== undefined) {
+                        centerOn(match);
+                    }
+                }
+            });
 
-        undirectedBtn.addEventListener('click', function () { setGraphType(false); });
-        directedBtn.addEventListener('click', function () { setGraphType(true); });
+            undirectedBtn.addEventListener('click', function () { setGraphType(false); });
+            directedBtn.addEventListener('click', function () { setGraphType(true); });
+        }
         syncTypeButtons();
 
-        reloadItem.addEventListener('click', function () { menu.classList.add('hidden'); build().catch(function (err) { showStatus(err.message, true); }); });
-
-        build().catch(function (err) {
-            showStatus(err.message, true);
-        });
+        function setRootPath(path) {
+            if (!neighbourhood) {
+                return;
+            }
+            var next = path || null;
+            if (next === rootPath) {
+                return;
+            }
+            rootPath = next;
+            // If a read is in flight, build() will use this latest root when it ends.
+            if (loading) {
+                return;
+            }
+            if (!loaded) {
+                build().catch(reportError);
+                return;
+            }
+            rebuildAndDraw();
+        }
 
         var view = {
             destroy: function () {
-                // Do not tear the graph down: tabs.js detaches the panel right
-                // after this call, so stash it (DOM, listeners and the settled
-                // simulation all stay alive) and let the next mount() re-attach
-                // it instantly.
+                if (neighbourhood) {
+                    destroyed = true;
+                    clearDrawing();
+                    panel.innerHTML = '';
+                    return;
+                }
+                // Full-graph tabs keep their settled DOM and simulation stashed.
                 document.removeEventListener('click', onDocClick);
                 stash = panel;
                 stash._view = view;
-            }
+            },
+            reload: function () {
+                build(true).catch(reportError);
+            },
+            setRootPath: setRootPath
         };
+
+        if (reloadItem) {
+            reloadItem.addEventListener('click', function () {
+                menu.classList.add('hidden');
+                view.reload();
+            });
+        }
+
+        build().catch(reportError);
         return view;
     }
 
-    // Drop a stashed graph (e.g. when the note source changes).
+    // Drop the stashed full graph and the sidebar cache on a source change.
     function reset() {
         stash = null;
+        neighbourhoodCache.source = null;
+        neighbourhoodCache.nodes = null;
     }
 
-    return { mount: mount, reset: reset };
+    return { mount: mount, reset: reset, buildNeighbourhood: buildNeighbourhood };
 })();
