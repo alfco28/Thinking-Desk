@@ -207,8 +207,25 @@ html, body {
     min-width: var(--sidebar-w, 250px);
     border-right: 1px solid var(--border);
     background: var(--bg-alt);
-    overflow-y: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
     transition: margin-left 0.15s ease;
+}
+
+#explorer {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* Settings button pinned to the bottom-left corner of the sidebar. */
+#sidebar-footer {
+    flex: none;
+    display: flex;
+    align-items: center;
+    padding: 6px 8px;
+    border-top: 1px solid var(--border);
 }
 
 body.sidebar-hidden #sidebar {
