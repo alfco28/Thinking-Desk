@@ -1,22 +1,23 @@
 /* Thinking Desk · Notas — layout and theme.
    Theme via [data-theme="light"|"dark"] on <html>; default follows the OS. */
 
+/* Warm Capacities-inspired palette: amber/orange OKLCH scales converted to sRGB. */
 :root {
-    --bg: #ffffff;
-    --bg-alt: #f5f6f8;
-    --bg-topbar: #eef0f4;
-    --fg: #1c1e21;
-    --fg-dim: #6b7280;
-    --border: #d9dce1;
-    --accent: #3b62d9;
-    --accent-fg: #ffffff;
+    --bg: #fffbeb; /* Capacities amber 50: warm cream note surface */
+    --bg-alt: #ffedd5; /* Capacities orange 100: warm panel surface */
+    --bg-topbar: #fef3c7; /* Capacities amber 100 */
+    --fg: #35231a; /* Capacities amber 950: dark brown text */
+    --fg-dim: #945424; /* Capacities amber 700 */
+    --border: #fed7aa; /* Capacities orange 200 */
+    --accent: #f97316; /* matches TD.DEFAULT_ACCENT until applyAccent runs */
+    --accent-fg: #35231a;
     --danger: #c0392b;
-    --hover: #e8eaef;
-    --active-tab: #ffffff;
+    --hover: #fde68a; /* Capacities amber 200 */
+    --active-tab: #fffbeb;
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
-    --toggle-off: #f2ddcb; /* warm pastel (cosy style) */
+    --toggle-off: #fed7aa; /* warm pastel (cosy style) */
     --tabbar-h: 36px; /* shared height of the tab bar and the sidebar header */
-    --bg-app: #e9ebef; /* app backdrop behind the cards */
+    --bg-app: #fef3c7; /* app backdrop behind the cards */
     --app-inset: 8px; /* gap and outer padding between cards (Capacities --app-window-card-inset: .5rem) */
     --card-radius: 12px; /* card corners (Capacities rounded-xl = .75rem) */
     color-scheme: light;
@@ -24,39 +25,39 @@
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --bg: #17191d;
-        --bg-alt: #1e2126;
-        --bg-topbar: #22252b;
-        --fg: #e6e8ec;
-        --fg-dim: #9aa0ab;
-        --border: #33373f;
-        --accent: #6d8dff;
-        --accent-fg: #101319;
+        --bg: #493625; /* Capacities yellow 900 */
+        --bg-alt: #543429; /* Capacities orange 900 */
+        --bg-topbar: #563929; /* Capacities amber 900 */
+        --fg: #fffbeb; /* Capacities amber 50 */
+        --fg-dim: #fde68a; /* Capacities amber 200 */
+        --border: #945424; /* Capacities amber 700 */
+        --accent: #f97316; /* matches TD.DEFAULT_ACCENT until applyAccent runs */
+        --accent-fg: #35231a;
         --danger: #ff7a6b;
-        --hover: #2a2e35;
-        --active-tab: #17191d;
+        --hover: #945424;
+        --active-tab: #493625;
         --shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
-        --toggle-off: #4a3d33; /* warm dark pastel (cosy style) */
-        --bg-app: #101216;
+        --toggle-off: #945424; /* warm dark pastel (cosy style) */
+        --bg-app: #35231a; /* Capacities amber 950 */
         color-scheme: dark;
     }
 }
 
 html[data-theme="dark"] {
-    --bg: #17191d;
-    --bg-alt: #1e2126;
-    --bg-topbar: #22252b;
-    --fg: #e6e8ec;
-    --fg-dim: #9aa0ab;
-    --border: #33373f;
-    --accent: #6d8dff;
-    --accent-fg: #101319;
+    --bg: #493625; /* Capacities yellow 900 */
+    --bg-alt: #543429; /* Capacities orange 900 */
+    --bg-topbar: #563929; /* Capacities amber 900 */
+    --fg: #fffbeb; /* Capacities amber 50 */
+    --fg-dim: #fde68a; /* Capacities amber 200 */
+    --border: #945424; /* Capacities amber 700 */
+    --accent: #f97316; /* matches TD.DEFAULT_ACCENT until applyAccent runs */
+    --accent-fg: #35231a;
     --danger: #ff7a6b;
-    --hover: #2a2e35;
-    --active-tab: #17191d;
+    --hover: #945424;
+    --active-tab: #493625;
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
-    --toggle-off: #4a3d33; /* warm dark pastel (cosy style) */
-    --bg-app: #101216;
+    --toggle-off: #945424; /* warm dark pastel (cosy style) */
+    --bg-app: #35231a; /* Capacities amber 950 */
     color-scheme: dark;
 }
 
@@ -1081,7 +1082,7 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #fdf8f2;
+    background: #fffbeb; /* Capacities amber 50 */
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     transition: transform 0.18s ease;
 }
@@ -1361,16 +1362,16 @@ body.mobile #btn-search {
 
 /* Highlighted search hits inside a note */
 :root {
-    --hit-bg: #ffd666;
+    --hit-bg: #fde68a;
 }
 
 html[data-theme="dark"] {
-    --hit-bg: #8a6d1a;
+    --hit-bg: #945424;
 }
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --hit-bg: #8a6d1a;
+        --hit-bg: #945424;
     }
 }
 
