@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.78**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.79**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -57,7 +57,7 @@ recargar toda la aplicación.
 | `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, menú de nueva pestaña, persistencia y limpieza de resaltados. |
 | `js/note_find.js` | Barra de búsqueda en la nota, contador, navegación, resaltado y limpieza de coincidencias. |
 | `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, recarga, resaltado y retirada de marcas. |
-| `js/graph_tab.js` | Construcción del grafo, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
+| `js/graph_tab.js` | Construcción del digrafo, arcos con punta, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
 | `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K con cierre por teclado. |
 | `js/main.js` | Arranque, fuente, ajustes, selector rápido, sidebar, atajos de teclado y recarga del índice. |
 
@@ -177,19 +177,30 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
 - Limitación: las coincidencias se buscan dentro de cada nodo de texto; una consulta
   que atraviese varios elementos en línea puede no detectarse.
 
-### Grafo
+### Grafo dirigido
 
-- Cada archivo `.md` produce un nodo (node). Los enlaces válidos producen aristas
-  (edges); se deduplican sin distinguir la dirección entre los dos extremos.
-- D3 aplica enlace, carga, centro y colisión en una simulación de fuerzas (force
-  simulation). El radio depende de los enlaces salientes únicos de la nota y el color
-  se deriva de la carpeta de primer nivel.
-- Clic abre la nota; doble clic centra; arrastre mueve nodos; el fondo permite pan y
-  zoom; hover resalta el nodo y sus vecinos.
-- La lectura usa hasta 8 trabajadores concurrentes. Una nota ilegible conserva su
-  nodo con texto vacío.
-- Al cerrar la pestaña, el panel se guarda en `stash` para reengancharlo al reabrir.
-  `TD.graphTab.reset()` lo descarta al cambiar de fuente.
+- Cada archivo `.md` produce un nodo (node). Cada enlace válido produce un arco dirigido
+  (directed edge) `sourceId → targetId`; solo se deduplican pares con la misma dirección.
+  `A → B` y `B → A` conservan dos arcos, dibujados como curvas cuadráticas separadas.
+  Un autoenlace produce un bucle cúbico sobre la propia nota.
+- Los arcos son `path` SVG con `marker-end=url(#graph-arrowhead)`. `edgePath()` recorta
+  los extremos contra los radios de los nodos para que la punta sea visible y devuelve
+  coordenadas finitas incluso si dos nodos comienzan en la misma posición.
+- `buildDirectedEdges()` conserva `sourceId`/`targetId` estables cuando D3 sustituye
+  `source`/`target` por objetos, marca la reciprocidad y calcula grados entrantes y
+  salientes. El radio conserva el comportamiento anterior: enlaces salientes únicos.
+- Las notas destino directas son vecinos salientes (out-neighbours) o sucesores inmediatos
+  (immediate successors); las de origen directo, vecinos entrantes (in-neighbours) o
+  predecesores inmediatos (immediate predecessors). Considerando todos los caminos dirigidos,
+  se llaman sucesores (successors) y predecesores (predecessors), respectivamente.
+- D3 aplica enlace, carga, centro y colisión. Clic abre; doble clic centra; arrastre mueve;
+  el fondo permite pan y zoom. El hover resalta deliberadamente la unión de vecinos
+  entrantes y salientes, no solo los de una dirección.
+- `--graph-label` vale `#000000` en el tema claro y `#ffffff` en los dos bloques
+  oscuros; `.node-label` usa esa variable. Las estadísticas cuentan arcos dirigidos.
+- La lectura usa hasta 8 trabajadores concurrentes. Una nota ilegible conserva su nodo
+  con texto vacío. Al cerrar, el panel se guarda en `stash`; `TD.graphTab.reset()` lo
+  descarta al cambiar de fuente.
 
 ### Búsqueda global
 
@@ -198,7 +209,9 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   un debounce de 250 ms.
 - El índice en memoria lee todas las notas con hasta 8 trabajadores y calcula
   adyacencia no dirigida (undirected adjacency) y grado (degree) a partir de los mismos
-  enlaces que usa el grafo. Se invalida al cambiar de fuente.
+  enlaces que usa el grafo. Esta unión de vecinos se mantiene deliberadamente para
+  «notas relacionadas» y proximidad, independiente de la dirección dibujada. Se invalida
+  al cambiar de fuente.
 - Busca en la ruta y en el contenido. Una coincidencia de ruta no se repite como
   coincidencia de contenido.
 - «Notas relacionadas» muestra hasta 8 notas a un salto (hop) de cualquier resultado
@@ -352,8 +365,8 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    existentes.
 6. Probar manualmente los flujos afectados: fuentes, enlaces y medios, pestañas,
    búsqueda global y en la nota (Cmd/Ctrl+K, Cmd/Ctrl+F, Enter, Mayús+Enter y Esc),
-   menú de nueva pestaña (Cmd/Ctrl+T, si el navegador entrega el evento), grafo, selects,
-   persistencia,
+   menú de nueva pestaña (Cmd/Ctrl+T, si el navegador entrega el evento), digrafo
+   (puntas, reciprocidad, autoenlaces y etiquetas), selects y persistencia,
    temas y móvil.
 7. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
@@ -375,9 +388,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.78
+## 12. Deuda técnica conocida en v0.3.79
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.78:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.79:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

@@ -8,6 +8,7 @@
     --bg-topbar: #fffbeb; /* Capacities amber 50: near-white warm top bar */
     --fg: #35231a; /* Capacities amber 950: dark brown text */
     --fg-dim: #945424; /* Capacities amber 700 */
+    --graph-label: #000000;
     --border: #ffedd5; /* Capacities orange 100: subtle warm border */
     --accent: #9c4a28; /* Capacities orange 700: fixed warm terracotta accent */
     --accent-fg: #ffffff;
@@ -30,6 +31,7 @@
         --bg-topbar: #563929; /* Capacities amber 900 */
         --fg: #fffbeb; /* Capacities amber 50 */
         --fg-dim: #fde68a; /* Capacities amber 200 */
+        --graph-label: #ffffff;
         --border: #945424; /* Capacities amber 700 */
         --accent: #ffedd5; /* Capacities orange 100: fixed soft peach accent */
         --accent-fg: #35231a;
@@ -49,6 +51,7 @@ html[data-theme="dark"] {
     --bg-topbar: #563929; /* Capacities amber 900 */
     --fg: #fffbeb; /* Capacities amber 50 */
     --fg-dim: #fde68a; /* Capacities amber 200 */
+    --graph-label: #ffffff;
     --border: #945424; /* Capacities amber 700 */
     --accent: #ffedd5; /* Capacities orange 100: fixed soft peach accent */
     --accent-fg: #35231a;
@@ -1013,9 +1016,14 @@ body.mobile .note-find-count {
 }
 
 .edge {
-    stroke: var(--border);
+    fill: none;
+    stroke: var(--fg-dim);
     stroke-width: 1.4;
     transition: opacity 0.15s ease;
+}
+
+.edge-arrowhead {
+    fill: var(--fg-dim);
 }
 
 .edge.dim {
@@ -1041,7 +1049,7 @@ body.mobile .note-find-count {
 }
 
 .node-label {
-    fill: var(--fg-dim);
+    fill: var(--graph-label);
     font-size: 11px;
     text-anchor: middle;
     pointer-events: none;

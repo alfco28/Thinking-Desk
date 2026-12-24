@@ -94,12 +94,15 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   flotante de tres puntos muestra la ruta, cambia el modo, abre la búsqueda y recarga. Los enlaces
   a otras notas `.md` abren pestañas; las imágenes y los demás archivos se resuelven
   respecto a la nota. La app todavía no permite editar notas.
-- **Grafo**: cada nota es un nodo (node) y cada enlace entre notas, una arista (edge).
-  Clic en un nodo para abrirlo, doble clic para centrarlo, arrastre para moverlo,
-  arrastre del fondo para desplazar la vista y rueda para zoom. Al pasar el ratón se
-  resaltan los vecinos. Su menú flotante contiene buscador, estadísticas y recarga.
-  Cerrar la pestaña conserva el grafo en memoria para reabrirlo rápido; cambiar de
-  fuente lo descarta.
+- **Grafo dirigido**: cada nota es un nodo (node) y cada enlace, un arco dirigido
+  (directed edge) con punta en el destino. Los enlaces recíprocos se dibujan como curvas
+  separadas y los autoenlaces como bucles. Las notas a las que una nota enlaza son sus
+  vecinos salientes (out-neighbours) o sucesores inmediatos (immediate successors); las
+  que la enlazan a ella son sus vecinos entrantes (in-neighbours) o predecesores
+  inmediatos (immediate predecessors). Clic para abrir, doble clic para centrar, arrastre
+  para mover y rueda para zoom. El hover resalta la unión de vecinos entrantes y salientes.
+  Los nombres son negros en el tema claro y blancos en el oscuro. El menú flotante contiene
+  buscador, estadísticas y recarga. Cerrar conserva el grafo; cambiar de fuente lo descarta.
 - **Ajustes**: tema automático, claro u oscuro; 33 idiomas con inglés británico por
   defecto; tamaños y orden del explorador; extensiones en el explorador y los títulos de
   las pestañas; dotfiles; y lado del botón de cerrar. El color de énfasis es fijo y
@@ -138,7 +141,7 @@ js/explorer.js      árbol de archivos de la barra lateral
 js/tabs.js          pestañas, reordenación, desbordamiento y persistencia
 js/note_find.js     buscador de coincidencias dentro de la nota activa
 js/markdown_tab.js  vista de nota renderizada o en texto plano
-js/graph_tab.js     vista de grafo con D3
+js/graph_tab.js     digrafo con D3, arcos dirigidos, puntas y bucles
 js/search.js        buscador global con índice de enlaces y notas relacionadas
 js/main.js          arranque, fuente, ajustes, selector rápido y recarga del índice
 vendor/             DOMPurify, marked y D3 vendorizados (sin CDN)

@@ -1,11 +1,11 @@
 // Graph tab: force-directed graph (D3) of all Markdown notes of the active
-// source. Nodes are notes, edges are note-to-note links (Markdown links to .md
-// and wikilinks). Interactions, Capacities-style:
+// source. Nodes are notes, directed edges are note-to-note links (Markdown links
+// to .md and wikilinks). Interactions, Capacities-style:
 //   - click a node        -> open the note in a new Markdown tab
 //   - double-click a node -> centre the view on it
 //   - drag a node         -> move it (the simulation keeps running)
 //   - drag the background -> pan, mouse wheel -> zoom
-//   - hover a node        -> highlight it and its neighbours, dim the rest
+//   - hover a node        -> highlight it and its incoming/outgoing neighbours
 window.TD = window.TD || {};
 
 TD.graphTab = (function () {
@@ -41,6 +41,117 @@ TD.graphTab = (function () {
     function folderOf(path) {
         var idx = path.indexOf('/');
         return idx === -1 ? '' : path.slice(0, idx);
+    }
+
+    function nodeRadius(d) {
+        return 7 + Math.min(9, Math.sqrt(d.degree) * 2.5);
+    }
+
+    // Build one arc per directed pair. Reciprocal arcs stay distinct and carry
+    // stable IDs because D3 later replaces source/target strings with objects.
+    function buildDirectedEdges(nodes) {
+        var byId = new Map();
+        var edgeSet = new Set();
+        var edges = [];
+        nodes.forEach(function (n) {
+            byId.set(n.id, n);
+            n.outDegree = 0;
+            n.inDegree = 0;
+            n.degree = 0;
+        });
+        nodes.forEach(function (n) {
+            n.links.forEach(function (target) {
+                var key = n.id + '→' + target;
+                if (edgeSet.has(key)) {
+                    return;
+                }
+                edgeSet.add(key);
+                edges.push({
+                    source: n.id,
+                    target: target,
+                    sourceId: n.id,
+                    targetId: target,
+                    reciprocal: false
+                });
+            });
+        });
+        edges.forEach(function (e) {
+            e.reciprocal = e.sourceId !== e.targetId && edgeSet.has(e.targetId + '→' + e.sourceId);
+            byId.get(e.sourceId).outDegree += 1;
+            byId.get(e.targetId).inDegree += 1;
+        });
+        // Preserve the existing layout: radius follows unique outgoing links.
+        nodes.forEach(function (n) {
+            n.degree = n.outDegree;
+        });
+        return edges;
+    }
+
+    // Hover keeps the former undirected neighbourhood: both incoming and
+    // outgoing notes are relevant, regardless of the drawn arrow direction.
+    function neighboursOf(id, edges) {
+        var set = new Set([id]);
+        edges.forEach(function (e) {
+            if (e.sourceId === id) {
+                set.add(e.targetId);
+            }
+            if (e.targetId === id) {
+                set.add(e.sourceId);
+            }
+        });
+        return set;
+    }
+
+    function unitVector(x, y, fallbackX, fallbackY) {
+        var length = Math.sqrt(x * x + y * y);
+        if (length < 0.001) {
+            return { x: fallbackX, y: fallbackY };
+        }
+        return { x: x / length, y: y / length };
+    }
+
+    // Trim endpoints to the node boundaries so the arrowhead remains visible.
+    // Reciprocal arcs use opposite quadratic curves; self-links use a loop.
+    function edgePath(d) {
+        var source = d.source;
+        var target = d.target;
+        var sourceId = d.sourceId || source.id;
+        var targetId = d.targetId || target.id;
+        if (sourceId === targetId) {
+            var loopRadius = nodeRadius(source) + 4;
+            var loopOffset = loopRadius + 18;
+            return 'M ' + source.x + ' ' + (source.y - loopRadius) +
+                ' C ' + (source.x + loopOffset) + ' ' + (source.y - loopRadius) +
+                ' ' + (source.x + loopOffset) + ' ' + (source.y + loopRadius) +
+                ' ' + source.x + ' ' + (source.y + loopRadius);
+        }
+
+        var dx = target.x - source.x;
+        var dy = target.y - source.y;
+        var distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance < 0.001) {
+            // Coincident initial positions still need a finite, stable path.
+            var angle = (hashHue(sourceId + '→' + targetId) % 360) * Math.PI / 180;
+            dx = Math.cos(angle);
+            dy = Math.sin(angle);
+            distance = 1;
+        }
+        var ux = dx / distance;
+        var uy = dy / distance;
+        var curve = d.reciprocal ? Math.max(36, distance * 0.22) : 0;
+        var controlX = (source.x + target.x) / 2 - uy * curve;
+        var controlY = (source.y + target.y) / 2 + ux * curve;
+        var startDirection = unitVector(controlX - source.x, controlY - source.y, ux, uy);
+        var endDirection = unitVector(controlX - target.x, controlY - target.y, -ux, -uy);
+        var sourceRadius = nodeRadius(source) + 3;
+        var targetRadius = nodeRadius(target) + 4;
+        var startX = source.x + startDirection.x * sourceRadius;
+        var startY = source.y + startDirection.y * sourceRadius;
+        var endX = target.x + endDirection.x * targetRadius;
+        var endY = target.y + endDirection.y * targetRadius;
+        return 'M ' + startX + ' ' + startY +
+            ' Q ' + controlX + ' ' + controlY +
+            ' ' + endX + ' ' + endY;
     }
 
     // Detached graph UI kept alive after its tab is closed, so reopening the
@@ -153,43 +264,13 @@ TD.graphTab = (function () {
                     id: f.path,
                     label: TD.links.basename(f.path).replace(/\.md$/i, ''),
                     folder: folderOf(f.path),
-                    links: links,
-                    degree: links.length
+                    links: links
                 };
             });
-            var edgeSet = new Set();
-            edges = [];
-            nodes.forEach(function (n) {
-                n.links.forEach(function (target) {
-                    var key = n.id < target ? n.id + '→' + target : target + '→' + n.id;
-                    if (!edgeSet.has(key)) {
-                        edgeSet.add(key);
-                        edges.push({ source: n.id, target: target });
-                    }
-                });
-            });
+            edges = buildDirectedEdges(nodes);
             stats.textContent = TD.t('graph.stats', { nodes: nodes.length, edges: edges.length });
             showStatus(null);
             draw();
-        }
-
-        function nodeRadius(d) {
-            return 7 + Math.min(9, Math.sqrt(d.degree) * 2.5);
-        }
-
-        function neighboursOf(id) {
-            var set = new Set([id]);
-            edges.forEach(function (e) {
-                var s = typeof e.source === 'object' ? e.source.id : e.source;
-                var t = typeof e.target === 'object' ? e.target.id : e.target;
-                if (s === id) {
-                    set.add(t);
-                }
-                if (t === id) {
-                    set.add(s);
-                }
-            });
-            return set;
         }
 
         function centerOn(d) {
@@ -221,6 +302,19 @@ TD.graphTab = (function () {
                 .attr('width', width)
                 .attr('height', height);
 
+            var marker = svg.append('defs').append('marker')
+                .attr('id', 'graph-arrowhead')
+                .attr('viewBox', '0 0 10 10')
+                .attr('refX', 10)
+                .attr('refY', 5)
+                .attr('markerWidth', 12)
+                .attr('markerHeight', 12)
+                .attr('markerUnits', 'userSpaceOnUse')
+                .attr('orient', 'auto');
+            marker.append('path')
+                .attr('d', 'M 0 0 L 10 5 L 0 10 z')
+                .attr('class', 'edge-arrowhead');
+
             var g = svg.append('g').attr('class', 'zoom-layer');
 
             // Pan/zoom on the background only (not when starting on a node).
@@ -235,10 +329,11 @@ TD.graphTab = (function () {
             svg.call(zoomBehaviour);
 
             var link = g.append('g').attr('class', 'edges')
-                .selectAll('line')
+                .selectAll('path')
                 .data(edges)
-                .join('line')
-                .attr('class', 'edge');
+                .join('path')
+                .attr('class', 'edge')
+                .attr('marker-end', 'url(#graph-arrowhead)');
 
             var node = g.append('g').attr('class', 'nodes')
                 .selectAll('g')
@@ -257,12 +352,10 @@ TD.graphTab = (function () {
 
             // Hover: highlight the node and its neighbours.
             node.on('mouseover', function (event, d) {
-                var near = neighboursOf(d.id);
+                var near = neighboursOf(d.id, edges);
                 node.classed('dim', function (n) { return !near.has(n.id); });
                 link.classed('dim', function (e) {
-                    var s = typeof e.source === 'object' ? e.source.id : e.source;
-                    var t = typeof e.target === 'object' ? e.target.id : e.target;
-                    return s !== d.id && t !== d.id;
+                    return e.sourceId !== d.id && e.targetId !== d.id;
                 });
             }).on('mouseout', function () {
                 node.classed('dim', false);
@@ -308,11 +401,7 @@ TD.graphTab = (function () {
                 .force('collide', d3.forceCollide().radius(function (d) { return nodeRadius(d) + 14; }));
 
             simulation.on('tick', function () {
-                link
-                    .attr('x1', function (d) { return d.source.x; })
-                    .attr('y1', function (d) { return d.source.y; })
-                    .attr('x2', function (d) { return d.target.x; })
-                    .attr('y2', function (d) { return d.target.y; });
+                link.attr('d', edgePath);
                 node.attr('transform', function (d) { return 'translate(' + d.x + ',' + d.y + ')'; });
             });
 
