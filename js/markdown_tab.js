@@ -6,6 +6,8 @@
 window.TD = window.TD || {};
 
 TD.markdownTab = (function () {
+    var nextMenuId = 1;
+
     // Unwrap search marks without re-rendering the note.
     function clearHighlightMarks(panel) {
         var marks = panel.querySelectorAll('mark.search-hit');
@@ -27,6 +29,7 @@ TD.markdownTab = (function () {
         var text = null;
         var destroyed = false;
         var highlight = opts && opts.highlight ? String(opts.highlight) : '';
+        var menuId = 'note-tools-menu-' + nextMenuId++;
 
         panel.innerHTML = '';
         panel.classList.add('markdown-panel');
@@ -35,7 +38,7 @@ TD.markdownTab = (function () {
         content.className = 'note-content';
 
         // Three-dots button floating at the top right of the panel; its menu
-        // holds the path, the pretty/raw switch and the reload action, so the
+        // holds the path, mode, find, export and reload actions, so the
         // note text starts at the very top of the panel.
         var menuBtn = document.createElement('button');
         menuBtn.type = 'button';
@@ -44,6 +47,10 @@ TD.markdownTab = (function () {
         menuBtn.innerHTML = '<span class="ic">' + TD.icons.dots + '</span>';
         var menu = document.createElement('div');
         menu.className = 'panel-menu context-menu hidden';
+        menu.id = menuId;
+        menuBtn.setAttribute('aria-controls', menuId);
+        menuBtn.setAttribute('aria-expanded', 'false');
+        menuBtn.setAttribute('aria-haspopup', 'menu');
         var pathItem = document.createElement('div');
         pathItem.className = 'pm-path';
         pathItem.textContent = path;
@@ -68,9 +75,40 @@ TD.markdownTab = (function () {
         reloadItem.className = 'pm-item';
         reloadItem.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
         reloadItem.title = 'Volver a leer la nota desde la fuente actual';
+        var exportItem = document.createElement('button');
+        exportItem.type = 'button';
+        exportItem.className = 'pm-item export-toggle';
+        exportItem.innerHTML = '<span class="ic">' + TD.icons.file + '</span> ' + TD.t('note.export') +
+            '<span class="export-chevron" aria-hidden="true">▾</span>';
+        exportItem.setAttribute('aria-haspopup', 'menu');
+        exportItem.setAttribute('aria-expanded', 'false');
+        exportItem.setAttribute('aria-controls', menuId + '-export');
+        var exportMenu = document.createElement('div');
+        exportMenu.id = menuId + '-export';
+        exportMenu.className = 'export-submenu context-menu hidden';
+        exportMenu.setAttribute('role', 'menu');
+        var exportWrapper = document.createElement('div');
+        exportWrapper.className = 'export-menu-wrapper';
+        exportWrapper.appendChild(exportItem);
+        exportWrapper.appendChild(exportMenu);
+        ['markdown', 'html', 'json'].forEach(function (format) {
+            var formatItem = document.createElement('button');
+            formatItem.type = 'button';
+            formatItem.className = 'pm-item export-format';
+            formatItem.dataset.format = format;
+            formatItem.setAttribute('role', 'menuitem');
+            formatItem.textContent = format === 'markdown' ? 'Markdown' : format.toUpperCase();
+            formatItem.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                exportNote(format);
+            });
+            exportMenu.appendChild(formatItem);
+        });
+
         menu.appendChild(pathItem);
         menu.appendChild(seg);
         menu.appendChild(findItem);
+        menu.appendChild(exportWrapper);
         menu.appendChild(reloadItem);
 
         panel.appendChild(content);
@@ -82,25 +120,130 @@ TD.markdownTab = (function () {
             mode = next;
             btnPretty.classList.toggle('active', mode === 'pretty');
             btnRaw.classList.toggle('active', mode === 'raw');
+            closeExportMenu();
             render();
+        }
+
+        function closeExportMenu() {
+            exportMenu.classList.add('hidden');
+            exportItem.setAttribute('aria-expanded', 'false');
+        }
+
+        function closeMenus() {
+            closeExportMenu();
+            menu.classList.add('hidden');
+            menuBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        function openExportMenu() {
+            exportMenu.classList.remove('hidden');
+            exportItem.setAttribute('aria-expanded', 'true');
+            var firstItem = exportMenu.querySelector('button');
+            if (firstItem) {
+                firstItem.focus();
+            }
+        }
+
+        function exportNote(format) {
+            var label = format === 'markdown' ? 'Markdown' : format.toUpperCase();
+            if (text === null || !TD.exporter || typeof TD.exporter.download !== 'function') {
+                TD.ui.toast(TD.t('note.exportUnavailable'), 'error');
+                closeMenus();
+                menuBtn.focus();
+                return;
+            }
+            try {
+                TD.exporter.download(format, path, text);
+                TD.ui.toast(TD.t('note.exportDone', { format: label }));
+                closeMenus();
+                menuBtn.focus();
+            } catch (err) {
+                TD.ui.toast(err.message, 'error');
+            }
         }
 
         findItem.addEventListener('click', function () {
             if (find) {
                 find.open();
             }
-            menu.classList.add('hidden');
+            closeMenus();
         });
         btnPretty.addEventListener('click', function () { setMode('pretty'); });
         btnRaw.addEventListener('click', function () { setMode('raw'); });
-        reloadItem.addEventListener('click', function () { load(true); menu.classList.add('hidden'); });
+        reloadItem.addEventListener('click', function () { load(true); closeMenus(); });
+        exportItem.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            if (exportMenu.classList.contains('hidden')) {
+                openExportMenu();
+            } else {
+                closeExportMenu();
+            }
+        });
+        exportItem.addEventListener('keydown', function (ev) {
+            if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                openExportMenu();
+            }
+        });
+        exportMenu.addEventListener('keydown', function (ev) {
+            var items = Array.from(exportMenu.querySelectorAll('button'));
+            if (!items.length) {
+                return;
+            }
+            var current = items.indexOf(document.activeElement);
+            var next = current;
+            if (ev.key === 'ArrowDown') {
+                next = current < 0 ? 0 : (current + 1) % items.length;
+            } else if (ev.key === 'ArrowUp') {
+                next = current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length;
+            } else if (ev.key === 'Home') {
+                next = 0;
+            } else if (ev.key === 'End') {
+                next = items.length - 1;
+            } else if (ev.key === 'ArrowLeft') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                closeExportMenu();
+                exportItem.focus();
+                return;
+            } else {
+                return;
+            }
+            ev.preventDefault();
+            ev.stopPropagation();
+            items[next].focus();
+        });
         menuBtn.addEventListener('click', function (ev) {
             ev.stopPropagation();
             TD.ui.toggleContextMenu(menu);
+            closeExportMenu();
         });
         menu.addEventListener('click', function (ev) { ev.stopPropagation(); });
-        function onDocClick() { menu.classList.add('hidden'); }
-        document.addEventListener('click', onDocClick);
+        function onDocClick(ev) {
+            if (menu.contains(ev.target) || menuBtn.contains(ev.target)) {
+                return;
+            }
+            closeMenus();
+        }
+        function onDocKeydown(ev) {
+            if (ev.key !== 'Escape') {
+                return;
+            }
+            if (!exportMenu.classList.contains('hidden')) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                closeExportMenu();
+                exportItem.focus();
+            } else if (!menu.classList.contains('hidden')) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                closeMenus();
+                menuBtn.focus();
+            }
+        }
+        document.addEventListener('click', onDocClick, true);
+        document.addEventListener('keydown', onDocKeydown, true);
 
         function status(msg, isError) {
             content.innerHTML = '';
@@ -258,6 +401,7 @@ TD.markdownTab = (function () {
         }
 
         async function load(force) {
+            text = null;
             status(TD.t('note.loading', { path: path }));
             try {
                 text = await TD.sources.get().readText(path, force);
@@ -279,7 +423,8 @@ TD.markdownTab = (function () {
                 if (find) {
                     find.destroy();
                 }
-                document.removeEventListener('click', onDocClick);
+                document.removeEventListener('click', onDocClick, true);
+                document.removeEventListener('keydown', onDocKeydown, true);
             },
             openFind: function () {
                 if (find) {

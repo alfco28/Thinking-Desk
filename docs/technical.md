@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.79**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.80**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -56,7 +56,8 @@ recargar toda la aplicación.
 | `js/explorer.js` | Conversión de la lista plana en árbol, tamaños acumulados, filtros, orden y renderizado. |
 | `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, menú de nueva pestaña, persistencia y limpieza de resaltados. |
 | `js/note_find.js` | Barra de búsqueda en la nota, contador, navegación, resaltado y limpieza de coincidencias. |
-| `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, recarga, resaltado y retirada de marcas. |
+| `js/exporter.js` | Renderizado y descarga local de notas en Markdown, HTML saneado y JSON. |
+| `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, menú de nota, exportación, recarga, resaltado y retirada de marcas. |
 | `js/graph_tab.js` | Construcción del digrafo, arcos con punta, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
 | `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K con cierre por teclado. |
 | `js/main.js` | Arranque, fuente, ajustes, selector rápido, sidebar, atajos de teclado y recarga del índice. |
@@ -64,7 +65,7 @@ recargar toda la aplicación.
 ## 3. Estructura del repositorio
 
 ```
-index.html          estructura estática, modales y 16 referencias a CSS/JS con ?v=
+index.html          estructura estática, modales y 17 referencias a CSS/JS con ?v=
 css/style.css       layout, componentes, paleta y temas
 docs/technical.md   esta guía técnica
 js/                 módulos de la aplicación
@@ -162,6 +163,31 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   vista; no es una preferencia global.
 - El resaltado de búsqueda recorre nodos de texto y crea `mark.search-hit`.
   `clearHighlight()` retira las marcas sin volver a renderizar la nota.
+
+### Exportación de una nota
+
+- El menú de tres puntos de una nota añade **Exportar** antes de recargar. Su submenú
+  muestra Markdown, HTML y JSON, en ese orden. Es un submenú local con `role="menu"`,
+  `aria-haspopup`, `aria-expanded` y `aria-controls`. También lleva `context-menu` para
+  que el gestor común cierre padre e hijo y sincronice ambos estados ARIA; se abre
+  directamente, sin llamar a `TD.ui.toggleContextMenu()`, para no cerrar el padre. Se abre
+  con clic, Enter/Espacio o flecha, navega con flechas/Home/End y cierra con Escape, clic
+  exterior o al elegir un formato. Se despliega debajo de Exportar para no quedar recortado
+  horizontalmente en paneles estrechos.
+- `TD.exporter.render(format, path, markdown)` devuelve `content`, `extension`,
+  `fileName` y `mimeType`. `TD.exporter.download()` crea un `Blob`, pulsa un enlace
+  temporal y revoca su URL al cabo de un segundo. No hay servidor ni escritura en la
+  fuente. Si la nota aún no ha cargado o se está recargando, se invalida el texto anterior
+  y se muestra `note.exportUnavailable`; tras una descarga correcta se muestra `note.exportDone`.
+- Markdown devuelve el texto original sin transformación. HTML vuelve a convertir
+  wikilinks, usa `marked.parse()` y DOMPurify, y envuelve el resultado en un documento
+  con CSS estático propio. Los enlaces y medios relativos se conservan como referencias:
+  no se leen ni se incrustan esos archivos, por lo que el HTML no es un paquete autocontenido
+  de recursos. JSON contiene `format: "thinking-desk-note"`, `version: 1`, `path`,
+  `title` (nombre base sin `.md`) y `markdown` original, con UTF-8 y sangrado de dos espacios.
+- LaTeX, EPUB, ODT y PDF no se implementan: exigen conversión, empaquetado o maquetación
+  que no es trivial en esta app estática sin backend. TXT queda excluido por la decisión
+  expresa de alcance. JSON se añade como formato útil para automatización.
 
 ### Búsqueda dentro de la nota
 
@@ -279,6 +305,10 @@ localStorage. IndexedDB solo guarda el handle y el nombre de la carpeta local.
   o grafo) llevan la clase `context-menu` y usan `TD.ui.toggleContextMenu()`. Al abrir
   uno se cierran todos los demás; al pulsar de nuevo el mismo botón se cierra el suyo.
   Los diálogos modales y los resultados del buscador no usan esta clase.
+- El submenú Exportar usa `context-menu`, pero se abre directamente para no cerrar
+  su padre. El gestor común cierra padre e hijo y sincroniza sus estados ARIA. Un listener
+  de clic en captura también los cierra al pulsar fuera, incluso si el destino detiene la
+  propagación; Escape cierra primero el submenú y después el padre.
 - Cmd/Ctrl+T intenta alternar el menú de nueva pestaña mediante
   `TD.tabs.toggleNewTabMenu(true)`: al abrir enfoca la primera acción y al cerrar devuelve
   el foco al botón. El navegador puede reservarse este atajo antes de entregar el evento a
@@ -340,7 +370,7 @@ seleccionadas; la activa se distingue por fondo y borde.
 - `TD.version`, al final de `js/config.js`, indica la versión de la app.
 - Los commits usan `vX.Y.Z: message` en inglés británico, con un cambio coherente por
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
-- `index.html` contiene 16 URL con `?v=`: una hoja CSS y 15 scripts. Si cambian esos
+- `index.html` contiene 17 URL con `?v=`: una hoja CSS y 16 scripts. Si cambian esos
   assets, se actualizan todas con el SHA corto de la punta de `main` anterior al commit
   que se está preparando.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
@@ -359,15 +389,15 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    comprobar el fallback y la ausencia de claves sobrantes.
 3. Si cambia CSS, comprobar llaves, selectores, valores de los tres bloques de tema y
    contrastes cuando cambien colores.
-4. Si cambian assets, comprobar `TD.version` y que las 16 URL de `index.html` llevan el
+4. Si cambian assets, comprobar `TD.version` y que las 17 URL de `index.html` llevan el
    nuevo valor de caché.
 5. Comprobar que los enlaces relativos de README y documentación apuntan a archivos
    existentes.
 6. Probar manualmente los flujos afectados: fuentes, enlaces y medios, pestañas,
    búsqueda global y en la nota (Cmd/Ctrl+K, Cmd/Ctrl+F, Enter, Mayús+Enter y Esc),
    menú de nueva pestaña (Cmd/Ctrl+T, si el navegador entrega el evento), digrafo
-   (puntas, reciprocidad, autoenlaces y etiquetas), selects y persistencia,
-   temas y móvil.
+   (puntas, reciprocidad, autoenlaces y etiquetas), exportación (submenú,
+   Markdown/HTML/JSON, descarga y errores), selects, persistencia, temas y móvil.
 7. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
 
@@ -388,9 +418,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.79
+## 12. Deuda técnica conocida en v0.3.80
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.79:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.80:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

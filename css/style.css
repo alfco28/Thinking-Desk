@@ -772,6 +772,35 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
     height: 14px;
 }
 
+.panel-menu .export-menu-wrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.panel-menu .export-toggle {
+    width: 100%;
+}
+
+.panel-menu .export-chevron {
+    margin-left: auto;
+    padding-left: 12px;
+    color: var(--fg-dim);
+    font-size: 16px;
+    line-height: 1;
+}
+
+.export-submenu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: auto;
+    left: 0;
+    z-index: 70;
+    min-width: 150px;
+    padding: 6px;
+    gap: 4px;
+}
+
 .panel-menu .pm-stats {
     color: var(--fg-dim);
     font-size: 12px;

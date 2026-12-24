@@ -91,9 +91,16 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   Pulsar de nuevo el mismo botón cierra su menú.
   Los select de ajustes comparten su estética y su cierre exclusivo.
 - **Nota Markdown**: vista renderizada con marked y DOMPurify, o texto plano. El botón
-  flotante de tres puntos muestra la ruta, cambia el modo, abre la búsqueda y recarga. Los enlaces
+  flotante de tres puntos muestra la ruta, cambia el modo, abre la búsqueda, exporta y recarga. Los enlaces
   a otras notas `.md` abren pestañas; las imágenes y los demás archivos se resuelven
   respecto a la nota. La app todavía no permite editar notas.
+- **Exportar nota**: el menú de tres puntos incluye **Exportar**, con un submenú en
+  cascada para descargar **Markdown**, **HTML** o **JSON**, en ese orden. Markdown
+  conserva el texto original; HTML genera un documento con estilos básicos y
+  contenido saneado, pero no incrusta imágenes ni otros medios relativos; JSON guarda
+  `format`, `version`, `path`, `title` y `markdown` para automatización. La descarga se
+  crea localmente con `Blob`, sin backend. LaTeX, EPUB, ODT y PDF quedan fuera por requerir
+  conversión o maquetación adicional; TXT queda fuera por la decisión de alcance.
 - **Grafo dirigido**: cada nota es un nodo (node) y cada enlace, un arco dirigido
   (directed edge) con punta en el destino. Los enlaces recíprocos se dibujan como curvas
   separadas y los autoenlaces como bucles. Las notas a las que una nota enlaza son sus
@@ -140,6 +147,7 @@ js/links.js         rutas, enlaces Markdown y wikilinks
 js/explorer.js      árbol de archivos de la barra lateral
 js/tabs.js          pestañas, reordenación, desbordamiento y persistencia
 js/note_find.js     buscador de coincidencias dentro de la nota activa
+js/exporter.js      exportación local a Markdown, HTML y JSON
 js/markdown_tab.js  vista de nota renderizada o en texto plano
 js/graph_tab.js     digrafo con D3, arcos dirigidos, puntas y bucles
 js/search.js        buscador global con índice de enlaces y notas relacionadas
@@ -163,6 +171,7 @@ README.md           guía de uso y publicación
 ## Seguridad y privacidad
 
 - El Markdown renderizado se sanitiza con DOMPurify antes de insertarse en el DOM.
+- El HTML exportado también pasa por DOMPurify; solo la plantilla y su CSS estático son de confianza.
 - Las librerías están en `vendor/`, sin CDN.
 - Con carpeta local, el guardián bloquea las peticiones http(s) hechas con `fetch` y
   se bloquean las imágenes externas. Solo se usa almacenamiento del propio navegador.
