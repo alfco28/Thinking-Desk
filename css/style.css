@@ -16,6 +16,9 @@
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
     --toggle-off: #f2ddcb; /* warm pastel (cosy style) */
     --tabbar-h: 36px; /* shared height of the tab bar and the sidebar header */
+    --bg-app: #e9ebef; /* app backdrop behind the cards */
+    --app-inset: 8px; /* gap and outer padding between cards (Capacities --app-window-card-inset: .5rem) */
+    --card-radius: 12px; /* card corners (Capacities rounded-xl = .75rem) */
     color-scheme: light;
 }
 
@@ -34,6 +37,7 @@
         --active-tab: #17191d;
         --shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
         --toggle-off: #4a3d33; /* warm dark pastel (cosy style) */
+        --bg-app: #101216;
         color-scheme: dark;
     }
 }
@@ -52,6 +56,7 @@ html[data-theme="dark"] {
     --active-tab: #17191d;
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
     --toggle-off: #4a3d33; /* warm dark pastel (cosy style) */
+    --bg-app: #101216;
     color-scheme: dark;
 }
 
@@ -93,7 +98,7 @@ html, body {
     gap: 6px;
     height: var(--tabbar-h);
     padding: 0 8px;
-    background: var(--bg-topbar);
+    background: transparent;
     border-bottom: 1px solid var(--border);
 }
 
@@ -166,18 +171,25 @@ html, body {
 
 /* ---------- Layout: sidebar + main ---------- */
 
+/* Capacities-style layout (v0.3.63): the sidebar, the tab bar and the tab
+   content are three separate rounded cards floating on the app backdrop, with
+   --app-inset (8px) of padding around them and between them. */
 #layout {
     display: flex;
-    height: 100%; /* no top bar any more (removed in v0.3.62) */
+    height: 100%;
+    gap: var(--app-inset);
+    padding: var(--app-inset);
+    background: var(--bg-app);
 }
 
 #sidebar {
     position: relative;
     width: var(--sidebar-w, 250px);
     min-width: var(--sidebar-w, 250px);
-    border-right: 1px solid var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
     background: var(--bg-alt);
-    overflow: hidden;
+    overflow: visible; /* keep the resize handle (right: -3px) unclipped */
     display: flex;
     flex-direction: column;
     transition: margin-left 0.15s ease;
@@ -199,7 +211,8 @@ html, body {
 }
 
 body.sidebar-hidden #sidebar {
-    margin-left: calc(-1 * var(--sidebar-w, 250px) - 1px);
+    /* hide the card plus its gap; the layout padding stays as the left margin */
+    margin-left: calc(-1 * var(--sidebar-w, 250px) - var(--app-inset));
 }
 
 /* Resize handle on the sidebar right edge (desktop only): a 6px hit area
@@ -358,15 +371,18 @@ body.hide-sizes .exp-size {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    gap: var(--app-inset);
 }
 
 #tabbar {
     display: flex;
+    flex: none;
     height: var(--tabbar-h);
-    align-items: stretch;
-    background: var(--bg-topbar);
-    border-bottom: 1px solid var(--border);
-    padding: 4px 8px 0;
+    align-items: center;
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 0 8px;
     gap: 4px;
 }
 
@@ -522,8 +538,7 @@ body.sidebar-hidden #btn-sidebar-tab {
     padding: 6px 10px;
     background: transparent;
     border: 1px solid transparent;
-    border-bottom: none;
-    border-radius: 7px 7px 0 0;
+    border-radius: 7px;
     cursor: pointer;
     flex: 0 0 auto; /* never shrink: the title stays fully visible */
     max-width: 320px; /* only very long names get an ellipsis */
@@ -592,7 +607,7 @@ body.tab-close-right .tab .tab-close {
     right: 3px;
     top: 50%;
     transform: translateY(-50%);
-    background: var(--bg-topbar);
+    background: var(--bg-alt); /* matches the tab bar card */
 }
 
 body.tab-close-right .tab.active .tab-close {
@@ -662,6 +677,10 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
     flex: 1;
     min-height: 0;
     position: relative;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    overflow: hidden; /* clip the panels to the rounded corners */
 }
 
 .tab-panel {
@@ -1352,14 +1371,13 @@ mark.search-hit {
    slides in with a transform, so the tab area is never squeezed. */
 body.mobile #sidebar {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    top: var(--app-inset);
+    left: var(--app-inset);
+    right: var(--app-inset);
+    bottom: var(--app-inset);
     width: auto;
     min-width: 0;
     z-index: 30;
-    border-right: none;
     box-shadow: var(--shadow);
     transform: translateX(0);
     transition: transform 0.18s ease;
