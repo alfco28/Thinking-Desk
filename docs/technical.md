@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.82**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.83**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -440,8 +440,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.82 el valor es
-  `bde36710`, la punta v0.3.81.
+  punta de `main` anterior al commit que se está preparando. En v0.3.83 el valor es
+  `082984cc`, la punta v0.3.82 previa a esta corrección.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -473,14 +473,24 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
 7. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
 
-En v0.3.82 se superaron ocho comprobaciones estáticas y funcionales, cinco grupos de
-montaje con DOM y D3 simulados y una prueba del motor de fuerzas real de D3 7.9.0.
-Cubren el subgrafo inducido, arcos recíprocos, autoenlaces, cambio de raíz durante la
-carga, reutilización de caché, recarga forzada, limpieza de listeners, estados vacíos,
-fallback de idiomas y regresiones del grafo completo. **No se ha hecho validación visual
-en un navegador real**; quedan pendientes el aspecto del selector, el dibujo en ambos
-temas y móvil, y los recorridos manuales de la lista anterior. Los scripts de comprobación
-son temporales y no forman una suite versionada del repositorio.
+Las ocho comprobaciones estáticas y funcionales, los cinco grupos de montaje con DOM y
+D3 simulados y la prueba del motor de fuerzas real de D3 7.9.0 se superaron primero en
+el candidato de v0.3.82 y se repiten en la corrección v0.3.83. Cubren el subgrafo
+inducido, arcos recíprocos, autoenlaces, cambio de raíz durante la carga, reutilización
+de caché, recarga forzada, limpieza de listeners, estados vacíos, fallback de idiomas y
+regresiones del grafo completo.
+
+Incidente de publicación: el commit v0.3.82
+(`082984cc9e155035375eabd0a00136f8470be369`) dejó `js/i18n.js` truncado porque la
+lectura no paginada usada para prepararlo devolvió solo parte del archivo. La corrección
+v0.3.83 restaura el catálogo íntegro mediante lectura por bloques, comprueba su
+longitud y sintaxis y contrasta después cada archivo publicado con el candidato local.
+No cambia el comportamiento funcional de la sidebar.
+
+**No se ha hecho validación visual en un navegador real**; quedan pendientes el aspecto
+del selector, el dibujo en ambos temas y móvil, y los recorridos manuales de la lista
+anterior. Los scripts de comprobación son temporales y no forman una suite versionada
+del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -499,9 +509,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.82
+## 12. Deuda técnica conocida en v0.3.83
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.82:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.83:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
@@ -517,6 +527,6 @@ Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.
 - `<html lang="es">` es estático y `TD.i18n.apply()` no actualiza el atributo `lang`
   al cambiar de idioma.
 - No existe una suite automatizada versionada ni validación visual real automatizada.
-  Las comprobaciones de v0.3.82 son scripts temporales estáticos y funcionales, con DOM
+  Las comprobaciones de v0.3.83 son scripts temporales estáticos y funcionales, con DOM
   y D3 simulados en el montaje y motor D3 real solo para las fuerzas; la revisión visual
   en navegador queda pendiente, como se describe en la sección 10.
