@@ -67,10 +67,12 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   mostrar u ocultar tamaños y extensiones, cambiar el orden (carpetas primero, mixto,
   archivos primero, extensión o tamaño) y ocultar los dotfiles, incluido su contenido.
   Al ocultar las extensiones, también dejan de verse en los títulos de las pestañas.
-- **Búsqueda global**: se abre con Cmd/Ctrl+K; en móvil también con la lupa de la
-  barra de pestañas. Busca en rutas y contenido, muestra notas relacionadas a un salto
-  (hop) y ordena por proximidad a la nota abierta, grado (degree) y nombre. Enter abre
-  el primer resultado directo y las coincidencias se resaltan en la nota.
+- **Búsqueda global**: Cmd/Ctrl+K la abre y un segundo Cmd/Ctrl+K o Esc la cierra;
+  en móvil también se abre con la lupa de la barra de pestañas. Busca en rutas y
+  contenido, muestra notas relacionadas a un salto (hop) y ordena por proximidad a la
+  nota abierta, grado (degree) y nombre. Enter abre el primer resultado directo y las
+  coincidencias se resaltan en la nota. El resaltado se retira al pulsar fuera de las
+  marcas o al abrir otro resultado.
 - **Pestañas**: el botón `+` abre el grafo o el selector rápido de notas. Se reordenan
   arrastrando; en táctil, con una pulsación larga de 450 ms. No se encogen: las que no
   caben enteras se ocultan y se alcanzan desde la flecha final. El botón de cerrar puede

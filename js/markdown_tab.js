@@ -6,6 +6,20 @@
 window.TD = window.TD || {};
 
 TD.markdownTab = (function () {
+    // Unwrap search marks without re-rendering the note.
+    function clearHighlightMarks(panel) {
+        var marks = panel.querySelectorAll('mark.search-hit');
+        marks.forEach(function (mark) {
+            var parent = mark.parentNode;
+            if (!parent) {
+                return;
+            }
+            parent.replaceChild(document.createTextNode(mark.textContent), mark);
+            parent.normalize();
+        });
+        return marks.length;
+    }
+
     // Mount the view for `path` (root-relative) inside `panel`. Returns a handle
     // with destroy().
     function mount(panel, path, opts) {
@@ -244,6 +258,10 @@ TD.markdownTab = (function () {
             destroy: function () {
                 destroyed = true;
                 document.removeEventListener('click', onDocClick);
+            },
+            clearHighlight: function () {
+                highlight = '';
+                clearHighlightMarks(panel);
             },
             setHighlight: function (q) {
                 highlight = String(q || '');

@@ -239,8 +239,23 @@ TD.tabs = (function () {
         return tab;
     }
 
+    // Remove search marks from every open note and forget their transient queries.
+    function clearSearchHighlights() {
+        state.tabs.forEach(function (tab) {
+            if (tab.view && typeof tab.view.clearHighlight === 'function') {
+                tab.view.clearHighlight();
+            }
+            if (tab.opts && tab.opts.highlight) {
+                delete tab.opts.highlight;
+                if (!Object.keys(tab.opts).length) {
+                    tab.opts = null;
+                }
+            }
+        });
+    }
+
     // Open a note: focus its tab if already open, otherwise create a new one.
-    // opts.highlight (optional) is a search query to highlight inside the note.
+    // opts.highlight (optional) is a transient search query for the note.
     function openNote(path, opts) {
         // On phones / portrait tablets the sidebar takes the whole screen, so
         // opening a note closes it to leave the full width to the note.
@@ -422,6 +437,22 @@ TD.tabs = (function () {
         });
     }
 
+    // Clear old marks in the capture phase, before the click reaches its target.
+    // This also covers buttons that stop propagation; marks created by opening
+    // a result appear afterwards and therefore survive that same click.
+    function wireSearchHighlightClearance() {
+        document.addEventListener('click', function (ev) {
+            var target = ev.target;
+            var element = target && typeof target.closest === 'function' ? target : target && target.parentNode;
+            var onSearchHit = element && typeof element.closest === 'function' &&
+                element.closest('mark.search-hit');
+            if (onSearchHit) {
+                return;
+            }
+            clearSearchHighlights();
+        }, true);
+    }
+
     // Wire the "+" button and its menu (graph view / pick a note).
     function init() {
         var btn = document.getElementById('btn-new-tab');
@@ -472,6 +503,7 @@ TD.tabs = (function () {
         document.addEventListener('click', function () {
             overflowMenu.classList.add('hidden');
         });
+        wireSearchHighlightClearance();
         // Re-hide cut-off tabs whenever the strip changes width (window
         // resize, sidebar toggle or drag).
         if (window.ResizeObserver) {
@@ -493,6 +525,7 @@ TD.tabs = (function () {
         init: init,
         activePath: activePath,
         openNote: openNote,
+        clearSearchHighlights: clearSearchHighlights,
         openGraph: openGraph,
         closeTab: closeTab,
         activate: activate,

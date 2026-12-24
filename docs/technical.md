@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.75**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.76**, revisada el 24-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -54,16 +54,16 @@ recargar toda la aplicación.
 | `js/source.js` | Proveedores de GitHub, GitLab y carpeta local; índice de archivos, lectura y URLs de medios. |
 | `js/links.js` | Normalización de rutas y resolución de enlaces Markdown y wikilinks. |
 | `js/explorer.js` | Conversión de la lista plana en árbol, tamaños acumulados, filtros, orden y renderizado. |
-| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento y persistencia. |
-| `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, recarga y resaltado. |
+| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, persistencia y limpieza de resaltados. |
+| `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, recarga, resaltado y retirada de marcas. |
 | `js/graph_tab.js` | Construcción del grafo, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
-| `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K. |
+| `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K con cierre por teclado. |
 | `js/main.js` | Arranque, selección de fuente, modal de ajustes, selector rápido, sidebar redimensionable y recarga del índice. |
 
 ## 3. Estructura del repositorio
 
 ```
-index.html          estructura estática, modales y 14 referencias a CSS/JS con ?v=
+index.html          estructura estática, modales y 15 referencias a CSS/JS con ?v=
 css/style.css       layout, componentes, paleta y temas
 docs/technical.md   esta guía técnica
 js/                 módulos de la aplicación
@@ -160,6 +160,7 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
 - Los modos internos son `pretty` y `raw`. El modo se reinicia a `pretty` al montar la
   vista; no es una preferencia global.
 - El resaltado de búsqueda recorre nodos de texto y crea `mark.search-hit`.
+  `clearHighlight()` retira las marcas sin volver a renderizar la nota.
 
 ### Grafo
 
@@ -177,8 +178,9 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
 
 ### Búsqueda global
 
-- La paleta se abre con Cmd/Ctrl+K o con la lupa visible en móvil. La entrada tiene un
-  debounce de 250 ms.
+- La paleta se abre con Cmd/Ctrl+K o con la lupa visible en móvil. Un segundo
+  Cmd/Ctrl+K o Esc la cierra, incluso si el foco no está en la entrada. La entrada tiene
+  un debounce de 250 ms.
 - El índice en memoria lee todas las notas con hasta 8 trabajadores y calcula
   adyacencia no dirigida (undirected adjacency) y grado (degree) a partir de los mismos
   enlaces que usa el grafo. Se invalida al cambiar de fuente.
@@ -189,7 +191,12 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
 - El orden prioriza notas a 1 salto de la nota activa, luego a 2, después el resto;
   dentro de cada grupo ordena por grado descendente y nombre.
 - Enter abre el primer resultado de título o contenido, no uno de la sección de
-  relacionadas. Al abrir, la consulta se resalta dentro de la nota.
+  relacionadas. Al abrir, la consulta se resalta dentro de la nota y se retiran las
+  marcas de resultados anteriores.
+- `TD.tabs.clearSearchHighlights()` limpia todas las pestañas. Un listener de clic en
+  fase de captura la invoca al pulsar fuera de `mark.search-hit`, también en botones que
+  detienen la propagación; las marcas creadas por el clic que abre un resultado se
+  producen después y sobreviven a ese clic.
 
 ## 6. Persistencia
 
@@ -323,7 +330,8 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
 5. Comprobar que los enlaces relativos de README y documentación apuntan a archivos
    existentes.
 6. Probar manualmente los flujos afectados: fuentes, enlaces y medios, pestañas,
-   búsqueda, grafo, selects, persistencia, temas y móvil.
+   búsqueda (doble Cmd/Ctrl+K, Esc y limpieza de marcas), grafo, selects, persistencia,
+   temas y móvil.
 7. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
 
@@ -344,9 +352,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.75
+## 12. Deuda técnica conocida en v0.3.76
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.75:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.76:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

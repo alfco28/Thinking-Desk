@@ -1,7 +1,7 @@
 // Global search in the centred Cmd/Ctrl+K palette: matches note titles (their paths) and note
 // contents. Contents are read once per source and cached; the cache is dropped
 // when the source changes. Results open in a Markdown tab and the matches are
-// highlighted inside the note (<mark class="search-hit">).
+// highlighted inside the note (<mark class="search-hit">) until an outside click.
 // Since v0.3.65 the cache also holds the note-to-note link index (the same
 // data the graph tab draws), which feeds the "related notes" section and,
 // since v0.3.66, the relevance ranking of the results.
@@ -207,6 +207,13 @@ TD.search = (function () {
         if (modal) {
             modal.classList.add('hidden');
         }
+        if (input) {
+            input.blur();
+        }
+    }
+
+    function isOpen() {
+        return Boolean(modal && !modal.classList.contains('hidden'));
     }
 
     // Open the centred search palette and focus its input.
@@ -228,6 +235,10 @@ TD.search = (function () {
         close();
         if (input) {
             input.value = '';
+        }
+        // Remove marks from earlier results before applying this query.
+        if (typeof TD.tabs.clearSearchHighlights === 'function') {
+            TD.tabs.clearSearchHighlights();
         }
         TD.tabs.openNote(path, { highlight: lastQuery });
     }
@@ -308,9 +319,6 @@ TD.search = (function () {
                         openHit(first);
                     }
                 });
-            } else if (ev.key === 'Escape') {
-                close();
-                input.blur();
             }
         });
         modal.addEventListener('click', function (ev) {
@@ -318,11 +326,18 @@ TD.search = (function () {
                 close(); // click on the dimmed backdrop
             }
         });
-        // Cmd/Ctrl+K opens the palette from anywhere.
+        // Cmd/Ctrl+K toggles the palette and Escape closes it from any focus.
         document.addEventListener('keydown', function (ev) {
             if ((ev.metaKey || ev.ctrlKey) && (ev.key === 'k' || ev.key === 'K')) {
                 ev.preventDefault();
-                open();
+                if (isOpen()) {
+                    close();
+                } else {
+                    open();
+                }
+            } else if (ev.key === 'Escape' && isOpen()) {
+                ev.preventDefault();
+                close();
             }
         });
     }
