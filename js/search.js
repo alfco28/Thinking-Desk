@@ -3,7 +3,8 @@
 // when the source changes. Results open in a Markdown tab and the matches are
 // highlighted inside the note (<mark class="search-hit">).
 // Since v0.3.65 the cache also holds the note-to-note link index (the same
-// data the graph tab draws), which feeds the "related notes" section.
+// data the graph tab draws), which feeds the "related notes" section and,
+// since v0.3.66, the relevance ranking of the results.
 window.TD = window.TD || {};
 
 TD.search = (function () {
@@ -92,6 +93,51 @@ TD.search = (function () {
         return (start > 0 ? '…' : '') + text.slice(start, end).replace(/\s+/g, ' ') + (end < text.length ? '…' : '');
     }
 
+    // Relevance ranking with the link index (v0.3.66): results close to the
+    // note open in the active tab come first (1 hop, then 2 hops); inside each
+    // ring, the most connected notes (degree) go first, then by name.
+    function makeComparator(entry) {
+        var active = TD.tabs.activePath ? TD.tabs.activePath() : null;
+        var near1 = new Set();
+        var near2 = new Set();
+        if (entry && active && entry.neighbours.has(active)) {
+            var first = entry.neighbours.get(active);
+            first.forEach(function (p) { near1.add(p); });
+            first.forEach(function (p) {
+                var second = entry.neighbours.get(p);
+                if (second) {
+                    second.forEach(function (q) {
+                        if (q !== active && !near1.has(q)) {
+                            near2.add(q);
+                        }
+                    });
+                }
+            });
+        }
+        function ring(path) {
+            if (near1.has(path)) {
+                return 2;
+            }
+            if (near2.has(path)) {
+                return 1;
+            }
+            return 0;
+        }
+        return function (a, b) {
+            var ra = ring(a);
+            var rb = ring(b);
+            if (ra !== rb) {
+                return rb - ra;
+            }
+            var da = (entry && entry.degree.get(a)) || 0;
+            var db = (entry && entry.degree.get(b)) || 0;
+            if (da !== db) {
+                return db - da;
+            }
+            return TD.links.basename(a).localeCompare(TD.links.basename(b), 'es');
+        };
+    }
+
     // Search titles (paths) and contents, plus a "related" section: notes
     // linked (in either direction) to a direct match, even when they do not
     // contain the query themselves.
@@ -119,6 +165,11 @@ TD.search = (function () {
                     }
                 });
             }
+            // Graph relevance ranking: proximity to the open note, then degree,
+            // then name.
+            var compare = makeComparator(entry);
+            titles.sort(compare);
+            contents.sort(function (a, b) { return compare(a.path, b.path); });
             // Related notes: one hop away from any direct match, excluding the
             // matches themselves. "via" records the match that connects them.
             var related = [];
@@ -140,16 +191,9 @@ TD.search = (function () {
                 seen.forEach(function (via, path) {
                     related.push({ path: path, via: via });
                 });
-                // Most connected first, then by name; capped so the section
-                // does not flood the palette.
-                related.sort(function (a, b) {
-                    var da = entry.degree.get(a.path) || 0;
-                    var db = entry.degree.get(b.path) || 0;
-                    if (da !== db) {
-                        return db - da;
-                    }
-                    return TD.links.basename(a.path).localeCompare(TD.links.basename(b.path), 'es');
-                });
+                // Same relevance order as the direct matches; capped so the
+                // section does not flood the palette.
+                related.sort(function (a, b) { return compare(a.path, b.path); });
                 related = related.slice(0, 8);
             }
             return { q: q, titles: titles, contents: contents, related: related };

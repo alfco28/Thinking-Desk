@@ -468,8 +468,16 @@ TD.tabs = (function () {
         refreshRail();
     }
 
+    // Path of the note in the active tab (null for the graph tab or no
+    // tabs): used by search to rank results by graph proximity.
+    function activePath() {
+        var tab = state.tabs.find(function (t) { return t.id === state.activeId; });
+        return tab && tab.type === 'markdown' ? tab.path : null;
+    }
+
     return {
         init: init,
+        activePath: activePath,
         openNote: openNote,
         openGraph: openGraph,
         closeTab: closeTab,
