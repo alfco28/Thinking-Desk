@@ -112,6 +112,14 @@ html, body {
     width: 32px;
     height: 32px;
     cursor: pointer;
+    /* Centre the glyph in the button box (v0.3.64). Without this the button
+       keeps the UA inline-block layout: the .ic span sits on the text baseline
+       with the default button padding, so the icon ends up a few px off the
+       middle and the hover background looks uneven around it. */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
 }
 
 .icon-btn:hover {

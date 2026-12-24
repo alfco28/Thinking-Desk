@@ -247,7 +247,7 @@ TD.icons = {
     lock: svgIcon('<rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" />'),
     branch: svgIcon('<path d="M15 6a9 9 0 0 0-9 9V3" /> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="18" r="3" />'),
     dots: svgIcon('<circle cx="12" cy="5" r="1" /> <circle cx="12" cy="12" r="1" /> <circle cx="12" cy="19" r="1" />'),
-    search: svgIcon('<circle cx="11" cy="11" r="7" /> <path d="m21 21-4.3-4.3" />')
+    search: svgIcon('<circle cx="11" cy="11" r="8" /> <path d="m21 21-4.3-4.3" />')
 };
 
 // Small helpers shared by the modules.
@@ -337,4 +337,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.63';
+TD.version = '0.3.64';
