@@ -20,38 +20,6 @@ TD.main = (function () {
         }
     }
 
-    // WCAG relative luminance for choosing a readable accent foreground.
-    function relativeLuminance(r, g, b) {
-        var channels = [r, g, b].map(function (value) {
-            var channel = value / 255;
-            // Convert each sRGB channel to linear light before weighting it.
-            return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
-        });
-        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-    }
-
-    function contrastRatio(first, second) {
-        return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
-    }
-
-    // Accent colour: set --accent and choose the warm foreground with more contrast.
-    function applyAccent() {
-        var colour = TD.getAccent() || TD.DEFAULT_ACCENT;
-        document.documentElement.style.setProperty('--accent', colour);
-        var m = /^#([0-9a-f]{6})$/i.exec(colour);
-        var r = 255, g = 255, b = 255;
-        if (m) {
-            var n = parseInt(m[1], 16);
-            r = (n >> 16) & 255;
-            g = (n >> 8) & 255;
-            b = n & 255;
-        }
-        var accentLuminance = relativeLuminance(r, g, b);
-        var darkContrast = contrastRatio(accentLuminance, relativeLuminance(0x35, 0x23, 0x1a));
-        var lightContrast = contrastRatio(accentLuminance, relativeLuminance(0xff, 0xfb, 0xeb));
-        document.documentElement.style.setProperty('--accent-fg', darkContrast >= lightContrast ? '#35231a' : '#fffbeb');
-    }
-
     function applySidebar() {
         TD.ui.applySidebar();
     }
@@ -213,7 +181,6 @@ TD.main = (function () {
         fillGitlabForm();
         document.getElementById('cfg-theme').value = TD.getTheme();
         document.getElementById('cfg-lang').value = TD.i18n.lang();
-        document.getElementById('cfg-accent').value = TD.getAccent();
         document.getElementById('cfg-show-sizes').checked = TD.getShowSizes();
         document.getElementById('cfg-show-extensions').checked = TD.getShowExtensions();
         document.getElementById('cfg-sort').value = TD.getSortOrder();
@@ -398,10 +365,6 @@ TD.main = (function () {
             TD.i18n.setLang(ev.target.value);
             window.location.reload(); // re-render every string in the new language
         });
-        document.getElementById('cfg-accent').addEventListener('input', function (ev) {
-            TD.setAccent(ev.target.value);
-            applyAccent();
-        });
         document.getElementById('cfg-show-sizes').addEventListener('change', function (ev) {
             TD.setShowSizes(ev.target.checked);
             TD.ui.applyShowSizes();
@@ -491,7 +454,6 @@ TD.main = (function () {
     async function init() {
         TD.layout.init();
         applyTheme();
-        applyAccent();
         applySidebar();
         TD.ui.applySidebarWidth();
         TD.ui.applyShowSizes();

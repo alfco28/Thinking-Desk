@@ -1,7 +1,7 @@
 /* Thinking Desk · Notas — layout and theme.
    Theme via [data-theme="light"|"dark"] on <html>; default follows the OS. */
 
-/* Warm Capacities-inspired palette: white-led light surfaces and warm dark neutrals. */
+/* Warm Capacities-inspired palette: white-led light surfaces, warm dark neutrals and fixed orange accents. */
 :root {
     --bg: #ffffff; /* pure white note surface */
     --bg-alt: #fffbeb; /* Capacities amber 50: near-white warm panel */
@@ -9,8 +9,8 @@
     --fg: #35231a; /* Capacities amber 950: dark brown text */
     --fg-dim: #945424; /* Capacities amber 700 */
     --border: #ffedd5; /* Capacities orange 100: subtle warm border */
-    --accent: #f97316; /* matches TD.DEFAULT_ACCENT until applyAccent runs */
-    --accent-fg: #35231a;
+    --accent: #9c4a28; /* Capacities orange 700: fixed warm terracotta accent */
+    --accent-fg: #ffffff;
     --danger: #c0392b;
     --hover: #fef3c7; /* Capacities amber 100: soft warm hover */
     --active-tab: #ffffff;
@@ -31,7 +31,7 @@
         --fg: #fffbeb; /* Capacities amber 50 */
         --fg-dim: #fde68a; /* Capacities amber 200 */
         --border: #945424; /* Capacities amber 700 */
-        --accent: #f97316; /* matches TD.DEFAULT_ACCENT until applyAccent runs */
+        --accent: #ffedd5; /* Capacities orange 100: fixed soft peach accent */
         --accent-fg: #35231a;
         --danger: #ff7a6b;
         --hover: #945424;
@@ -50,7 +50,7 @@ html[data-theme="dark"] {
     --fg: #fffbeb; /* Capacities amber 50 */
     --fg-dim: #fde68a; /* Capacities amber 200 */
     --border: #945424; /* Capacities amber 700 */
-    --accent: #f97316; /* matches TD.DEFAULT_ACCENT until applyAccent runs */
+    --accent: #ffedd5; /* Capacities orange 100: fixed soft peach accent */
     --accent-fg: #35231a;
     --danger: #ff7a6b;
     --hover: #945424;
@@ -1063,7 +1063,7 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
     height: 0;
 }
 
-/* Cosy switch: warm pastel track when off, accent (warm by default) when on,
+/* Cosy switch: warm pastel track when off, accent (fixed warm tone) when on,
    fully rounded with a soft knob that slides over. */
 .modal-box .cfg-toggle {
     position: relative;

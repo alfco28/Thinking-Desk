@@ -107,15 +107,8 @@ TD.setTheme = function (theme) {
     TD.store.set('tdgna_theme', theme);
 };
 
-TD.DEFAULT_ACCENT = '#f97316'; // orange by default
-
-TD.getAccent = function () {
-    return TD.store.get('tdgna_accent', TD.DEFAULT_ACCENT);
-};
-
-TD.setAccent = function (colour) {
-    TD.store.set('tdgna_accent', colour || TD.DEFAULT_ACCENT);
-};
+// Accent is fixed by the theme; discard the obsolete saved preference.
+TD.store.remove('tdgna_accent');
 
 // Layout mode: "mobile" for phones and portrait tablets, "desktop" for anything
 // else (landscape tablets, laptops, desktop computers). It drives the body.mobile
@@ -337,4 +330,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.70';
+TD.version = '0.3.71';

@@ -54,8 +54,8 @@ carpeta elegida, o la carpeta de notas dentro del repo).
   total acumulado en las carpetas) y las carpetas abiertas muestran líneas de árbol hasta
   su contenido.
 - **Ajustes** (en el mismo modal de la fuente): tema (automático del dispositivo, claro u
-  oscuro), idioma (inglés británico por defecto, o español) y color de énfasis (naranja por
-  defecto), además del selector de carpeta local y los formularios de GitHub y GitLab.
+  oscuro) e idioma (inglés británico por defecto, o español), además del selector de carpeta
+  local y los formularios de GitHub y GitLab.
 - **Pestañas** (área principal, botón `+`):
   - **Nota Markdown**: la nota renderizada (marked + DOMPurify) o en texto plano. Los
     enlaces internos a otras notas `.md` se abren en pestañas; las imágenes y otros
