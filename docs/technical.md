@@ -1,0 +1,352 @@
+# Thinking Desk · Documentación técnica
+
+> **Versión documentada: 0.3.72**, revisada el 24-12-2026.
+>
+> Esta guía describe el comportamiento real del código de `main`. Si un comentario o
+> un documento discrepa del código, prevalece el código y hay que corregir el texto.
+
+## 1. Propósito y restricciones
+
+Thinking Desk es una aplicación web estática para explorar notas Markdown, abrirlas en
+pestañas, buscar en ellas y visualizar sus enlaces como un grafo con disposición por
+fuerzas (force-directed layout).
+
+Restricciones de diseño:
+
+- HTML, CSS y JavaScript sin paso de build ni gestor de paquetes en runtime.
+- Sin backend. GitHub Pages puede servir el repositorio tal cual.
+- DOMPurify, marked y D3 están vendorizados en `vendor/`; no se usan CDN.
+- Las rutas de trabajo son relativas a la raíz de la fuente activa.
+- La app es lectora: todavía no permite editar notas.
+- Las preferencias y los tokens se guardan solo en el navegador. El manejador o handle
+  de una carpeta local se guarda en IndexedDB.
+
+## 2. Arquitectura y arranque
+
+El espacio de nombres global es `window.TD`. Los módulos se cargan como scripts
+clásicos en este orden: configuración, idiomas, fuentes, enlaces, explorador, pestañas,
+nota, grafo, búsqueda y arranque.
+
+Secuencia de `TD.main.init()` en `js/main.js`:
+
+1. Inicializa el modo móvil, el tema, la sidebar, sus preferencias y las pestañas.
+2. Rellena iconos y textos, e inicializa búsqueda y los controles del modal.
+3. `resolveInitialSource()` prioriza los parámetros de URL, después la fuente guardada.
+   Si una carpeta local necesita permiso, prepara su reapertura; si no hay fuente,
+   abre el modal.
+4. `activateSource()` registra el proveedor, invalida la caché de búsqueda y descarta
+   el grafo guardado. En modo local instala el guardián de red.
+5. Lee `provider.listFiles(true)`, renderiza el explorador y restaura las pestañas.
+   Si no había ninguna guardada, abre el grafo.
+
+El botón de recarga del explorador elimina las claves `tdgna_file_` y recarga la
+página. Los botones de recarga de una nota o del grafo vuelven a leer su contenido sin
+recargar toda la aplicación.
+
+### Módulos
+
+| Archivo | Responsabilidad principal |
+| :-- | :-- |
+| `js/config.js` | Namespace `TD`, wrapper de localStorage, configuración de fuentes, tokens, preferencias, iconos Lucide, helpers de UI, guardián de red y `TD.version`. |
+| `js/i18n.js` | Diccionarios, selector de idiomas, fallback, interpolación y atributos `data-i18n*`. |
+| `js/source.js` | Proveedores de GitHub, GitLab y carpeta local; índice de archivos, lectura y URLs de medios. |
+| `js/links.js` | Normalización de rutas y resolución de enlaces Markdown y wikilinks. |
+| `js/explorer.js` | Conversión de la lista plana en árbol, tamaños acumulados, filtros, orden y renderizado. |
+| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento y persistencia. |
+| `js/markdown_tab.js` | Carga, renderizado saneado o texto plano, enlaces, medios, recarga y resaltado. |
+| `js/graph_tab.js` | Construcción del grafo, simulación D3, interacciones, búsqueda local y conservación al cerrar. |
+| `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K. |
+| `js/main.js` | Arranque, selección de fuente, modal de ajustes, selector rápido, sidebar redimensionable y recarga del índice. |
+
+## 3. Estructura del repositorio
+
+```
+index.html          estructura estática, modales y 14 referencias a CSS/JS con ?v=
+css/style.css       layout, componentes, paleta y temas
+docs/technical.md   esta guía técnica
+js/                 módulos de la aplicación
+vendor/             DOMPurify, marked y D3
+notes/              notas de ejemplo
+README.md           guía de uso y publicación
+```
+
+## 4. Fuentes de notas
+
+Todos los proveedores exponen una interfaz común:
+
+| Miembro | Función |
+| :-- | :-- |
+| `kind` | `github`, `gitlab` o `local`. |
+| `label` | Nombre legible de la fuente. |
+| `rootLabel` | Nombre de la raíz mostrado sobre el explorador. |
+| `sourceId` | Identificador usado para separar cachés. |
+| `listFiles(force)` | Devuelve archivos con ruta relativa, tamaño y identificador de versión. |
+| `listNotes(force)` | Filtra la lista anterior a archivos `.md`, sin distinguir mayúsculas. |
+| `readText(path, force)` | Devuelve el contenido de texto de una nota. |
+| `mediaUrl(path)` | Devuelve una URL utilizable para imágenes, PDF y otros archivos. |
+
+### GitHub
+
+- Configuración: `TD.DEFAULT_CONFIG`, `tdgna_config` y parámetros de URL.
+- El árbol recursivo se obtiene de `api.github.com/repos/:owner/:repo/git/trees/:branch?recursive=1`.
+- Sin token, los textos se leen de `raw.githubusercontent.com`. Con token se usa la
+  API `contents` con `Authorization: Bearer …`, necesaria para los repositorios privados.
+- Sin token, los medios usan una URL raw. Con token se descarga el blob por la API y
+  se crea una URL `data:` con el MIME según la extensión.
+- El árbol y la lista de archivos se cachean en memoria durante la sesión. Los textos
+  se guardan en localStorage y solo se reutilizan si el SHA coincide.
+
+### GitLab
+
+- Configuración: `TD.DEFAULT_GITLAB`, `tdgna_gitlab_config` y parámetros de URL.
+- Funciona con gitlab.com o con un host self-hosted, siempre mediante HTTPS.
+- El árbol usa `repository/tree`, con `per_page=100` y la cabecera `x-next-page`.
+- Los textos se leen por `repository/files/:path/raw`. Los medios privados se convierten
+  en URL `data:`; los públicos pueden usar la URL raw del proyecto.
+- El token viaja únicamente en la cabecera `PRIVATE-TOKEN` al host configurado.
+
+### Carpeta local
+
+- Con File System Access API se recorren los handles recursivamente y se guardan
+  `dirHandle` y `dirName` en la base de datos IndexedDB `tdgna`, almacén `kv`.
+- Sin esa API se usa `<input webkitdirectory>` y se construye el índice desde
+  `webkitRelativePath`; esta variante no conserva la carpeta entre recargas.
+- Los textos se leen bajo demanda desde el handle o el `File`; no usan la caché de
+  textos de localStorage. Los medios se exponen con `URL.createObjectURL`.
+- `TD.net.installOfflineGuard()` envuelve `fetch` y rechaza las URL http(s). Además,
+  `js/markdown_tab.js` retira el `src` de las imágenes externas en modo local.
+
+### Parámetros de URL
+
+| Parámetro | Uso |
+| :-- | :-- |
+| `source` | `github`, `gitlab` o `local`. |
+| `owner`, `repo`, `branch`, `root` | Configuración de GitHub. |
+| `host`, `project`, `branch`, `root` | Configuración de GitLab. |
+
+Los tokens no se leen de la URL.
+
+## 5. Enlaces, notas, grafo y búsqueda
+
+### Resolución de enlaces
+
+`js/links.js` admite:
+
+- Enlaces Markdown inline: `[texto](ruta/nota.md)`, con destino entre `<…>` y título
+  opcional.
+- Wikilinks: `[[Nota]]`, `[[ruta/Nota|alias]]` y `[[Nota#seccion]]`.
+
+Para enlaces Markdown se eliminan query y ancla, se decodifica el destino, se resuelve
+respecto al directorio de la nota y se normalizan `.` y `..`. Las URL absolutas y los
+enlaces con esquema se excluyen del grafo interno.
+
+El índice de wikilinks registra, en minúsculas, la ruta completa, la ruta sin extensión
+y el nombre base sin extensión. La primera nota registrada gana en caso de colisión;
+también se admite una coincidencia por sufijo de ruta. Los wikilinks desconocidos se
+muestran como `span.wikilink-missing`.
+
+Limitación actual: la conversión de wikilinks a enlaces Markdown es textual y también
+puede reescribir un `[[…]]` dentro de una valla de código (code fence).
+
+### Nota Markdown
+
+- `marked.parse(..., { gfm: true, breaks: false })` genera el HTML y DOMPurify lo
+  sanitiza antes de insertarlo.
+- Los enlaces `.md` se reconectan a `TD.tabs.openNote()`. Los demás archivos internos
+  se abren mediante `mediaUrl()`.
+- Los enlaces http(s) y `mailto:` se abren en otra pestaña con `noopener noreferrer`.
+- Los modos internos son `pretty` y `raw`. El modo se reinicia a `pretty` al montar la
+  vista; no es una preferencia global.
+- El resaltado de búsqueda recorre nodos de texto y crea `mark.search-hit`.
+
+### Grafo
+
+- Cada archivo `.md` produce un nodo (node). Los enlaces válidos producen aristas
+  (edges); se deduplican sin distinguir la dirección entre los dos extremos.
+- D3 aplica enlace, carga, centro y colisión en una simulación de fuerzas (force
+  simulation). El radio depende de los enlaces salientes únicos de la nota y el color
+  se deriva de la carpeta de primer nivel.
+- Clic abre la nota; doble clic centra; arrastre mueve nodos; el fondo permite pan y
+  zoom; hover resalta el nodo y sus vecinos.
+- La lectura usa hasta 8 trabajadores concurrentes. Una nota ilegible conserva su
+  nodo con texto vacío.
+- Al cerrar la pestaña, el panel se guarda en `stash` para reengancharlo al reabrir.
+  `TD.graphTab.reset()` lo descarta al cambiar de fuente.
+
+### Búsqueda global
+
+- La paleta se abre con Cmd/Ctrl+K o con la lupa visible en móvil. La entrada tiene un
+  debounce de 250 ms.
+- El índice en memoria lee todas las notas con hasta 8 trabajadores y calcula
+  adyacencia no dirigida (undirected adjacency) y grado (degree) a partir de los mismos
+  enlaces que usa el grafo. Se invalida al cambiar de fuente.
+- Busca en la ruta y en el contenido. Una coincidencia de ruta no se repite como
+  coincidencia de contenido.
+- «Notas relacionadas» muestra hasta 8 notas a un salto (hop) de cualquier resultado
+  directo, aunque no contengan la consulta, e indica la nota que las conecta.
+- El orden prioriza notas a 1 salto de la nota activa, luego a 2, después el resto;
+  dentro de cada grupo ordena por grado descendente y nombre.
+- Enter abre el primer resultado de título o contenido, no uno de la sección de
+  relacionadas. Al abrir, la consulta se resalta dentro de la nota.
+
+## 6. Persistencia
+
+`TD.store` envuelve `localStorage` con JSON y tolera errores de cuota o almacenamiento
+deshabilitado. Las claves actuales son:
+
+| Clave | Valor por defecto y contenido |
+| :-- | :-- |
+| `tdgna_source` | `null`; metadatos de la fuente activa, actualmente su `kind`. |
+| `tdgna_config` | `{}`; configuración de GitHub combinada con `TD.DEFAULT_CONFIG`. |
+| `tdgna_token` | `''`; PAT de GitHub. |
+| `tdgna_gitlab_config` | `{}`; configuración combinada con `TD.DEFAULT_GITLAB`. |
+| `tdgna_gitlab_token` | `''`; PAT de GitLab. |
+| `tdgna_theme` | `'auto'`; también `'light'` o `'dark'`. |
+| `tdgna_lang` | `'en-GB'`; código de idioma. |
+| `tdgna_sidebar_visible` | `null`; si no hay valor, visible en escritorio y oculta en móvil. |
+| `tdgna_sidebar_width` | `null`; anchura en px, con 250 px como valor CSS inicial. |
+| `tdgna_show_sizes` | `true`; tamaños en el explorador. |
+| `tdgna_show_extensions` | `true`; extensiones en nombres de archivo. |
+| `tdgna_sort_order` | `'foldersFirst'`; también `mixed`, `filesFirst`, `type` o `size`. |
+| `tdgna_hide_dotfiles` | `false`; al activarse excluye dotfiles y contenido de dotfolders. |
+| `tdgna_tab_close_left` | `true`; si es `false`, el botón de cerrar va a la derecha. |
+| `tdgna_open_folders` | `null`; rutas de carpetas abiertas. En la primera ejecución se abren las de primer nivel. |
+| `tdgna_tabs` | `[]`; tipo y ruta de las pestañas para restaurarlas. |
+| `tdgna_active_tab` | `null`; identificador de la pestaña activa guardado. |
+| `tdgna_file_…` | Caché `{ sha, text }` de GitHub/GitLab, con `sourceId` y ruta en la clave. |
+
+`tdgna_accent` es una clave obsoleta: `js/config.js` la elimina al cargar y no debe
+volver a utilizarse. El acento actual se define solo en CSS.
+
+La caché de búsqueda y los árboles de los proveedores son en memoria, no en
+localStorage. IndexedDB solo guarda el handle y el nombre de la carpeta local.
+
+## 7. Interfaz, tema y comportamiento adaptable
+
+### Layout y pestañas
+
+- Sidebar, barra de pestañas y contenido son tarjetas independientes: separación y
+  padding de 8 px (`--app-inset`) y radio de 12 px (`--card-radius`).
+- La cabecera de la sidebar y la barra de pestañas comparten `--tabbar-h: 36px`.
+- En escritorio, la sidebar parte de 250 px. Al arrastrar, el mínimo es 160 px y el
+  tope se calcula como `max(200, min(560, 60 % del ancho de ventana))`; doble clic
+  restaura el valor inicial.
+- Las pestañas no se encogen (`flex: 0 0 auto`) y tienen un máximo de 320 px. La tira
+  usa `overflow: hidden`: desde la primera pestaña cortada, todas se ocultan y quedan
+  accesibles en el menú de desbordamiento.
+- El botón de cerrar va a la izquierda por defecto. En escritorio aparece con hover o
+  foco; en móvil está siempre visible. En táctil, el arrastre empieza tras 450 ms y se
+  cancela si antes se supera un movimiento de 12 px.
+- El modo móvil se activa con `(max-width: 900px), (orientation: portrait) and (pointer: coarse)`.
+  La sidebar se superpone y los modales pasan a hoja inferior.
+
+### Paleta
+
+Los valores se definen en `:root`, en `@media (prefers-color-scheme: dark)` para el
+modo automático y en `html[data-theme="dark"]`. En `auto`, `applyTheme()` elimina el
+atributo `data-theme`; en los otros modos lo fija a `light` o `dark`.
+
+| Variable | Claro | Oscuro |
+| :-- | :-- | :-- |
+| `--bg-app` | `#fff7ed` | `#35231a` |
+| `--bg` | `#ffffff` | `#493625` |
+| `--bg-alt` | `#fffbeb` | `#543429` |
+| `--fg` | `#35231a` | `#fffbeb` |
+| `--fg-dim` | `#945424` | `#fde68a` |
+| `--border` | `#ffedd5` | `#945424` |
+| `--hover` | `#fef3c7` | `#945424` |
+| `--active-tab` | `#ffffff` | `#493625` |
+| `--accent` | `#9c4a28` | `#ffedd5` |
+| `--accent-fg` | `#ffffff` | `#35231a` |
+| `--toggle-off` | `#ffedd5` | `#945424` |
+| `--hit-bg` | `#fef3c7` | `#945424` |
+
+El acento es fijo desde v0.3.71. No existe selector de color ni `applyAccent` en
+JavaScript. Los títulos de pestaña usan `--fg` tanto seleccionadas como no
+seleccionadas; la activa se distingue por fondo y borde.
+
+## 8. Internacionalización
+
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 99 claves; los
+  otros 31 tienen 82. Las claves ausentes usan el valor de `en-GB`.
+- `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
+  `en-GB`, devuelve la propia clave para hacer visible el fallo.
+- `TD.i18n.apply()` procesa `data-i18n` como texto, `data-i18n-title` como `title`,
+  `data-i18n-ph` como `placeholder` y `data-i18n-html` como HTML. Esta última solo
+  debe usarse con cadenas estáticas de confianza incluidas en los diccionarios.
+- El selector se genera desde `langs`, mostrando solo idiomas con diccionario. Al
+  cambiar de idioma se guarda la preferencia y se recarga la página.
+- Para añadir un idioma hay que añadir su diccionario y su entrada en `langs`; para
+  añadir una clave hay que valorar su traducción en `en-GB` y `es` y comprobar el
+  fallback en los demás.
+
+## 9. Versiones, caché y publicación
+
+- `TD.version`, al final de `js/config.js`, indica la versión de la app.
+- Los commits usan `vX.Y.Z: message` en inglés británico, con un cambio coherente por
+  commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
+- `index.html` contiene 14 URL con `?v=`: una hoja CSS y 13 scripts. Si cambian esos
+  assets, se actualizan todas con el SHA corto de la punta de `main` anterior al commit
+  que se está preparando.
+- GitHub Pages publica la rama `main` desde `/ (root)` en
+  `https://alfco28.github.io/Thinking-Desk/`.
+- Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
+  recarga completa.
+
+## 10. Verificación
+
+No hay una suite automatizada ni un `package.json` de proyecto. Como mínimo, antes de
+publicar un cambio hay que hacer lo aplicable de esta lista:
+
+1. Compilar la sintaxis de los JS modificados, por ejemplo con `new Function(código)`,
+   sin confundir compilación con una prueba de ejecución en navegador.
+2. Si cambia `js/i18n.js`, evaluar los diccionarios, contar idiomas y claves y
+   comprobar el fallback y la ausencia de claves sobrantes.
+3. Si cambia CSS, comprobar llaves, selectores, valores de los tres bloques de tema y
+   contrastes cuando cambien colores.
+4. Si cambian assets, comprobar `TD.version` y que las 14 URL de `index.html` llevan el
+   nuevo valor de caché.
+5. Comprobar que los enlaces relativos de README y documentación apuntan a archivos
+   existentes.
+6. Probar manualmente los flujos afectados: fuentes, enlaces y medios, pestañas,
+   búsqueda, grafo, persistencia, temas y móvil.
+7. Después del push, leer el commit y los archivos remotos para verificar contenido,
+   versión y caché, no solo el resultado de la llamada.
+
+## 11. Mantenimiento obligatorio de la documentación
+
+En **cada cambio versionado**:
+
+1. Comprobar la punta de `main` y leer el código real afectado antes de documentar.
+2. Revisar `README.md` y `docs/technical.md`. Actualizar el README cuando cambien el
+   uso, la interfaz, las fuentes, los límites, la publicación o la estructura visible.
+3. Actualizar esta guía cuando cambien arquitectura, módulos, comportamiento,
+   almacenamiento, idiomas, tema, versiones, pruebas o deuda conocida. En todos los
+   casos, incluso si ninguna sección necesita más cambios, actualizar
+   «Versión documentada».
+4. Incluir los cambios de documentación en el mismo commit que el cambio que describen.
+5. Ejecutar las verificaciones aplicables y revisar el resultado remoto después del push.
+
+No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
+correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
+
+## 12. Deuda técnica conocida en v0.3.72
+
+Detectada al contrastar el código para crear esta guía. No se ha cambiado el
+comportamiento de la app en esta tarea de documentación:
+
+- `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
+  `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
+  Debe actualizarse en un cambio de código separado y probarse el valor por defecto.
+- Quedan comentarios y cadenas que mencionan la barra superior eliminada, por ejemplo
+  `explorer.noSource`, `graph.noSource` y varios `badge.*`. Las claves `topbar.*` se
+  conservan como identificadores aunque varios controles ya están en la sidebar o en
+  la barra de pestañas.
+- El comentario inicial de `js/tabs.js` dice que la tira se desplaza, pero el
+  comportamiento actual es `overflow: hidden` con menú de desbordamiento.
+- CSS conserva reglas de `input[type="color"]` y definiciones de `--bg-topbar` aunque
+  el selector de acento y la barra superior ya no existen.
+- `<html lang="es">` es estático y `TD.i18n.apply()` no actualiza el atributo `lang`
+  al cambiar de idioma.
+- No existe una suite automatizada; las comprobaciones actuales son estáticas y
+  manuales, como se describe en la sección 10.
