@@ -86,24 +86,6 @@ TD.main = (function () {
         });
     }
 
-    function updateBadge() {
-        var badge = document.getElementById('source-badge');
-        var src = TD.sources.get();
-        badge.innerHTML = '';
-        var ic = document.createElement('span');
-        ic.className = 'ic';
-        ic.innerHTML = src ? (src.kind === 'local' ? TD.icons.lock : TD.icons.branch) : TD.icons.settings;
-        var txt = document.createElement('span');
-        txt.textContent = src
-            ? src.label + ' · ' + src.rootLabel + (src.kind === 'local' ? TD.t('badge.offline') : '')
-            : TD.t('badge.choose');
-        badge.appendChild(ic);
-        badge.appendChild(txt);
-        badge.title = src
-            ? TD.t(src.kind === 'local' ? 'badge.titleLocal' : 'badge.title', { label: src.label, root: src.rootLabel })
-            : TD.t('badge.noSourceTitle');
-    }
-
     // ---- Source resolution ----
 
     function cfgFromParams(params) {
@@ -154,7 +136,6 @@ TD.main = (function () {
             // Local folder: hard offline mode, zero network requests from now on.
             TD.net.installOfflineGuard();
         }
-        updateBadge();
         try {
             allFiles = await provider.listFiles(true);
         } catch (err) {
@@ -373,7 +354,6 @@ TD.main = (function () {
 
     function wireSourceModal() {
         document.getElementById('btn-source').addEventListener('click', openSourceModal);
-        document.getElementById('source-badge').addEventListener('click', openSourceModal);
         document.getElementById('src-close').addEventListener('click', closeSourceModal);
         document.getElementById('src-pick-folder').addEventListener('click', doPickFolder);
         document.getElementById('src-reopen-folder').addEventListener('click', doReopenFolder);
@@ -500,7 +480,6 @@ TD.main = (function () {
         TD.ui.applySidebarWidth();
         TD.ui.applyShowSizes();
         TD.ui.applyTabClose();
-        updateBadge();
         TD.tabs.init();
         wireSidebarResize();
         TD.ui.fillIcons();
