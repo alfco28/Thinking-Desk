@@ -194,17 +194,6 @@ html, body {
     height: 13px;
 }
 
-.tool-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.tool-btn .ic svg {
-    width: 14px;
-    height: 14px;
-}
-
 /* ---------- Layout: sidebar + main ---------- */
 
 #layout {
@@ -653,6 +642,8 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
 }
 
 .tab-panel {
+    display: flex;
+    flex-direction: column;
     position: absolute;
     inset: 0;
     visibility: hidden;
@@ -671,21 +662,87 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
     height: 100%;
 }
 
-.note-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 16px;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-alt);
-    flex: none;
-    flex-wrap: wrap;
+/* Floating three-dots button at the top right of each tab panel. Its menu
+   holds what the old top toolbar had, so the tab content starts at the very
+   top of the panel and the button just overlays the top-right corner. */
+.panel-menu-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 6;
+    background: var(--bg);
+    border: 1px solid var(--border);
 }
 
-.note-path {
+.panel-menu {
+    position: absolute;
+    top: 46px;
+    right: 8px;
+    z-index: 60;
+    min-width: 240px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.panel-menu .pm-path {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
     color: var(--fg-dim);
+    padding: 2px 8px 6px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.panel-menu .pm-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: inherit;
+    text-align: left;
+    padding: 7px 10px;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+    cursor: pointer;
+    border-radius: 5px;
+    white-space: nowrap;
+}
+
+.panel-menu .pm-item:hover {
+    background: var(--hover);
+}
+
+.panel-menu .pm-item .ic svg {
+    width: 14px;
+    height: 14px;
+}
+
+.panel-menu .pm-stats {
+    color: var(--fg-dim);
+    font-size: 12px;
+    padding: 2px 8px;
+}
+
+.panel-menu .pm-search {
+    font: inherit;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--fg);
+}
+
+.panel-menu .seg {
+    align-self: center;
+    margin: 2px 0;
 }
 
 .seg {
@@ -707,20 +764,6 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
 .seg button.active {
     background: var(--accent);
     color: var(--accent-fg);
-}
-
-.tool-btn {
-    font: inherit;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--fg);
-    border-radius: 7px;
-    padding: 5px 10px;
-    cursor: pointer;
-}
-
-.tool-btn:hover {
-    background: var(--hover);
 }
 
 .note-content {
@@ -821,31 +864,6 @@ body:not(.mobile):not(.tab-close-right) .tab:focus-within .tab-icon {
     flex-direction: column;
     height: 100%;
     overflow: hidden;
-}
-
-.graph-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-alt);
-    flex: none;
-}
-
-.graph-toolbar input {
-    font: inherit;
-    padding: 5px 10px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: var(--bg);
-    color: var(--fg);
-    width: 260px;
-}
-
-.graph-stats {
-    color: var(--fg-dim);
-    font-size: 12px;
 }
 
 .graph-body {
@@ -1397,16 +1415,10 @@ body.mobile .modal-box {
     border-bottom: none;
 }
 
-/* Graph toolbar and canvas adapt to touch. */
-body.mobile .graph-toolbar {
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 8px;
-}
-
-body.mobile .graph-toolbar input {
-    width: auto;
-    flex: 1;
+/* Graph canvas and the floating panel menu adapt to touch. */
+body.mobile .panel-menu {
+    left: 8px;
+    right: 8px;
     min-width: 0;
 }
 

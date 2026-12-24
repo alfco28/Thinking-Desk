@@ -17,11 +17,23 @@ TD.markdownTab = (function () {
         panel.innerHTML = '';
         panel.classList.add('markdown-panel');
 
-        var toolbar = document.createElement('div');
-        toolbar.className = 'note-toolbar';
-        var pathLabel = document.createElement('span');
-        pathLabel.className = 'note-path';
-        pathLabel.textContent = path;
+        var content = document.createElement('div');
+        content.className = 'note-content';
+
+        // Three-dots button floating at the top right of the panel; its menu
+        // holds the path, the pretty/raw switch and the reload action, so the
+        // note text starts at the very top of the panel.
+        var menuBtn = document.createElement('button');
+        menuBtn.type = 'button';
+        menuBtn.className = 'icon-btn panel-menu-btn';
+        menuBtn.title = TD.t('panel.tools');
+        menuBtn.innerHTML = '<span class="ic">' + TD.icons.dots + '</span>';
+        var menu = document.createElement('div');
+        menu.className = 'panel-menu hidden';
+        var pathItem = document.createElement('div');
+        pathItem.className = 'pm-path';
+        pathItem.textContent = path;
+        pathItem.title = path;
         var seg = document.createElement('div');
         seg.className = 'seg';
         var btnPretty = document.createElement('button');
@@ -32,19 +44,18 @@ TD.markdownTab = (function () {
         btnRaw.dataset.mode = 'raw';
         seg.appendChild(btnPretty);
         seg.appendChild(btnRaw);
-        var reloadBtn = document.createElement('button');
-        reloadBtn.className = 'tool-btn';
-        reloadBtn.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
-        reloadBtn.title = 'Volver a leer la nota desde la fuente actual';
-        toolbar.appendChild(pathLabel);
-        toolbar.appendChild(seg);
-        toolbar.appendChild(reloadBtn);
+        var reloadItem = document.createElement('button');
+        reloadItem.type = 'button';
+        reloadItem.className = 'pm-item';
+        reloadItem.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
+        reloadItem.title = 'Volver a leer la nota desde la fuente actual';
+        menu.appendChild(pathItem);
+        menu.appendChild(seg);
+        menu.appendChild(reloadItem);
 
-        var content = document.createElement('div');
-        content.className = 'note-content';
-
-        panel.appendChild(toolbar);
         panel.appendChild(content);
+        panel.appendChild(menuBtn);
+        panel.appendChild(menu);
 
         function setMode(next) {
             mode = next;
@@ -55,7 +66,14 @@ TD.markdownTab = (function () {
 
         btnPretty.addEventListener('click', function () { setMode('pretty'); });
         btnRaw.addEventListener('click', function () { setMode('raw'); });
-        reloadBtn.addEventListener('click', function () { load(true); });
+        reloadItem.addEventListener('click', function () { load(true); menu.classList.add('hidden'); });
+        menuBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            menu.classList.toggle('hidden');
+        });
+        menu.addEventListener('click', function (ev) { ev.stopPropagation(); });
+        function onDocClick() { menu.classList.add('hidden'); }
+        document.addEventListener('click', onDocClick);
 
         function status(msg, isError) {
             content.innerHTML = '';
@@ -225,6 +243,7 @@ TD.markdownTab = (function () {
         return {
             destroy: function () {
                 destroyed = true;
+                document.removeEventListener('click', onDocClick);
             },
             setHighlight: function (q) {
                 highlight = String(q || '');

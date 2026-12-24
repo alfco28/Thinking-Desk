@@ -71,29 +71,51 @@ TD.graphTab = (function () {
         panel.innerHTML = '';
         panel.classList.add('graph-tab-panel');
 
-        var toolbar = document.createElement('div');
-        toolbar.className = 'graph-toolbar';
-        var search = document.createElement('input');
-        search.type = 'text';
-        search.placeholder = TD.t('graph.searchPh');
-        var stats = document.createElement('span');
-        stats.className = 'graph-stats';
-        var reloadBtn = document.createElement('button');
-        reloadBtn.className = 'tool-btn';
-        reloadBtn.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
-        reloadBtn.title = 'Volver a leer todas las notas desde la fuente actual';
-        toolbar.appendChild(search);
-        toolbar.appendChild(stats);
-        toolbar.appendChild(reloadBtn);
-
         var body = document.createElement('div');
         body.className = 'graph-body';
         var status = document.createElement('div');
         status.className = 'graph-status hidden';
         body.appendChild(status);
 
-        panel.appendChild(toolbar);
+        // Three-dots button floating at the top right of the panel; its menu
+        // holds the search box, the node/edge stats and the reload action.
+        var menuBtn = document.createElement('button');
+        menuBtn.type = 'button';
+        menuBtn.className = 'icon-btn panel-menu-btn';
+        menuBtn.title = TD.t('panel.tools');
+        menuBtn.innerHTML = '<span class="ic">' + TD.icons.dots + '</span>';
+        var menu = document.createElement('div');
+        menu.className = 'panel-menu hidden';
+        var search = document.createElement('input');
+        search.type = 'text';
+        search.className = 'pm-search';
+        search.placeholder = TD.t('graph.searchPh');
+        var stats = document.createElement('span');
+        stats.className = 'pm-stats';
+        var reloadItem = document.createElement('button');
+        reloadItem.type = 'button';
+        reloadItem.className = 'pm-item';
+        reloadItem.innerHTML = '<span class="ic">' + TD.icons.reload + '</span> ' + TD.t('note.reload');
+        reloadItem.title = 'Volver a leer todas las notas desde la fuente actual';
+        menu.appendChild(search);
+        menu.appendChild(stats);
+        menu.appendChild(reloadItem);
+
         panel.appendChild(body);
+        panel.appendChild(menuBtn);
+        panel.appendChild(menu);
+
+        function onDocClick() { menu.classList.add('hidden'); }
+        document.addEventListener('click', onDocClick);
+        menuBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            var opening = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden');
+            if (opening) {
+                search.focus();
+            }
+        });
+        menu.addEventListener('click', function (ev) { ev.stopPropagation(); });
 
         function showStatus(msg, isError) {
             if (!msg) {
@@ -346,11 +368,7 @@ TD.graphTab = (function () {
             }
         });
 
-        reloadBtn.addEventListener('click', function () {
-            build().catch(function (err) {
-                showStatus(err.message, true);
-            });
-        });
+        reloadItem.addEventListener('click', function () { menu.classList.add('hidden'); build().catch(function (err) { showStatus(err.message, true); }); });
 
         build().catch(function (err) {
             showStatus(err.message, true);
@@ -362,6 +380,7 @@ TD.graphTab = (function () {
                 // after this call, so stash it (DOM, listeners and the settled
                 // simulation all stay alive) and let the next mount() re-attach
                 // it instantly.
+                document.removeEventListener('click', onDocClick);
                 stash = panel;
                 stash._view = view;
             }
