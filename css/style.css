@@ -1349,6 +1349,16 @@ body.mobile #btn-search {
     font-style: italic;
 }
 
+/* Section header inside the search palette (e.g. "Related notes"). */
+.search-section {
+    padding: 10px 10px 2px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--fg-dim);
+}
+
 /* Highlighted search hits inside a note */
 :root {
     --hit-bg: #ffd666;

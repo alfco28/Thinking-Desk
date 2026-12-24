@@ -105,8 +105,9 @@ TD.links = (function () {
     }
 
     // All note-to-note links of a note, as a deduplicated array of repo paths
-    // that exist in notePaths (a Set of .md paths).
-    function noteLinks(fromPath, mdText, notePaths) {
+    // that exist in notePaths (a Set of .md paths). An optional prebuilt wikilink
+    // index (from buildWikilinkIndex) avoids rebuilding it once per note.
+    function noteLinks(fromPath, mdText, notePaths, wikilinkIndex) {
         var found = new Set();
         var m;
         MD_LINK_RE.lastIndex = 0;
@@ -116,7 +117,7 @@ TD.links = (function () {
                 found.add(resolved);
             }
         }
-        var index = buildWikilinkIndex(Array.from(notePaths));
+        var index = wikilinkIndex || buildWikilinkIndex(Array.from(notePaths));
         WIKILINK_RE.lastIndex = 0;
         while ((m = WIKILINK_RE.exec(mdText)) !== null) {
             var target = resolveWikilink(m[1], index);
