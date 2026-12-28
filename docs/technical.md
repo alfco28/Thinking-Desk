@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.93**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.94**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -352,6 +352,10 @@ carpeta local, en la base `tdgna`, versión 1, con el almacén `kv`.
 `max-width: 92vw` y `max-height: 88vh`: el marco no cambia según el panel ni su contenido.
 En móvil pasa a `height: 94vh` y `max-height: 94vh`, conservando la hoja inferior. Estos
 tamaños solo se aplican al modal de fuente y ajustes, no al selector rápido ni a la búsqueda.
+`.source-box` aplica `padding: 18px` en escritorio y `padding: 14px` en móvil, de
+modo que los cuatro márgenes exteriores son iguales; `.settings-content` elimina el
+`padding-right` adicional. El padding genérico de `.modal-box` no cambia para los otros
+diálogos.
 `settings-title` conserva un encabezado `visually-hidden` para dar nombre accesible al
 `tablist`. La cruz Lucide `close` y el encabezado visible `h2#settings-sidebar-title`
 comparten `.settings-sidebar-header`, una fila flex con `align-items: center` y gap de 8 px,
@@ -538,8 +542,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.93 el valor es
-  `0636aa7d`, la punta v0.3.92 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.94 el valor es
+  `e788bdd9`, la punta v0.3.93 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -630,11 +634,16 @@ con la clave existente, la conservación del nombre accesible oculto del tablist
 opciones y los cinco paneles, el cierre, la navegación y el reinicio, las dimensiones fijas,
 la versión, las 18 URL y la documentación.
 
-**No se ha hecho validación visual del candidato v0.3.93 en un navegador real**; quedan
-pendientes la alineación real del título y la cruz, las cinco opciones, las dimensiones
-constantes entre paneles, el scroll independiente, los temas, móvil, el teclado y los
-recorridos manuales. Los scripts de comprobación son temporales y no forman una suite
-versionada del repositorio.
+Las comprobaciones de v0.3.94 cubren los cinco archivos modificados y los 16 intactos, el
+padding uniforme de 18 px en escritorio y 14 px en móvil, la eliminación del espacio extra
+a la derecha, la conservación del marco fijo y de los otros diálogos, la sintaxis de los 17
+JS, la versión, las 18 URL, la documentación y los enlaces.
+
+**No se ha hecho validación visual del candidato v0.3.94 en un navegador real**; quedan
+pendientes la igualdad visual de los cuatro márgenes, la alineación real del título y la
+cruz, las cinco opciones, las dimensiones constantes entre paneles, el scroll independiente,
+los temas, móvil, el teclado y los recorridos manuales. Los scripts de comprobación son
+temporales y no forman una suite versionada del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -653,9 +662,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.93
+## 12. Deuda técnica conocida en v0.3.94
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.93:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.94:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

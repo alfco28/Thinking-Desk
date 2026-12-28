@@ -1331,6 +1331,7 @@ body.mobile .note-find-count {
 .source-box {
     display: flex;
     flex-direction: column;
+    padding: 18px;
     width: 760px;
     height: min(720px, 88vh);
     max-height: 88vh;
@@ -1419,7 +1420,7 @@ body.mobile .note-find-count {
     min-width: 0;
     min-height: 0;
     overflow-y: auto;
-    padding-right: 4px;
+    padding-right: 0;
 }
 
 .settings-panel {
@@ -1902,7 +1903,7 @@ body.mobile .modal-box {
 body.mobile .source-box {
     height: 94vh;
     max-height: 94vh;
-    padding: 14px 12px;
+    padding: 14px;
 }
 
 body.mobile .settings-layout {
