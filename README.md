@@ -25,11 +25,13 @@ El código de `main` es la fuente de verdad si algún texto queda desactualizado
 El botón de engranaje de la esquina inferior izquierda de la barra lateral abre el
 modal de fuente y ajustes, más amplio y con una barra lateral de dos secciones:
 **Origen de las notas** y **Ajustes**. No muestra título ni texto introductorio; la cruz
-está dentro de la barra lateral y los recuadros de contenido comparten sus bordes superior
-e inferior. En la primera sección, el selector **Origen de las notas** ofrece Carpeta,
-GitLab y GitHub,
-y muestra solo el formulario correspondiente; cambiar de opción no activa la fuente hasta
-pulsar el botón de conexión. La app admite tres fuentes:
+está dentro de la barra lateral. La primera tarjeta de contenido comparte su borde
+superior con la sidebar, que se estira hasta el final del contenido. **Ajustes** divide
+sus controles en cuatro secciones temáticas: **Apariencia e idioma**, **Explorador**,
+**Pestañas** y **Restablecer configuración**. En la primera sección, el selector
+**Origen de las notas** ofrece Carpeta, GitLab y GitHub, y muestra solo el formulario
+correspondiente; cambiar de opción no activa la fuente hasta pulsar el botón de conexión.
+La app admite tres fuentes:
 
 - **Carpeta local**: abre cualquier carpeta del ordenador, al estilo VS Code.
   - En Chrome/Edge usa la File System Access API: la carpeta se recuerda entre

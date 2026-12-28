@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title data-i18n="app.title">Thinking Desk · Notes</title>
-    <link rel="stylesheet" href="css/style.css?v=7eace50b">
+    <link rel="stylesheet" href="css/style.css?v=1d8a0d3b">
 </head>
 <body>
 
@@ -122,8 +122,8 @@
                         </div>
                     </section>
                     <section id="settings-panel-settings" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-nav-settings">
-                        <div class="source-card">
-                            <h3><span class="ic" data-icon="settings"></span> <span data-i18n="settings.appearance">Appearance and language</span></h3>
+                        <section class="source-card settings-section" aria-labelledby="settings-appearance-heading">
+                            <h3 id="settings-appearance-heading"><span class="ic" data-icon="settings"></span> <span data-i18n="settings.appearance">Appearance and language</span></h3>
                             <div class="cfg-select-field">
                                 <span id="cfg-theme-label" data-i18n="settings.theme">Theme</span>
                                 <select id="cfg-theme" data-custom-select aria-labelledby="cfg-theme-label">
@@ -136,6 +136,10 @@
                                 <span id="cfg-lang-label" data-i18n="settings.language">Language</span>
                                 <select id="cfg-lang" data-custom-select aria-labelledby="cfg-lang-label"></select>
                             </div>
+                        </section>
+
+                        <section class="source-card settings-section" aria-labelledby="settings-explorer-heading">
+                            <h3 id="settings-explorer-heading"><span class="ic" data-icon="folder"></span> <span data-i18n="settings.explorerTitle">Explorer</span></h3>
                             <label class="cfg-check"><input id="cfg-show-sizes" type="checkbox" class="cfg-toggle-input"><span class="cfg-toggle" aria-hidden="true"></span> <span data-i18n="settings.showSizes">Show file sizes</span></label>
                             <label class="cfg-check"><input id="cfg-show-extensions" type="checkbox" class="cfg-toggle-input"><span class="cfg-toggle" aria-hidden="true"></span> <span data-i18n="settings.showExtensions">Show file extensions</span></label>
                             <div class="cfg-select-field">
@@ -149,11 +153,15 @@
                                 </select>
                             </div>
                             <label class="cfg-check"><input id="cfg-show-hidden-files" type="checkbox" class="cfg-toggle-input"><span class="cfg-toggle" aria-hidden="true"></span> <span data-i18n="settings.showHiddenFiles">Show hidden files</span></label>
-                            <label class="cfg-check"><input id="cfg-tab-close-left" type="checkbox" class="cfg-toggle-input" checked><span class="cfg-toggle" aria-hidden="true"></span> <span data-i18n="settings.tabCloseLeft">Tab close button on the left</span></label>
-                        </div>
+                        </section>
 
-                        <div class="source-card reset-card">
-                            <h3><span class="ic" data-icon="reload"></span> <span data-i18n="settings.resetTitle">Reset settings</span></h3>
+                        <section class="source-card settings-section" aria-labelledby="settings-tabs-heading">
+                            <h3 id="settings-tabs-heading"><span class="ic" data-icon="note"></span> <span data-i18n="settings.tabsTitle">Tabs</span></h3>
+                            <label class="cfg-check"><input id="cfg-tab-close-left" type="checkbox" class="cfg-toggle-input" checked><span class="cfg-toggle" aria-hidden="true"></span> <span data-i18n="settings.tabCloseLeft">Tab close button on the left</span></label>
+                        </section>
+
+                        <section class="source-card settings-section reset-card" aria-labelledby="settings-reset-heading">
+                            <h3 id="settings-reset-heading"><span class="ic" data-icon="reload"></span> <span data-i18n="settings.resetTitle">Reset settings</span></h3>
                             <p class="modal-hint" data-i18n="settings.resetHint">Return to the initial state and delete only Thinking Desk data in this browser: sources, tokens, tabs, preferences, cached notes and the remembered local folder. Close other Thinking Desk tabs before resetting.</p>
                             <div class="modal-actions">
                                 <button id="cfg-reset" type="button" class="danger-button" aria-expanded="false" aria-controls="reset-confirm" data-i18n="settings.resetButton">Reset settings…</button>
@@ -166,7 +174,7 @@
                                 </div>
                             </div>
                             <p id="cfg-reset-status" class="modal-hint" role="status" aria-live="polite"></p>
-                        </div>
+                        </section>
                     </section>
                 </div>
             </div>
@@ -194,22 +202,22 @@
 
     <div id="toast" class="hidden"></div>
 
-    <script src="vendor/purify.min.js?v=7eace50b"></script>
-    <script src="vendor/marked.min.js?v=7eace50b"></script>
-    <script src="vendor/d3.min.js?v=7eace50b"></script>
-    <script src="js/config.js?v=7eace50b"></script>
-    <script src="js/custom_select.js?v=7eace50b"></script>
-    <script src="js/i18n.js?v=7eace50b"></script>
-    <script src="js/source.js?v=7eace50b"></script>
-    <script src="js/links.js?v=7eace50b"></script>
-    <script src="js/explorer.js?v=7eace50b"></script>
-    <script src="js/tabs.js?v=7eace50b"></script>
-    <script src="js/note_find.js?v=7eace50b"></script>
-    <script src="js/exporter.js?v=7eace50b"></script>
-    <script src="js/markdown_tab.js?v=7eace50b"></script>
-    <script src="js/graph_tab.js?v=7eace50b"></script>
-    <script src="js/sidebar.js?v=7eace50b"></script>
-    <script src="js/search.js?v=7eace50b"></script>
-    <script src="js/main.js?v=7eace50b"></script>
+    <script src="vendor/purify.min.js?v=1d8a0d3b"></script>
+    <script src="vendor/marked.min.js?v=1d8a0d3b"></script>
+    <script src="vendor/d3.min.js?v=1d8a0d3b"></script>
+    <script src="js/config.js?v=1d8a0d3b"></script>
+    <script src="js/custom_select.js?v=1d8a0d3b"></script>
+    <script src="js/i18n.js?v=1d8a0d3b"></script>
+    <script src="js/source.js?v=1d8a0d3b"></script>
+    <script src="js/links.js?v=1d8a0d3b"></script>
+    <script src="js/explorer.js?v=1d8a0d3b"></script>
+    <script src="js/tabs.js?v=1d8a0d3b"></script>
+    <script src="js/note_find.js?v=1d8a0d3b"></script>
+    <script src="js/exporter.js?v=1d8a0d3b"></script>
+    <script src="js/markdown_tab.js?v=1d8a0d3b"></script>
+    <script src="js/graph_tab.js?v=1d8a0d3b"></script>
+    <script src="js/sidebar.js?v=1d8a0d3b"></script>
+    <script src="js/search.js?v=1d8a0d3b"></script>
+    <script src="js/main.js?v=1d8a0d3b"></script>
 </body>
 </html>
