@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.94**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.95**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -30,7 +30,8 @@ global y arranque.
 
 Secuencia de `TD.main.init()` en `js/main.js`:
 
-1. Inicializa el modo móvil, el tema, la sidebar, sus preferencias y las pestañas.
+1. Inicializa el modo móvil, el tema, la sidebar, sus preferencias, el indicador de
+   versión y las pestañas.
 2. Rellena iconos y textos, inicializa el controlador de la sidebar, los select
    personalizados, la búsqueda global, los atajos de teclado y los controles del modal.
 3. `resolveInitialSource()` prioriza los parámetros de URL, después la fuente guardada.
@@ -256,7 +257,8 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   persistencia. El selector horizontal `#sidebar-mode` está debajo del título, usa
   `role="group"`, clase `active` y `aria-pressed`. `#sidebar-footer` queda fuera de
   `#explorer` y `#sidebar-neighbourhood`, como elemento flex independiente, para que
-  fuente y ajustes se vean en ambos modos.
+  fuente y ajustes se vean en ambos modos. El pie también contiene `#app-version`,
+  alineado a la derecha con `margin-left: auto`, color secundario y texto de 10 px.
 - La raíz es `TD.tabs.activePath()`, no la última nota abierta. `js/tabs.js` llama a
   `TD.sidebar.refresh()` al activar y al cerrar pestañas. Sin nota activa, o con el
   grafo completo activo, el modo Vecindario sigue seleccionado y muestra
@@ -538,12 +540,14 @@ seleccionadas; la activa se distingue por fondo y borde.
 ## 9. Versiones, caché y publicación
 
 - `TD.version`, al final de `js/config.js`, indica la versión de la app.
+  `TD.ui.applyVersion()` escribe `v` + `TD.version` en `#app-version`; `TD.main.init()`
+  lo invoca al arrancar, de modo que el HTML no duplica un valor que pueda quedar obsoleto.
 - Los commits usan `vX.Y.Z: message` en inglés británico, con un cambio coherente por
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.94 el valor es
-  `e788bdd9`, la punta v0.3.93 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.95 el valor es
+  `5d5ba1f`, la punta v0.3.94 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -639,11 +643,18 @@ padding uniforme de 18 px en escritorio y 14 px en móvil, la eliminación del e
 a la derecha, la conservación del marco fijo y de los otros diálogos, la sintaxis de los 17
 JS, la versión, las 18 URL, la documentación y los enlaces.
 
-**No se ha hecho validación visual del candidato v0.3.94 en un navegador real**; quedan
-pendientes la igualdad visual de los cuatro márgenes, la alineación real del título y la
-cruz, las cinco opciones, las dimensiones constantes entre paneles, el scroll independiente,
-los temas, móvil, el teclado y los recorridos manuales. Los scripts de comprobación son
-temporales y no forman una suite versionada del repositorio.
+Las comprobaciones de v0.3.95 cubren los seis archivos modificados y los 15 intactos, la
+posición del indicador en el pie, sus estilos discretos, la ausencia de una versión fijada
+en el HTML, las 18 URL, la documentación y los enlaces. Una prueba de ejecución con DOM
+simulado comprueba `v0.3.95`, la actualización dinámica al cambiar `TD.version` y el caso
+sin indicador; otra comprobación estática verifica la llamada desde `TD.main.init()`.
+
+**No se ha hecho validación visual del candidato v0.3.95 en un navegador real**; quedan
+pendientes la igualdad visual de los cuatro márgenes, la posición y legibilidad reales del
+indicador de versión, la alineación del título y la cruz, las cinco opciones, las dimensiones
+constantes entre paneles, el scroll independiente, los temas, móvil, el teclado y los
+recorridos manuales. Los scripts de comprobación son temporales y no forman una suite
+versionada del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -662,9 +673,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.94
+## 12. Deuda técnica conocida en v0.3.95
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.94:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.95:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

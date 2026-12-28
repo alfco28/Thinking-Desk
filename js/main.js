@@ -644,6 +644,7 @@ TD.main = (function () {
         TD.ui.applySidebarWidth();
         TD.ui.applyShowSizes();
         TD.ui.applyTabClose();
+        TD.ui.applyVersion();
         TD.tabs.init();
         wireSidebarResize();
         TD.ui.fillIcons();

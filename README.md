@@ -73,7 +73,8 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   el explorador es el modo inicial y la elección solo dura la sesión de la página.
   Sobre cada vista están su raíz o nota activa y el botón de recarga correspondiente.
   El pie con el botón de fuente y ajustes queda fuera de ambos paneles y se ve en
-  los dos modos. En escritorio se puede cambiar la anchura arrastrando el borde
+  los dos modos. A la derecha muestra discretamente la versión actual, generada
+  desde `TD.version`. En escritorio se puede cambiar la anchura arrastrando el borde
   derecho; un doble clic restaura los 250 px.
 - **Explorador**: árbol de archivos con carpetas plegables, líneas de árbol y tamaños
   acumulados. Solo los archivos `.md` se abren desde el árbol. Los ajustes permiten

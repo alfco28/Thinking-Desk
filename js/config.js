@@ -362,6 +362,14 @@ TD.ui.applyTabClose = function () {
     document.body.classList.toggle('tab-close-right', !TD.getTabCloseLeft());
 };
 
+// Show the current version without duplicating it in the HTML.
+TD.ui.applyVersion = function () {
+    var indicator = document.getElementById('app-version');
+    if (indicator) {
+        indicator.textContent = 'v' + TD.version;
+    }
+};
+
 TD.ui.toast = function (message, kind) {
     var toast = document.getElementById('toast');
     toast.textContent = message;
@@ -401,12 +409,12 @@ TD.net = {
 };
 
 // ---------------------------------------------------------------------------
-// Version indicator, hidden on purpose. Since 23-12-2026 Thinking Desk uses
-// the same versioning pattern as GadirE: x.y.z and commit messages formatted as
-// "vX.Y.Z: message". Since 24-12-2026 the choice of bumping x, y or z is left
-// to Vibe, according to the size and impact of each change; no counter resets.
-// The version below matches the commit that contains it.
+// Version indicator, shown discreetly in the sidebar footer. Since 23-12-2026
+// Thinking Desk uses the same versioning pattern as GadirE: x.y.z and commit
+// messages formatted as "vX.Y.Z: message". Since 24-12-2026 the choice of bumping
+// x, y or z is left to Vibe, according to the size and impact of each change; no
+// counter resets. The version below matches the commit that contains it.
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.94';
+TD.version = '0.3.95';

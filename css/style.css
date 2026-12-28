@@ -270,13 +270,22 @@ html, body {
     line-height: 1.5;
 }
 
-/* Settings button pinned to the bottom-left corner of the sidebar. */
+/* Settings button and discreet version pinned to the bottom of the sidebar. */
 #sidebar-footer {
     flex: none;
     display: flex;
     align-items: center;
+    gap: 8px;
     padding: 6px 8px;
     border-top: 1px solid var(--border);
+}
+
+.app-version {
+    margin-left: auto;
+    color: var(--fg-dim);
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
 }
 
 body.sidebar-hidden #sidebar {
