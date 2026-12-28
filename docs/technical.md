@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.87**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.88**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -346,6 +346,17 @@ La caché de búsqueda, la de nodos del vecindario y los árboles de los proveed
 en memoria, no en localStorage. IndexedDB solo guarda el handle y el nombre de la
 carpeta local, en la base `tdgna`, versión 1, con el almacén `kv`.
 
+### Selector de fuente
+
+`#cfg-source-type` ofrece `local`, `gitlab` y `github`, en ese orden. `showSourcePanel()`
+sincroniza el select nativo y alterna `hidden` en `source-panel-local`,
+`source-panel-gitlab` y `source-panel-github`, de modo que solo se ve un formulario.
+Al abrir el modal se elige el `kind` del proveedor activo; si no lo hay, el de la fuente
+guardada, y como reserva `local`. Cambiar el selector solo cambia el panel visible: no
+llama a `TD.sources.set()`, no guarda una preferencia nueva y no activa la fuente hasta
+usar el botón de conexión correspondiente. Los separadores entre formularios se han
+eliminado.
+
 ### Reinicio desde ajustes
 
 La tarjeta **Restablecer configuración** está después de Apariencia e idioma y antes
@@ -468,9 +479,9 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 8. Internacionalización
 
-- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 130 claves; los
-  otros 31 tienen 82. Las claves propias de la sidebar y las nueve del reinicio están
-  solo en esos dos idiomas; las ausentes usan el valor de `en-GB`.
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 134 claves; los
+  otros 31 tienen 82. Las claves propias de la sidebar, las nueve del reinicio y las
+  cuatro del selector de fuente están solo en esos dos idiomas; las ausentes usan `en-GB`.
 - `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
   `en-GB`, devuelve la propia clave para hacer visible el fallo.
 - `TD.i18n.apply()` procesa `data-i18n` como texto, `data-i18n-title` como `title`,
@@ -489,8 +500,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.87 el valor es
-  `5fb2a5fa`, la punta v0.3.86 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.88 el valor es
+  `f72c50c0`, la punta v0.3.87 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -550,6 +561,11 @@ la marca, `aria-selected` y la clase `selected` al elegir, cerrar y reabrir; tam
 el cambio externo del select, las opciones deshabilitadas y el foco de teclado. El
 contraste del texto seleccionado es 6,134:1 en claro y 13,028:1 en oscuro.
 
+Las comprobaciones de v0.3.88 cubren los tres paneles, su exclusión mutua, el valor
+inicial desde la fuente activa o guardada, la reserva local, los cambios de selector
+sin activar ni guardar una fuente, los 33 diccionarios, los recuentos 134/82 y el
+fallback de las cuatro claves nuevas.
+
 **No se ha hecho validación visual en un navegador real**; quedan pendientes el aspecto
 del selector y del botón de reinicio, el dibujo en ambos temas y móvil, y los recorridos
 manuales de la lista anterior. Los scripts de comprobación son temporales y no forman
@@ -572,9 +588,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.87
+## 12. Deuda técnica conocida en v0.3.88
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.87:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.88:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

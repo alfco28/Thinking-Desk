@@ -1327,7 +1327,7 @@ body.mobile .note-find-count {
     padding-top: 4px;
 }
 
-/* Source picker modal: local folder, GitHub, GitLab, appearance and reset */
+/* Source picker modal: one selected source form, appearance and reset */
 .source-box {
     width: 560px;
 }
@@ -1338,21 +1338,6 @@ body.mobile .note-find-count {
     padding: 12px 14px;
     margin-top: 10px;
     background: var(--bg-alt);
-}
-
-.source-divider {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--fg-dim);
-    font-size: 12px;
-    margin: 12px 0 0;
-}
-
-.source-divider::before, .source-divider::after {
-    content: "";
-    flex: 1;
-    border-top: 1px solid var(--border);
 }
 
 /* ---------- Quickpick ---------- */

@@ -23,7 +23,9 @@ El código de `main` es la fuente de verdad si algún texto queda desactualizado
 ## Fuentes de notas
 
 El botón de engranaje de la esquina inferior izquierda de la barra lateral abre el
-modal de fuente y ajustes. La app admite tres fuentes:
+modal de fuente y ajustes. El selector **Origen de las notas** ofrece Carpeta, GitLab
+y GitHub, y muestra solo el formulario correspondiente; cambiar de opción no activa
+la fuente hasta pulsar el botón de conexión. La app admite tres fuentes:
 
 - **Carpeta local**: abre cualquier carpeta del ordenador, al estilo VS Code.
   - En Chrome/Edge usa la File System Access API: la carpeta se recuerda entre

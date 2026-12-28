@@ -7,6 +7,7 @@ TD.main = (function () {
     var allFiles = []; // every file of the active source (explorer + quickpick)
     var pendingLocal = null; // { handle, name } when a saved folder needs a fresh permission grant
     var resetDisabledStates = [];
+    var SOURCE_TYPES = ['local', 'gitlab', 'github'];
 
     function notePaths() {
         return allFiles.filter(function (f) { return /\.md$/i.test(f.path); }).map(function (f) { return f.path; });
@@ -257,6 +258,14 @@ TD.main = (function () {
         };
     }
 
+    function showSourcePanel(kind) {
+        var selectedKind = SOURCE_TYPES.indexOf(kind) === -1 ? 'local' : kind;
+        document.getElementById('cfg-source-type').value = selectedKind;
+        SOURCE_TYPES.forEach(function (type) {
+            document.getElementById('source-panel-' + type).classList.toggle('hidden', type !== selectedKind);
+        });
+    }
+
     function openSourceModal() {
         if (!TD.store.resetting) {
             hideResetConfirmation();
@@ -265,6 +274,9 @@ TD.main = (function () {
         }
         fillGithubForm();
         fillGitlabForm();
+        var activeSource = TD.sources.get();
+        var savedSource = TD.getSavedSource();
+        showSourcePanel(activeSource ? activeSource.kind : savedSource && savedSource.kind);
         document.getElementById('cfg-theme').value = TD.getTheme();
         document.getElementById('cfg-lang').value = TD.i18n.lang();
         document.getElementById('cfg-show-sizes').checked = TD.getShowSizes();
@@ -428,6 +440,9 @@ TD.main = (function () {
 
     function wireSourceModal() {
         document.getElementById('btn-source').addEventListener('click', openSourceModal);
+        document.getElementById('cfg-source-type').addEventListener('change', function (ev) {
+            showSourcePanel(ev.target.value); // Only change the visible form, not the active source.
+        });
         document.getElementById('src-close').addEventListener('click', closeSourceModal);
         document.getElementById('cfg-reset').addEventListener('click', showResetConfirmation);
         document.getElementById('cfg-reset-cancel').addEventListener('click', cancelResetConfirmation);
