@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.89**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.90**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -348,19 +348,25 @@ carpeta local, en la base `tdgna`, versión 1, con el almacén `kv`.
 
 ### Navegación del modal de ajustes
 
-`.source-box` pasa de 560 a 760 px y usa una cabecera con la cruz Lucide `close` arriba a
-la izquierda; el texto `visually-hidden` conserva el nombre accesible «Close». Debajo,
-`.settings-layout` combina una sidebar de 180 px con `.settings-content`, que desplaza su
-contenido de forma independiente. En móvil la sidebar usa 124 px y la hoja conserva el
-ancho disponible. Los selectes calculan la apertura con `.settings-content` como contenedor
-visible antes de recurrir a `.modal-box`.
+`.source-box` mantiene 760 px y ya no muestra la cabecera visible ni el texto introductorio.
+`settings-title` conserva solo un encabezado `visually-hidden` para que el `aria-labelledby`
+del `tablist` siga teniendo un nombre accesible. La cruz Lucide `close` está dentro de `.settings-sidebar`,
+pero fuera de `#settings-nav`: así el `tablist` contiene únicamente las dos pestañas y el
+botón de cierre conserva su nombre accesible «Close». `.settings-layout` combina una sidebar
+de 180 px con `.settings-content`, que desplaza su contenido de forma independiente. En
+móvil la sidebar usa 124 px y la hoja conserva el ancho disponible. Los selectes calculan
+la apertura con `.settings-content` como contenedor visible antes de recurrir a `.modal-box`.
 
 `showSettingsPanel()` alterna `source` y `settings`, sincroniza `hidden`, `aria-selected` y
 el `tabIndex` de `settings-nav-source` y `settings-nav-settings`. El panel de fuente es el
 inicial cada vez que se abre el modal; no se guarda una preferencia de navegación. Las
 pestañas implementan `tablist`/`tab`/`tabpanel`, clic y teclas de flecha, Inicio y Fin. La
 cruz sustituye al antiguo botón Cerrar inferior solo en este modal; el selector rápido
-conserva el suyo.
+conserva el suyo. `.settings-nav` agrupa las pestañas dentro de la sidebar. La tarjeta inicial del panel de
+ajustes no tiene margen superior, de modo que su borde superior coincide con el de la
+sidebar. El grid estira la sidebar y conserva la coincidencia inferior. Los `h3` de
+`.source-card` usan `display: flex`, `align-items: center` y un gap de 6 px, con el icono sin
+encoger y el texto con `line-height: 1.2`, para alinear iconos y títulos.
 
 ### Selector de fuente
 
@@ -517,8 +523,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.89 el valor es
-  `a0075f03`, la punta v0.3.88 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.90 el valor es
+  `7eace50b`, la punta v0.3.89 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -588,10 +594,16 @@ accesible, las dos pestañas, su exclusión mutua, `aria-selected`, `tabIndex`, 
 apertura siempre en fuente, cierre, conservación del botón del selector rápido, contenedor
 de los selectes, los recuentos 136/82 y su fallback.
 
-**No se ha hecho validación visual en un navegador real**; quedan pendientes la sidebar,
-la cruz, el scroll independiente, el aspecto del selector y del botón de reinicio, el
-dibujo en ambos temas y móvil, y los recorridos manuales de la lista anterior.
-Los scripts de comprobación son temporales y no forman una suite versionada del repositorio.
+Las comprobaciones de v0.3.90 cubren la ausencia del título y del texto introductorio
+visibles, el encabezado accesible oculto, la cruz dentro de la sidebar y fuera del tablist,
+la conservación de los controles, la alineación superior de las tarjetas, los encabezados
+flex, la versión, las 18 URL y las regresiones de navegación y cierre.
+
+**No se ha hecho validación visual del candidato en un navegador real**; la captura aportada
+muestra el problema anterior y quedan pendientes la alineación, la cruz dentro de
+la sidebar, los iconos y títulos, el scroll independiente, los temas, móvil y los recorridos
+manuales. Los scripts de comprobación son temporales y no forman una suite versionada del
+repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -610,9 +622,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.89
+## 12. Deuda técnica conocida en v0.3.90
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.89:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.90:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
