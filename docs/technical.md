@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.95**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.96**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -364,13 +364,16 @@ comparten `.settings-sidebar-header`, una fila flex con `align-items: center` y 
 dentro de `.settings-sidebar` pero fuera de `#settings-nav`. El título usa
 `settings.navSettings` (**Settings** / **Ajustes**), con `margin: 0`, `font-size: 15px`,
 `line-height: 1.2` y `white-space: nowrap`; la cruz se centra verticalmente en la misma fila.
-`.settings-layout` combina una sidebar de 180 px con `.settings-content`;
+`.settings-layout` combina en escritorio una sidebar de 180 px con `.settings-content`;
 `grid-template-rows: minmax(0, 1fr)` limita la fila a la altura disponible y el contenido
-desplaza de forma independiente. En móvil la sidebar usa 124 px. Los selectes calculan la
+desplaza de forma independiente. En móvil pasa a una columna con filas `auto minmax(0, 1fr)`:
+`.settings-sidebar` es una tarjeta superior en grid con la cabecera y después `#settings-nav`.
+La navegación es una fila horizontal desplazable, sin envoltura, con botones de al menos
+44 px de alto; el contenido queda debajo y conserva su scroll. Los selectes calculan la
 apertura con `.settings-content` como contenedor visible antes de recurrir a `.modal-box`.
 
 `SETTINGS_PANELS` contiene `source`, `appearance`, `explorer`, `tabs` y `reset`, en ese
-orden. La sidebar ofrece cinco opciones directas: **Note source**, **Appearance and language**,
+orden. La navegación ofrece cinco opciones directas: **Note source**, **Appearance and language**,
 **Explorer**, **Tabs** y **Reset settings**, con sus traducciones existentes. Ya no existe una
 opción genérica **Settings** como botón ni el panel `settings-panel-settings`; la clave
 `settings.navSettings` se reutiliza ahora como título visible de la sidebar, sin añadir claves.
@@ -378,7 +381,11 @@ opción genérica **Settings** como botón ni el panel `settings-panel-settings`
 `aria-selected` y `tabIndex` de los cinco botones y paneles. Un nombre desconocido vuelve a
 `source`. El panel de fuente es el inicial cada vez que se abre el modal; no se guarda una
 preferencia de navegación. La misma lista cablea los clics y el teclado: flechas, Inicio y Fin,
-incluidos los saltos circulares.
+incluidos los saltos circulares. En móvil las flechas principales son izquierda/derecha y en
+escritorio arriba/abajo; las opuestas se conservan como alias. `TD.layout.onChange()` avisa al
+cambiar el modo y `syncSettingsOrientation()` sincroniza `aria-orientation`. Al seleccionar una
+opción, `scrollSettingsTabIntoView()` ajusta solo `#settings-nav` para hacerla visible, también al
+reabrir el modal en la opción de fuente.
 
 Cada opción muestra una única tarjeta con los controles que en v0.3.91 estaban agrupados en
 **Ajustes**: apariencia e idioma (tema e idioma), explorador (tamaños, extensiones, orden y
@@ -546,8 +553,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.95 el valor es
-  `5d5ba1f`, la punta v0.3.94 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.96 el valor es
+  `89a8c264`, la punta v0.3.95 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -649,12 +656,19 @@ en el HTML, las 18 URL, la documentación y los enlaces. Una prueba de ejecució
 simulado comprueba `v0.3.95`, la actualización dinámica al cambiar `TD.version` y el caso
 sin indicador; otra comprobación estática verifica la llamada desde `TD.main.init()`.
 
-**No se ha hecho validación visual del candidato v0.3.95 en un navegador real**; quedan
-pendientes la igualdad visual de los cuatro márgenes, la posición y legibilidad reales del
-indicador de versión, la alineación del título y la cruz, las cinco opciones, las dimensiones
-constantes entre paneles, el scroll independiente, los temas, móvil, el teclado y los
-recorridos manuales. Los scripts de comprobación son temporales y no forman una suite
-versionada del repositorio.
+Las comprobaciones de v0.3.96 cubren la tarjeta superior y la fila horizontal, el marco de
+94 vh y los márgenes uniformes, los botones táctiles, la conservación del HTML y de los
+controles, la versión y las 18 URL. Las pruebas con DOM simulado ejecutan los callbacks de
+`TD.layout`, `aria-orientation`, clics, paneles excluyentes, flechas principales y alias,
+Home/End, foco y desplazamiento de la opción elegida hacia ambos lados, incluido el reingreso
+en fuente. También comprueban la sintaxis de los 17 JS, la documentación y los enlaces.
+
+**No se ha hecho validación visual del candidato v0.3.96 en un navegador real**; quedan
+pendientes la igualdad visual de los cuatro márgenes, la posición y legibilidad del indicador
+de versión, la tarjeta superior, el desplazamiento táctil y la visibilidad de las cinco
+opciones, los objetivos de 44 px, los selectes, la alineación del título y la cruz, las
+dimensiones constantes, los temas, el teclado y los recorridos manuales. Los scripts de
+comprobación son temporales y no forman una suite versionada del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -673,9 +687,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.95
+## 12. Deuda técnica conocida en v0.3.96
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.95:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.96:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

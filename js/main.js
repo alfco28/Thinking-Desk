@@ -259,16 +259,49 @@ TD.main = (function () {
         };
     }
 
+    function scrollSettingsTabIntoView(button, mobile) {
+        var horizontal = typeof mobile === 'boolean' ? mobile : TD.layout.isMobile();
+        var nav = document.getElementById('settings-nav');
+        if (!horizontal || !nav || !button) {
+            return;
+        }
+        // Scroll only the tab strip, never the page or the modal content.
+        var navRect = nav.getBoundingClientRect();
+        var buttonRect = button.getBoundingClientRect();
+        if (buttonRect.left < navRect.left) {
+            nav.scrollLeft -= navRect.left - buttonRect.left;
+        } else if (buttonRect.right > navRect.right) {
+            nav.scrollLeft += buttonRect.right - navRect.right;
+        }
+    }
+
+    function syncSettingsOrientation(mobile) {
+        var nav = document.getElementById('settings-nav');
+        if (!nav) {
+            return;
+        }
+        var horizontal = typeof mobile === 'boolean' ? mobile : TD.layout.isMobile();
+        nav.setAttribute('aria-orientation', horizontal ? 'horizontal' : 'vertical');
+        if (horizontal) {
+            scrollSettingsTabIntoView(nav.querySelector('[aria-selected="true"]'), horizontal);
+        }
+    }
+
     function showSettingsPanel(panel) {
         TD.customSelect.closeAll();
         var selectedPanel = SETTINGS_PANELS.indexOf(panel) === -1 ? 'source' : panel;
+        var selectedButton = null;
         SETTINGS_PANELS.forEach(function (name) {
             var isSelected = name === selectedPanel;
             document.getElementById('settings-panel-' + name).classList.toggle('hidden', !isSelected);
             var button = document.getElementById('settings-nav-' + name);
             button.setAttribute('aria-selected', isSelected ? 'true' : 'false');
             button.tabIndex = isSelected ? 0 : -1;
+            if (isSelected) {
+                selectedButton = button;
+            }
         });
+        scrollSettingsTabIntoView(selectedButton);
     }
 
     function showSourcePanel(kind) {
@@ -310,6 +343,8 @@ TD.main = (function () {
             reopen.classList.add('hidden');
         }
         document.getElementById('source-modal').classList.remove('hidden');
+        // The modal was hidden during panel selection, so measure again after showing it.
+        scrollSettingsTabIntoView(document.getElementById('settings-nav-source'));
     }
 
     function closeSourceModal() {
@@ -453,6 +488,8 @@ TD.main = (function () {
     }
 
     function wireSourceModal() {
+        syncSettingsOrientation();
+        TD.layout.onChange(syncSettingsOrientation);
         document.getElementById('btn-source').addEventListener('click', openSourceModal);
         SETTINGS_PANELS.forEach(function (name) {
             document.getElementById('settings-nav-' + name).addEventListener('click', function () {
@@ -467,9 +504,15 @@ TD.main = (function () {
                 return;
             }
             var next = null;
-            if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') {
+            var horizontal = TD.layout.isMobile();
+            var forwardKey = horizontal ? 'ArrowRight' : 'ArrowDown';
+            var backwardKey = horizontal ? 'ArrowLeft' : 'ArrowUp';
+            var alternateForwardKey = horizontal ? 'ArrowDown' : 'ArrowRight';
+            var alternateBackwardKey = horizontal ? 'ArrowUp' : 'ArrowLeft';
+            // Primary arrows follow the orientation; opposite arrows remain as aliases.
+            if (ev.key === forwardKey || ev.key === alternateForwardKey) {
                 next = (current + 1) % SETTINGS_PANELS.length;
-            } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
+            } else if (ev.key === backwardKey || ev.key === alternateBackwardKey) {
                 next = (current - 1 + SETTINGS_PANELS.length) % SETTINGS_PANELS.length;
             } else if (ev.key === 'Home') {
                 next = 0;

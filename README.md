@@ -24,10 +24,10 @@ El código de `main` es la fuente de verdad si algún texto queda desactualizado
 
 El botón de engranaje de la esquina inferior izquierda de la barra lateral abre el
 modal de fuente y ajustes, con un tamaño constante que no depende del panel visible.
-Su barra lateral ofrece cinco opciones directas: **Origen de las notas**,
+Su navegación ofrece cinco opciones directas: **Origen de las notas**,
 **Apariencia e idioma**, **Explorador**, **Pestañas** y **Restablecer configuración**.
 No muestra texto introductorio; la cruz y el título **Ajustes** están juntos en la
-barra lateral. El marco deja 18 px de separación uniforme en los cuatro lados
+cabecera. El marco deja 18 px de separación uniforme en los cuatro lados
 (14 px en móvil), sin el antiguo espacio adicional a la derecha.
 El contenido se desplaza de forma independiente dentro del marco, que conserva las
 mismas dimensiones al cambiar de opción. En **Origen de las notas**, el selector de
@@ -166,7 +166,11 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
 - **Móvil**: con un ancho de hasta 900 px, o puntero táctil en vertical, la barra
   lateral se superpone a todo el ancho y está oculta por defecto si no hay preferencia
   guardada. Se cierra al abrir una nota y los modales se abren como hoja inferior;
-  el de fuente y ajustes conserva una altura del 94 vh en todos sus paneles.
+  el de fuente y ajustes conserva una altura del 94 vh en todos sus paneles. Su
+  navegación pasa a una tarjeta superior con la cabecera y una fila horizontal
+  desplazable para las cinco opciones, con botones de al menos 44 px de alto. El
+  contenido queda debajo con scroll independiente; la opción elegida se pone a la
+  vista y las flechas y `aria-orientation` se adaptan a la disposición.
 
 ## Publicar en GitHub Pages
 

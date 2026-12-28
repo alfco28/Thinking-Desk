@@ -1916,17 +1916,39 @@ body.mobile .source-box {
 }
 
 body.mobile .settings-layout {
-    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     gap: 10px;
 }
 
 body.mobile .settings-sidebar {
-    padding: 4px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    max-height: none;
+    overflow: hidden;
+    padding: 6px;
+}
+
+body.mobile .settings-nav {
+    flex-direction: row;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    padding: 2px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
 }
 
 body.mobile .settings-nav button {
-    padding: 8px 6px;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 8px 12px;
     font-size: 12px;
+    text-align: center;
+    white-space: nowrap;
 }
 
 /* Graph canvas and the floating panel menu adapt to touch. */

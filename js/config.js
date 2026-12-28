@@ -131,9 +131,10 @@ TD.store.remove('tdgna_accent');
 
 // Layout mode: "mobile" for phones and portrait tablets, "desktop" for anything
 // else (landscape tablets, laptops, desktop computers). It drives the body.mobile
-// class and the default sidebar visibility.
+// class, the default sidebar visibility and orientation-specific controls.
 TD.layout = (function () {
     var mq = null;
+    var changeCallbacks = [];
     function query() {
         if (!mq && window.matchMedia) {
             // Narrow screens (phones, even in landscape) or a coarse pointer in
@@ -147,7 +148,23 @@ TD.layout = (function () {
         return !!(q && q.matches);
     }
     function apply() {
-        document.body.classList.toggle('mobile', isMobile());
+        var mobile = isMobile();
+        document.body.classList.toggle('mobile', mobile);
+        // Copy the list so a callback can unsubscribe without skipping the next one.
+        changeCallbacks.slice().forEach(function (callback) {
+            callback(mobile);
+        });
+    }
+    function onChange(callback) {
+        if (typeof callback !== 'function') {
+            return function () {};
+        }
+        changeCallbacks.push(callback);
+        return function () {
+            changeCallbacks = changeCallbacks.filter(function (registered) {
+                return registered !== callback;
+            });
+        };
     }
     function init() {
         apply();
@@ -158,7 +175,7 @@ TD.layout = (function () {
             q.addListener(apply); // older Safari
         }
     }
-    return { isMobile: isMobile, apply: apply, init: init };
+    return { isMobile: isMobile, apply: apply, init: init, onChange: onChange };
 })();
 
 TD.getSidebarVisible = function () {
@@ -417,4 +434,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.95';
+TD.version = '0.3.96';
