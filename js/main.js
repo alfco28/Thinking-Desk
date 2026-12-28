@@ -8,7 +8,7 @@ TD.main = (function () {
     var pendingLocal = null; // { handle, name } when a saved folder needs a fresh permission grant
     var resetDisabledStates = [];
     var SOURCE_TYPES = ['local', 'gitlab', 'github'];
-    var SETTINGS_PANELS = ['source', 'settings'];
+    var SETTINGS_PANELS = ['source', 'appearance', 'explorer', 'tabs', 'reset'];
 
     function notePaths() {
         return allFiles.filter(function (f) { return /\.md$/i.test(f.path); }).map(function (f) { return f.path; });
@@ -260,6 +260,7 @@ TD.main = (function () {
     }
 
     function showSettingsPanel(panel) {
+        TD.customSelect.closeAll();
         var selectedPanel = SETTINGS_PANELS.indexOf(panel) === -1 ? 'source' : panel;
         SETTINGS_PANELS.forEach(function (name) {
             var isSelected = name === selectedPanel;
@@ -453,11 +454,10 @@ TD.main = (function () {
 
     function wireSourceModal() {
         document.getElementById('btn-source').addEventListener('click', openSourceModal);
-        document.getElementById('settings-nav-source').addEventListener('click', function () {
-            showSettingsPanel('source');
-        });
-        document.getElementById('settings-nav-settings').addEventListener('click', function () {
-            showSettingsPanel('settings');
+        SETTINGS_PANELS.forEach(function (name) {
+            document.getElementById('settings-nav-' + name).addEventListener('click', function () {
+                showSettingsPanel(name);
+            });
         });
         document.getElementById('settings-nav').addEventListener('keydown', function (ev) {
             var current = SETTINGS_PANELS.findIndex(function (name) {

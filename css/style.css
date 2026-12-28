@@ -1327,11 +1327,13 @@ body.mobile .note-find-count {
     padding-top: 4px;
 }
 
-/* Source picker modal: navigation sidebar and scrollable panels */
+/* Source picker modal: fixed frame, navigation sidebar and scrollable panels */
 .source-box {
     display: flex;
     flex-direction: column;
     width: 760px;
+    height: min(720px, 88vh);
+    max-height: 88vh;
     overflow: hidden;
 }
 
@@ -1351,6 +1353,7 @@ body.mobile .note-find-count {
     display: grid;
     flex: 1 1 auto;
     grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 16px;
     min-height: 0;
     overflow: hidden;
@@ -1360,6 +1363,7 @@ body.mobile .note-find-count {
     display: flex;
     flex-direction: column;
     align-self: stretch;
+    min-height: 0;
     gap: 4px;
     max-height: 100%;
     overflow-y: auto;
@@ -1880,6 +1884,8 @@ body.mobile .modal-box {
 }
 
 body.mobile .source-box {
+    height: 94vh;
+    max-height: 94vh;
     padding: 14px 12px;
 }
 

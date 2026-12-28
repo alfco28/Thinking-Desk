@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.91**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.92**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -348,29 +348,35 @@ carpeta local, en la base `tdgna`, versión 1, con el almacén `kv`.
 
 ### Navegación del modal de ajustes
 
-`.source-box` mantiene 760 px y ya no muestra la cabecera visible ni el texto introductorio.
-`settings-title` conserva solo un encabezado `visually-hidden` para que el `aria-labelledby`
-del `tablist` siga teniendo un nombre accesible. La cruz Lucide `close` está dentro de `.settings-sidebar`,
-pero fuera de `#settings-nav`: así el `tablist` contiene únicamente las dos pestañas y el
-botón de cierre conserva su nombre accesible «Close». `.settings-layout` combina una sidebar
-de 180 px con `.settings-content`, que desplaza su contenido de forma independiente. En
-móvil la sidebar usa 124 px y la hoja conserva el ancho disponible. Los selectes calculan
-la apertura con `.settings-content` como contenedor visible antes de recurrir a `.modal-box`.
+`.source-box` mantiene 760 px de ancho y tiene una altura de `min(720px, 88vh)`, con
+`max-width: 92vw` y `max-height: 88vh`: el marco no cambia según el panel ni su contenido.
+En móvil pasa a `height: 94vh` y `max-height: 94vh`, conservando la hoja inferior. Estos
+tamaños solo se aplican al modal de fuente y ajustes, no al selector rápido ni a la búsqueda.
+`settings-title` conserva un encabezado `visually-hidden` para dar nombre accesible al
+`tablist`. La cruz Lucide `close` está dentro de `.settings-sidebar`, pero fuera de
+`#settings-nav`. `.settings-layout` combina una sidebar de 180 px con `.settings-content`;
+`grid-template-rows: minmax(0, 1fr)` limita la fila a la altura disponible y el contenido
+desplaza de forma independiente. En móvil la sidebar usa 124 px. Los selectes calculan la
+apertura con `.settings-content` como contenedor visible antes de recurrir a `.modal-box`.
 
-`showSettingsPanel()` alterna `source` y `settings`, sincroniza `hidden`, `aria-selected` y
-el `tabIndex` de `settings-nav-source` y `settings-nav-settings`. El panel de fuente es el
-inicial cada vez que se abre el modal; no se guarda una preferencia de navegación. Las
-pestañas implementan `tablist`/`tab`/`tabpanel`, clic y teclas de flecha, Inicio y Fin. La
-cruz sustituye al antiguo botón Cerrar inferior solo en este modal; el selector rápido
-conserva el suyo. `.settings-nav` agrupa las pestañas dentro de la sidebar. El panel
-**Ajustes** contiene cuatro `<section class="source-card settings-section">` con
-`aria-labelledby`: apariencia e idioma (tema e idioma), explorador (tamaños, extensiones,
-orden y archivos ocultos), pestañas (posición de la cruz) y restablecimiento. La primera
-tarjeta no tiene margen superior, de modo que su borde superior coincide con el de la
-sidebar; las siguientes conservan la separación de 10 px. El grid estira la sidebar hasta
-el final del contenido. Los `h3` de `.source-card` usan `display: flex`, `align-items: center`
-y un gap de 6 px, con el icono sin encoger y el texto con `line-height: 1.2`, para alinear
-iconos y títulos.
+`SETTINGS_PANELS` contiene `source`, `appearance`, `explorer`, `tabs` y `reset`, en ese
+orden. La sidebar ofrece cinco opciones directas: **Note source**, **Appearance and language**,
+**Explorer**, **Tabs** y **Reset settings**, con sus traducciones existentes. Ya no existe una
+opción genérica **Settings** ni el panel `settings-panel-settings`; la clave
+`settings.navSettings` se conserva en los diccionarios para no alterarlos sin necesidad.
+`showSettingsPanel()` cierra los selectes personalizados y sincroniza `hidden`,
+`aria-selected` y `tabIndex` de los cinco botones y paneles. Un nombre desconocido vuelve a
+`source`. El panel de fuente es el inicial cada vez que se abre el modal; no se guarda una
+preferencia de navegación. La misma lista cablea los clics y el teclado: flechas, Inicio y Fin,
+incluidos los saltos circulares.
+
+Cada opción muestra una única tarjeta con los controles que en v0.3.91 estaban agrupados en
+**Ajustes**: apariencia e idioma (tema e idioma), explorador (tamaños, extensiones, orden y
+archivos ocultos), pestañas (posición de la cruz) y restablecimiento. Las cuatro tarjetas
+conservan sus encabezados, iconos, ID y contenido. La primera tarjeta de cada panel no tiene
+margen superior; `.settings-content` y la sidebar pueden desplazar su contenido sin modificar
+el marco. Los `h3` conservan `display: flex`, `align-items: center`, gap de 6 px, icono sin
+encoger y texto con `line-height: 1.2`.
 
 ### Selector de fuente
 
@@ -385,9 +391,10 @@ eliminado.
 
 ### Reinicio desde ajustes
 
-La sección **Restablecer configuración** está dentro del panel **Ajustes**, después de
-**Pestañas**. El primer botón solo muestra una confirmación en línea; Cancelar o
-Escape cierran esa confirmación sin borrar nada y devuelven el foco al botón inicial.
+La sección **Restablecer configuración** tiene su propio panel, accesible mediante la
+opción **Reset settings** de la sidebar después de **Tabs**. El primer botón solo muestra una
+confirmación en línea; Cancelar o Escape cierran esa confirmación sin borrar nada y devuelven
+el foco al botón inicial.
 
 Al confirmar, `resetSettings()` ejecuta esta secuencia:
 
@@ -527,8 +534,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.91 el valor es
-  `1d8a0d3b`, la punta v0.3.90 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.92 el valor es
+  `1d99fd64`, la punta v0.3.91 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -608,10 +615,16 @@ accesibles, la conservación de los controles y de los IDs anteriores, la distri
 los ajustes, los recuentos 138/82 y su fallback, la versión, las 18 URL y las regresiones
 de navegación y cierre.
 
-**No se ha hecho validación visual del candidato v0.3.91 en un navegador real**; quedan
-pendientes la separación visual de las tarjetas, el scroll independiente, los temas, móvil
-y los recorridos manuales. Los scripts de comprobación son temporales y no forman una suite
-versionada del repositorio.
+Las comprobaciones de v0.3.92 cubren las cinco opciones directas de la sidebar, sus
+cinco paneles excluyentes, la conservación de las cuatro tarjetas y de todos los controles,
+la navegación por clic y teclado, el cierre de selectes al cambiar de panel, la apertura
+siempre en fuente, la confirmación y cancelación del reinicio, el marco de tamaño constante,
+la fila de grid limitada, la versión, las 18 URL y la documentación.
+
+**No se ha hecho validación visual del candidato v0.3.92 en un navegador real**; quedan
+pendientes las cinco opciones, las dimensiones constantes entre paneles, el scroll
+independiente, los temas, móvil, el teclado y los recorridos manuales. Los scripts de
+comprobación son temporales y no forman una suite versionada del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -630,9 +643,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.91
+## 12. Deuda técnica conocida en v0.3.92
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.91:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.92:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

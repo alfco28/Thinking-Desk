@@ -23,14 +23,14 @@ El código de `main` es la fuente de verdad si algún texto queda desactualizado
 ## Fuentes de notas
 
 El botón de engranaje de la esquina inferior izquierda de la barra lateral abre el
-modal de fuente y ajustes, más amplio y con una barra lateral de dos secciones:
-**Origen de las notas** y **Ajustes**. No muestra título ni texto introductorio; la cruz
-está dentro de la barra lateral. La primera tarjeta de contenido comparte su borde
-superior con la sidebar, que se estira hasta el final del contenido. **Ajustes** divide
-sus controles en cuatro secciones temáticas: **Apariencia e idioma**, **Explorador**,
-**Pestañas** y **Restablecer configuración**. En la primera sección, el selector
-**Origen de las notas** ofrece Carpeta, GitLab y GitHub, y muestra solo el formulario
-correspondiente; cambiar de opción no activa la fuente hasta pulsar el botón de conexión.
+modal de fuente y ajustes, con un tamaño constante que no depende del panel visible.
+Su barra lateral ofrece cinco opciones directas: **Origen de las notas**,
+**Apariencia e idioma**, **Explorador**, **Pestañas** y **Restablecer configuración**.
+No muestra título ni texto introductorio; la cruz está dentro de la barra lateral.
+El contenido se desplaza de forma independiente dentro del marco, que conserva las
+mismas dimensiones al cambiar de opción. En **Origen de las notas**, el selector de
+fuente ofrece Carpeta, GitLab y GitHub, y muestra solo el formulario correspondiente;
+cambiar de opción no activa la fuente hasta pulsar el botón de conexión.
 La app admite tres fuentes:
 
 - **Carpeta local**: abre cualquier carpeta del ordenador, al estilo VS Code.
@@ -162,7 +162,8 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   localStorage se comparte entre ellas.
 - **Móvil**: con un ancho de hasta 900 px, o puntero táctil en vertical, la barra
   lateral se superpone a todo el ancho y está oculta por defecto si no hay preferencia
-  guardada. Se cierra al abrir una nota y los modales se abren como hoja inferior.
+  guardada. Se cierra al abrir una nota y los modales se abren como hoja inferior;
+  el de fuente y ajustes conserva una altura del 94 vh en todos sus paneles.
 
 ## Publicar en GitHub Pages
 
