@@ -109,11 +109,12 @@ TD.explorer = (function () {
     }
 
     function renderRow(node, container, open) {
+        var wrapper = document.createElement('div');
+        wrapper.className = 'exp-node';
+        wrapper.setAttribute('role', 'none');
         var row = document.createElement('div');
         row.className = 'exp-row ' + node.type;
         row.setAttribute('role', 'treeitem');
-        var toggle = document.createElement('span');
-        toggle.className = 'exp-toggle';
         var icon = document.createElement('span');
         icon.className = 'exp-icon';
         var name = document.createElement('span');
@@ -125,16 +126,15 @@ TD.explorer = (function () {
         var size = document.createElement('span');
         size.className = 'exp-size';
         size.textContent = formatSize(node.type === 'file' ? (node.file ? node.file.size : 0) : (node.size || 0));
-        row.appendChild(toggle);
         row.appendChild(icon);
         row.appendChild(name);
         row.appendChild(size);
 
         if (node.type === 'dir') {
             var isOpen = open.has(node.relPath);
-            toggle.innerHTML = TD.icons.chevron;
             icon.innerHTML = isOpen ? TD.icons.folderOpen : TD.icons.folder;
             row.classList.toggle('open', isOpen);
+            row.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             row.addEventListener('click', function () {
                 if (isOpen) {
                     open.delete(node.relPath);
@@ -144,14 +144,15 @@ TD.explorer = (function () {
                 saveOpenFolders(open);
                 render(files);
             });
-            container.appendChild(row);
+            wrapper.appendChild(row);
             if (isOpen) {
                 var children = document.createElement('div');
                 children.className = 'exp-children';
+                children.setAttribute('role', 'group');
                 node.children.forEach(function (child) {
                     renderRow(child, children, open);
                 });
-                container.appendChild(children);
+                wrapper.appendChild(children);
             }
         } else {
             var isMd = /\.md$/i.test(node.name);
@@ -164,8 +165,9 @@ TD.explorer = (function () {
                     TD.tabs.openNote(node.relPath);
                 });
             }
-            container.appendChild(row);
+            wrapper.appendChild(row);
         }
+        container.appendChild(wrapper);
     }
 
     function render(fileList) {

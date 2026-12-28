@@ -77,10 +77,14 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   desde `TD.version`. En escritorio se puede cambiar la anchura arrastrando el borde
   derecho; un doble clic restaura los 250 px.
 - **Explorador**: árbol de archivos con carpetas plegables, líneas de árbol y tamaños
-  acumulados. Solo los archivos `.md` se abren desde el árbol. Los ajustes permiten
-  mostrar u ocultar tamaños y extensiones, cambiar el orden (carpetas primero, mixto,
-  archivos primero, extensión o tamaño) y mostrar u ocultar los dotfiles, incluido su contenido.
-  Los tamaños, las extensiones y los archivos ocultos están desactivados por defecto.
+  acumulados. Las carpetas no llevan flecha: solo su icono abierto o cerrado indica
+  el estado y las filas ganan espacio a la izquierda. Una guía en L llega a cada
+  hijo dentro de la propia indentación, sin añadir otra columna. Solo los archivos
+  `.md` se abren desde el árbol. Los ajustes permiten mostrar u ocultar tamaños y
+  extensiones, cambiar el orden (carpetas primero, mixto, archivos primero,
+  extensión o tamaño) y mostrar u ocultar los dotfiles, incluido su contenido.
+  Los tamaños, las extensiones y los archivos ocultos están desactivados por
+  defecto.
   Al ocultar las extensiones, también dejan de verse en los títulos de las pestañas
   y en el nombre de la nota activa del vecindario.
 - **Vecindario de la nota activa**: vista lateral siempre dirigida que reutiliza el

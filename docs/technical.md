@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.96**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.97**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -457,6 +457,16 @@ El reinicio borra los tokens del navegador, pero no los revoca en GitHub o GitLa
 - En escritorio, la sidebar parte de 250 px. Al arrastrar, el mínimo es 160 px y el
   tope se calcula como `max(200, min(560, 60 % del ancho de ventana))`; doble clic
   restaura el valor inicial.
+- El explorador envuelve cada elemento en `.exp-node` con `role="none"`; la fila conserva
+  `role="treeitem"` y las colecciones anidadas usan `.exp-children` con `role="group"`.
+  Desaparece `.exp-toggle`: `.exp-icon` es el primer hijo de la fila y solo el icono
+  `folder`/`folderOpen` comunica visualmente el estado, también expuesto como
+  `aria-expanded` en las carpetas. `.exp-node` aporta 6 px de padding izquierda y las filas
+  eliminan su margin izquierda. Las guías son pseudo-elementos dentro de esa indentación:
+  `::before` dibuja la L y `::after` prolonga la vertical en los hermanos no últimos.
+  En escritorio, `--exp-row-mid: 11px`, `--exp-branch-width: 14px` y sangría de hijos de
+  15 px; en móvil son 16 px, 16 px y 17 px por el padding horizontal de 10 px. La vertical
+  coincide con el centro del icono padre y la horizontal termina en el borde del icono hijo.
 - Las pestañas no se encogen (`flex: 0 0 auto`) y tienen un máximo de 320 px. La tira
   usa `overflow: hidden`: desde la primera pestaña cortada, todas se ocultan y quedan
   accesibles en el menú de desbordamiento.
@@ -553,8 +563,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.96 el valor es
-  `89a8c264`, la punta v0.3.95 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.97 el valor es
+  `a81ddc7f`, la punta v0.3.96 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -663,11 +673,18 @@ controles, la versión y las 18 URL. Las pruebas con DOM simulado ejecutan los c
 Home/End, foco y desplazamiento de la opción elegida hacia ambos lados, incluido el reingreso
 en fuente. También comprueban la sintaxis de los 17 JS, la documentación y los enlaces.
 
-**No se ha hecho validación visual del candidato v0.3.96 en un navegador real**; quedan
-pendientes la igualdad visual de los cuatro márgenes, la posición y legibilidad del indicador
-de versión, la tarjeta superior, el desplazamiento táctil y la visibilidad de las cinco
-opciones, los objetivos de 44 px, los selectes, la alineación del título y la cruz, las
-dimensiones constantes, los temas, el teclado y los recorridos manuales. Los scripts de
+Las comprobaciones de v0.3.97 cubren la ausencia de flechas, el icono como primer hijo, los
+roles de árbol, `aria-expanded`, la apertura y cierre persistentes, las notas Markdown, los
+archivos deshabilitados, los tamaños, los filtros y la geometría de las guías en escritorio
+y móvil. El DOM simulado recorre carpetas y notas anidadas; las pruebas estáticas comprueban
+que la vertical coincide con el centro del icono padre y que la rama termina en el icono hijo.
+También se repiten la sintaxis de los 17 JS, la versión, las 18 URL, la documentación y los
+enlaces, además de regresiones de márgenes, versión visible y navegación móvil.
+
+**No se ha hecho validación visual del candidato v0.3.97 en un navegador real**; quedan
+pendientes la igualdad visual de los cuatro márgenes, el indicador de versión, la tarjeta
+móvil y su desplazamiento, la alineación y continuidad reales de las guías del explorador,
+los iconos abierto/cerrado, los temas, los recorridos táctiles y el teclado. Los scripts de
 comprobación son temporales y no forman una suite versionada del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
@@ -687,9 +704,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.96
+## 12. Deuda técnica conocida en v0.3.97
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.96:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.97:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

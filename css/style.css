@@ -195,16 +195,6 @@ html, body {
     height: 15px;
 }
 
-.exp-toggle svg {
-    width: 10px;
-    height: 10px;
-    transition: transform 0.12s ease;
-}
-
-.exp-row.open .exp-toggle svg {
-    transform: rotate(90deg);
-}
-
 .tab-icon svg {
     width: 14px;
     height: 14px;
@@ -237,6 +227,8 @@ html, body {
 }
 
 #explorer {
+    --exp-row-mid: 11px;
+    --exp-branch-width: 14px;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -386,6 +378,11 @@ body.sidebar-resizing {
     opacity: 0.45;
 }
 
+.exp-node {
+    position: relative;
+    padding-left: 6px;
+}
+
 .exp-row {
     display: flex;
     align-items: center;
@@ -393,7 +390,7 @@ body.sidebar-resizing {
     padding: 3px 8px;
     cursor: pointer;
     border-radius: 5px;
-    margin: 0 6px;
+    margin: 0 6px 0 0;
     user-select: none;
     white-space: nowrap;
     overflow: hidden;
@@ -407,13 +404,6 @@ body.sidebar-resizing {
 .exp-row.disabled {
     opacity: 0.45;
     cursor: default;
-}
-
-.exp-toggle {
-    width: 14px;
-    font-size: 9px;
-    color: var(--fg-dim);
-    flex: none;
 }
 
 .exp-icon {
@@ -440,9 +430,33 @@ body.hide-sizes .exp-size {
 }
 
 .exp-children {
-    margin-left: 13px;
-    padding-left: 10px;
+    margin-left: 15px;
+    padding-left: 0;
+    border-left: 0;
+}
+
+.exp-children > .exp-node::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    width: var(--exp-branch-width);
+    height: var(--exp-row-mid);
     border-left: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    pointer-events: none;
+}
+
+.exp-children > .exp-node:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: var(--exp-row-mid);
+    bottom: 0;
+    left: 0;
+    border-left: 1px solid var(--border);
+    pointer-events: none;
 }
 
 .exp-empty {
@@ -1886,9 +1900,18 @@ body.mobile #tabbar .icon-btn {
     height: 32px;
 }
 
+body.mobile #explorer {
+    --exp-row-mid: 16px;
+    --exp-branch-width: 16px;
+}
+
+body.mobile .exp-children {
+    margin-left: 17px;
+}
+
 body.mobile .exp-row {
     padding: 8px 10px;
-    margin: 0 4px;
+    margin: 0 4px 0 0;
 }
 
 body.mobile .qp-row {
