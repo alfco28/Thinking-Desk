@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.83**, revisada el 24-12-2026.
+> **Versión documentada: 0.3.84**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -343,7 +343,43 @@ volver a utilizarse. El acento actual se define solo en CSS.
 
 La caché de búsqueda, la de nodos del vecindario y los árboles de los proveedores son
 en memoria, no en localStorage. IndexedDB solo guarda el handle y el nombre de la
-carpeta local.
+carpeta local, en la base `tdgna`, versión 1, con el almacén `kv`.
+
+### Reinicio desde ajustes
+
+La tarjeta **Restablecer configuración** está después de Apariencia e idioma y antes
+del botón Cerrar. El primer botón solo muestra una confirmación en línea; Cancelar o
+Escape cierran esa confirmación sin borrar nada y devuelven el foco al botón inicial.
+
+Al confirmar, `resetSettings()` ejecuta esta secuencia:
+
+1. Activa `TD.store.resetting` y deshabilita todos los controles del modal, guardando
+   sus estados anteriores para restaurarlos si hay un error.
+2. `TD.store.clearAppData()` enumera primero las claves y después elimina únicamente
+   las que empiezan por `tdgna_`. No usa `localStorage.clear()`: se conservan las claves
+   de otras aplicaciones en el mismo origen y, por supuesto, las de otros orígenes.
+   Se borran fuente, configuraciones, tokens, pestañas, carpetas abiertas, preferencias,
+   la clave obsoleta `tdgna_accent` si existe y todas las cachés `tdgna_file_…`.
+3. `TD.sources.clearLocalPersistence()` solicita `indexedDB.deleteDatabase('tdgna')`.
+   Las conexiones se cierran al terminar cada transacción y en `onversionchange`.
+   `idbSet()` e `idbGet()` comprueban el indicador de reinicio antes y después de
+   esperar la apertura, y `TD.store.set()` ignora escrituras mientras está activo.
+   Así, una operación asíncrona tardía de esta pestaña no puede recrear los datos
+   borrados.
+4. Si otra pestaña bloquea el borrado, la petición sigue pendiente y se muestra un
+   aviso para cerrar las otras pestañas de Thinking Desk. No se anuncia éxito ni se
+   recarga hasta que el navegador completa la eliminación.
+5. Si todo termina bien, `window.location.replace(window.location.pathname)` recarga
+   sin query string ni fragmento. No se reactiva una fuente de los parámetros de URL
+   y se muestran los valores iniciales. Si hay un error, se restauran los controles y
+   se advierte de que el borrado puede ser parcial; no se afirma que todo se eliminó.
+
+`localStorage` se comparte entre pestañas del mismo origen. La tarjeta recomienda
+cerrar las otras pestañas de Thinking Desk antes de confirmar porque una pestaña con
+una versión antigua podría escribir datos después del borrado; el indicador de
+reinicio solo bloquea las escrituras de la pestaña donde se confirma.
+
+El reinicio borra los tokens del navegador, pero no los revoca en GitHub o GitLab.
 
 ## 7. Interfaz, tema y comportamiento adaptable
 
@@ -391,6 +427,9 @@ carpeta local.
   cancela si antes se supera un movimiento de 12 px.
 - El modo móvil se activa con `(max-width: 900px), (orientation: portrait) and (pointer: coarse)`.
   La sidebar se superpone y los modales pasan a hoja inferior.
+- El reinicio usa botones `.danger-button` con foco visible, confirmación `role="group"`
+  y estado `role="status"` con `aria-live="polite"`. El foco inicial de la confirmación
+  va a Cancelar. Durante el borrado se deshabilitan los controles del modal.
 
 ### Paleta
 
@@ -410,6 +449,8 @@ atributo `data-theme`; en los otros modos lo fija a `light` o `dark`.
 | `--active-tab` | `#ffffff` | `#493625` |
 | `--accent` | `#9c4a28` | `#ffedd5` |
 | `--accent-fg` | `#ffffff` | `#35231a` |
+| `--danger` | `#c0392b` | `#ff7a6b` |
+| `--danger-fg` | `#ffffff` | `#35231a` |
 | `--toggle-off` | `#ffedd5` | `#945424` |
 | `--hit-bg` | `#fef3c7` | `#945424` |
 
@@ -419,9 +460,9 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 8. Internacionalización
 
-- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 121 claves; los
-  otros 31 tienen 82. Las ocho claves nuevas de la sidebar están en esos dos idiomas y
-  las claves ausentes usan el valor de `en-GB`.
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 130 claves; los
+  otros 31 tienen 82. Las claves propias de la sidebar y las nueve del reinicio están
+  solo en esos dos idiomas; las ausentes usan el valor de `en-GB`.
 - `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
   `en-GB`, devuelve la propia clave para hacer visible el fallo.
 - `TD.i18n.apply()` procesa `data-i18n` como texto, `data-i18n-title` como `title`,
@@ -440,8 +481,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.83 el valor es
-  `082984cc`, la punta v0.3.82 previa a esta corrección.
+  punta de `main` anterior al commit que se está preparando. En v0.3.84 el valor es
+  `ad75f59c`, la punta v0.3.83 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -462,7 +503,10 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    nuevo valor de caché.
 5. Comprobar que los enlaces relativos de README y documentación apuntan a archivos
    existentes.
-6. Probar manualmente los flujos afectados: fuentes, enlaces y medios, pestañas,
+6. En el reinicio, comprobar Cancelar y Escape, borrado selectivo con una clave ajena
+   centinela, desaparición de la base `tdgna`, bloqueo entre dos pestañas, recuperación
+   ante error y recarga sin parámetros con los valores iniciales.
+7. Probar manualmente los flujos afectados: fuentes, enlaces y medios, pestañas,
    búsqueda global y en la nota (Cmd/Ctrl+K, Cmd/Ctrl+F, Enter, Mayús+Enter y Esc),
    menú de nueva pestaña (Cmd/Ctrl+T, si el navegador entrega el evento), grafo
    (ambos tipos, cambio sin recargar, puntas, reciprocidad, autoenlaces, etiquetas y
@@ -470,7 +514,7 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    salientes, subgrafo inducido, reciprocidad, autoenlaces, cambio de raíz, recarga,
    caché, pie visible en ambos modos), exportación (submenú, Markdown/HTML/JSON,
    descarga y errores), selects, persistencia, temas y móvil.
-7. Después del push, leer el commit y los archivos remotos para verificar contenido,
+8. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
 
 Las ocho comprobaciones estáticas y funcionales, los cinco grupos de montaje con DOM y
@@ -487,10 +531,16 @@ v0.3.83 restaura el catálogo íntegro mediante lectura por bloques, comprueba s
 longitud y sintaxis y contrasta después cada archivo publicado con el candidato local.
 No cambia el comportamiento funcional de la sidebar.
 
+Las 27 comprobaciones de v0.3.84 cubren el borrado selectivo, el bloqueo de
+escrituras, las conexiones de IndexedDB, los caminos de éxito, error y bloqueo, la
+confirmación, Cancelar y Escape, la navegación sin parámetros, los diccionarios, la
+estructura HTML/CSS, los contrastes y los valores iniciales. Son pruebas estáticas y
+funcionales con almacenes y DOM simulados, no una suite versionada del repositorio.
+
 **No se ha hecho validación visual en un navegador real**; quedan pendientes el aspecto
-del selector, el dibujo en ambos temas y móvil, y los recorridos manuales de la lista
-anterior. Los scripts de comprobación son temporales y no forman una suite versionada
-del repositorio.
+del selector y del botón de reinicio, el dibujo en ambos temas y móvil, y los recorridos
+manuales de la lista anterior. Los scripts de comprobación son temporales y no forman
+una suite versionada del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -509,9 +559,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.83
+## 12. Deuda técnica conocida en v0.3.84
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.83:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.84:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
@@ -527,6 +577,7 @@ Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.
 - `<html lang="es">` es estático y `TD.i18n.apply()` no actualiza el atributo `lang`
   al cambiar de idioma.
 - No existe una suite automatizada versionada ni validación visual real automatizada.
-  Las comprobaciones de v0.3.83 son scripts temporales estáticos y funcionales, con DOM
-  y D3 simulados en el montaje y motor D3 real solo para las fuerzas; la revisión visual
-  en navegador queda pendiente, como se describe en la sección 10.
+  Las 27 comprobaciones de v0.3.84 son scripts temporales estáticos y funcionales con
+  almacenes y DOM simulados. Las pruebas con D3 real citadas arriba corresponden a
+  v0.3.83; la revisión visual en navegador queda pendiente, como se describe en la
+  sección 10.

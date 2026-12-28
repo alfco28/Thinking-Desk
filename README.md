@@ -142,7 +142,14 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
 - **Ajustes**: tema automático, claro u oscuro; 33 idiomas con inglés británico por
   defecto; tamaños y orden del explorador; extensiones en el explorador, los títulos de
   las pestañas y el rótulo del vecindario; dotfiles; y lado del botón de cerrar. El
-  color de énfasis es fijo y acorde con la paleta, no configurable.
+  color de énfasis es fijo y acorde con la paleta, no configurable. **Restablecer
+  configuración** pide confirmación y devuelve la app a su estado inicial: borra solo
+  las claves `tdgna_` de localStorage y la base IndexedDB `tdgna`, incluidas fuentes,
+  tokens, pestañas, preferencias, caché de notas y carpeta local recordada. Bloquea
+  escrituras tardías de esta pestaña durante el borrado y recarga sin parámetros de
+  fuente. No toca los datos de otras aplicaciones, ni siquiera las que comparten el
+  mismo origen. Antes de confirmar, cierra las otras pestañas de Thinking Desk porque
+  localStorage se comparte entre ellas.
 - **Móvil**: con un ancho de hasta 900 px, o puntero táctil en vertical, la barra
   lateral se superpone a todo el ancho y está oculta por defecto si no hay preferencia
   guardada. Se cierra al abrir una nota y los modales se abren como hoja inferior.
@@ -207,7 +214,8 @@ README.md           guía de uso y publicación
   se bloquean las imágenes externas. Solo se usa almacenamiento del propio navegador.
 - Los tokens se guardan en localStorage. Usa siempre el permiso mínimo necesario
   (`contents: read` o `read_api`) y revócalos cuando ya no los necesites. El de GitHub
-  solo se envía a `api.github.com`; el de GitLab, solo al host configurado.
+  solo se envía a `api.github.com`; el de GitLab, solo al host configurado. Restablecer
+  la configuración los borra del navegador, pero no los revoca en GitHub o GitLab.
 
 ## Créditos y licencias
 

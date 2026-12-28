@@ -6,6 +6,7 @@ window.TD = window.TD || {};
 TD.main = (function () {
     var allFiles = []; // every file of the active source (explorer + quickpick)
     var pendingLocal = null; // { handle, name } when a saved folder needs a fresh permission grant
+    var resetDisabledStates = [];
 
     function notePaths() {
         return allFiles.filter(function (f) { return /\.md$/i.test(f.path); }).map(function (f) { return f.path; });
@@ -111,6 +112,9 @@ TD.main = (function () {
     }
 
     async function activateSource(provider, meta) {
+        if (TD.store.resetting) {
+            return false;
+        }
         TD.sources.set(provider, meta);
         TD.search.invalidate();
         if (TD.sidebar && TD.sidebar.reset) {
@@ -136,6 +140,9 @@ TD.main = (function () {
                     setCfgStatus(err.message, true);
                 }
             }
+            return false;
+        }
+        if (TD.store.resetting) {
             return false;
         }
         TD.explorer.render(allFiles);
@@ -164,6 +171,74 @@ TD.main = (function () {
         el.className = isError ? 'modal-hint error-text' : 'modal-hint';
     }
 
+    function setResetStatus(msg, isError) {
+        var el = document.getElementById('cfg-reset-status');
+        el.textContent = msg || '';
+        el.className = isError ? 'modal-hint error-text' : 'modal-hint';
+    }
+
+    function setResettingUi(resetting) {
+        var controls = document.getElementById('source-modal').querySelectorAll('button, input, select');
+        if (resetting) {
+            resetDisabledStates = Array.prototype.map.call(controls, function (el) {
+                return { element: el, disabled: el.disabled };
+            });
+            Array.prototype.forEach.call(controls, function (el) { el.disabled = true; });
+            return;
+        }
+        resetDisabledStates.forEach(function (state) {
+            state.element.disabled = state.disabled;
+        });
+        resetDisabledStates = [];
+    }
+
+    function hideResetConfirmation() {
+        document.getElementById('reset-confirm').classList.add('hidden');
+        document.getElementById('cfg-reset').setAttribute('aria-expanded', 'false');
+    }
+
+    function showResetConfirmation() {
+        if (TD.store.resetting) {
+            return;
+        }
+        document.getElementById('reset-confirm').classList.remove('hidden');
+        document.getElementById('cfg-reset').setAttribute('aria-expanded', 'true');
+        setResetStatus('', false);
+        document.getElementById('cfg-reset-cancel').focus();
+    }
+
+    function cancelResetConfirmation() {
+        if (TD.store.resetting) {
+            return;
+        }
+        hideResetConfirmation();
+        document.getElementById('cfg-reset').focus();
+    }
+
+    async function resetSettings() {
+        if (TD.store.resetting) {
+            return;
+        }
+        TD.store.resetting = true;
+        setResettingUi(true);
+        setResetStatus(TD.t('settings.resetting'), false);
+        try {
+            TD.store.clearAppData();
+            await TD.sources.clearLocalPersistence(function () {
+                setResetStatus(TD.t('settings.resetBlocked'), true);
+            });
+            // Drop source parameters and the hash so first-run defaults are used.
+            window.location.replace(window.location.pathname);
+        } catch (err) {
+            // Storage deletion can be partial; never claim that the reset succeeded.
+            TD.store.resetting = false;
+            setResettingUi(false);
+            var message = err && err.message ? err.message : String(err);
+            setResetStatus(TD.t('settings.resetError', { message: message }), true);
+            document.getElementById('cfg-reset-confirm').focus();
+        }
+    }
+
     function fillGithubForm() {
         var c = TD.loadConfig();
         document.getElementById('cfg-owner').value = c.owner;
@@ -183,6 +258,11 @@ TD.main = (function () {
     }
 
     function openSourceModal() {
+        if (!TD.store.resetting) {
+            hideResetConfirmation();
+            setResetStatus('', false);
+            setResettingUi(false);
+        }
         fillGithubForm();
         fillGitlabForm();
         document.getElementById('cfg-theme').value = TD.getTheme();
@@ -207,6 +287,9 @@ TD.main = (function () {
     }
 
     function closeSourceModal() {
+        if (TD.store.resetting) {
+            return;
+        }
         TD.customSelect.closeAll();
         document.getElementById('source-modal').classList.add('hidden');
     }
@@ -346,6 +429,16 @@ TD.main = (function () {
     function wireSourceModal() {
         document.getElementById('btn-source').addEventListener('click', openSourceModal);
         document.getElementById('src-close').addEventListener('click', closeSourceModal);
+        document.getElementById('cfg-reset').addEventListener('click', showResetConfirmation);
+        document.getElementById('cfg-reset-cancel').addEventListener('click', cancelResetConfirmation);
+        document.getElementById('cfg-reset-confirm').addEventListener('click', resetSettings);
+        document.getElementById('reset-confirm').addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                cancelResetConfirmation();
+            }
+        });
         document.getElementById('src-pick-folder').addEventListener('click', doPickFolder);
         document.getElementById('src-reopen-folder').addEventListener('click', doReopenFolder);
         document.getElementById('cfg-connect').addEventListener('click', doConnectGithub);

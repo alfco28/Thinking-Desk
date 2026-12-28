@@ -39,19 +39,33 @@ TD.sources = (function () {
         return new Promise(function (resolve, reject) {
             var req = indexedDB.open('tdgna', 1);
             req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
-            req.onsuccess = function () { resolve(req.result); };
+            req.onsuccess = function () {
+                var db = req.result;
+                // A reset in another tab must not be blocked by an idle connection.
+                db.onversionchange = function () { db.close(); };
+                resolve(db);
+            };
             req.onerror = function () { reject(req.error); };
         });
     }
 
     async function idbSet(key, value) {
         try {
+            if (TD.store.resetting) {
+                return;
+            }
             var db = await idbOpen();
+            // The reset may have started while the open request was pending.
+            if (TD.store.resetting) {
+                db.close();
+                return;
+            }
             await new Promise(function (resolve, reject) {
                 var tx = db.transaction('kv', 'readwrite');
                 tx.objectStore('kv').put(value, key);
-                tx.oncomplete = function () { resolve(); };
-                tx.onerror = function () { reject(tx.error); };
+                tx.oncomplete = function () { db.close(); resolve(); };
+                tx.onerror = function () { db.close(); reject(tx.error); };
+                tx.onabort = function () { db.close(); reject(tx.error); };
             });
         } catch (err) {
             // IDB unavailable: the folder simply won't be remembered after a reload.
@@ -60,16 +74,46 @@ TD.sources = (function () {
 
     async function idbGet(key) {
         try {
+            if (TD.store.resetting) {
+                return undefined;
+            }
             var db = await idbOpen();
+            if (TD.store.resetting) {
+                db.close();
+                return undefined;
+            }
             return await new Promise(function (resolve, reject) {
                 var tx = db.transaction('kv', 'readonly');
                 var req = tx.objectStore('kv').get(key);
-                req.onsuccess = function () { resolve(req.result); };
-                req.onerror = function () { reject(req.error); };
+                var value;
+                req.onsuccess = function () { value = req.result; };
+                req.onerror = function () { db.close(); reject(req.error); };
+                tx.oncomplete = function () { db.close(); resolve(value); };
+                tx.onerror = function () { db.close(); reject(tx.error); };
+                tx.onabort = function () { db.close(); reject(tx.error); };
             });
         } catch (err) {
             return undefined;
         }
+    }
+
+    // Delete the remembered local-folder handle without touching other databases.
+    // A blocked request stays pending so the UI cannot report a false success.
+    function clearLocalPersistence(onBlocked) {
+        return new Promise(function (resolve, reject) {
+            if (!window.indexedDB) {
+                resolve();
+                return;
+            }
+            var req = window.indexedDB.deleteDatabase('tdgna');
+            req.onsuccess = function () { resolve(); };
+            req.onerror = function () { reject(req.error); };
+            req.onblocked = function () {
+                if (onBlocked) {
+                    onBlocked();
+                }
+            };
+        });
     }
 
     function sortByPath(a, b) {
@@ -617,6 +661,7 @@ TD.sources = (function () {
         localFromHandle: localFromHandle,
         localFromFiles: localFromFiles,
         pickLocalFolder: pickLocalFolder,
-        resumeLocal: resumeLocal
+        resumeLocal: resumeLocal,
+        clearLocalPersistence: clearLocalPersistence
     };
 })();

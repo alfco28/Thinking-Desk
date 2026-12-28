@@ -13,6 +13,7 @@
     --accent: #9c4a28; /* Capacities orange 700: fixed warm terracotta accent */
     --accent-fg: #ffffff;
     --danger: #c0392b;
+    --danger-fg: #ffffff;
     --hover: #fef3c7; /* Capacities amber 100: soft warm hover */
     --active-tab: #ffffff;
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
@@ -36,6 +37,7 @@
         --accent: #ffedd5; /* Capacities orange 100: fixed soft peach accent */
         --accent-fg: #35231a;
         --danger: #ff7a6b;
+    --danger-fg: #35231a;
         --hover: #945424;
         --active-tab: #493625;
         --shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
@@ -56,6 +58,7 @@ html[data-theme="dark"] {
     --accent: #ffedd5; /* Capacities orange 100: fixed soft peach accent */
     --accent-fg: #35231a;
     --danger: #ff7a6b;
+    --danger-fg: #35231a;
     --hover: #945424;
     --active-tab: #493625;
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
@@ -1297,7 +1300,34 @@ body.mobile .note-find-count {
     color: var(--accent-fg);
 }
 
-/* Source picker modal: two cards (local folder / GitHub) */
+.modal-actions button.danger-button, .source-card button.danger-button {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: var(--danger-fg);
+}
+
+.modal-actions button.danger-button:hover, .source-card button.danger-button:hover {
+    background: var(--danger);
+    filter: brightness(0.94);
+}
+
+.modal-actions button.danger-button:focus-visible, .source-card button.danger-button:focus-visible {
+    outline: 2px solid var(--danger);
+    outline-offset: 2px;
+}
+
+.modal-actions button:disabled, .source-card button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.reset-confirm {
+    border-top: 1px solid var(--border);
+    margin-top: 12px;
+    padding-top: 4px;
+}
+
+/* Source picker modal: local folder, GitHub, GitLab, appearance and reset */
 .source-box {
     width: 560px;
 }

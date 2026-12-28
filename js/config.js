@@ -13,6 +13,8 @@ TD.DEFAULT_CONFIG = {
 // Thin JSON wrapper around localStorage; failures (quota, disabled storage) are
 // non-fatal, the app simply keeps the value in memory for the session.
 TD.store = {
+    // While a reset is running, late async callbacks must not recreate cleared data.
+    resetting: false,
     get: function (key, fallback) {
         try {
             var raw = localStorage.getItem(key);
@@ -22,6 +24,9 @@ TD.store = {
         }
     },
     set: function (key, value) {
+        if (TD.store.resetting) {
+            return;
+        }
         try {
             localStorage.setItem(key, JSON.stringify(value));
         } catch (err) {
@@ -34,6 +39,20 @@ TD.store = {
         } catch (err) {
             // Ignore.
         }
+    },
+    // Delete only Thinking Desk keys; other apps on the same origin must survive.
+    clearAppData: function () {
+        var doomed = [];
+        for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i);
+            if (key && key.indexOf('tdgna_') === 0) {
+                doomed.push(key);
+            }
+        }
+        doomed.forEach(function (key) {
+            localStorage.removeItem(key);
+        });
+        return doomed.length;
     }
 };
 
@@ -377,4 +396,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.83';
+TD.version = '0.3.84';
