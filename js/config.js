@@ -183,18 +183,18 @@ TD.setSidebarWidth = function (w) {
     TD.store.set('tdgna_sidebar_width', (typeof w === 'number' && isFinite(w)) ? Math.round(w) : null);
 };
 
-// Show the size of every note and folder in the explorer (on by default).
+// Show the size of every note and folder in the explorer (off by default).
 TD.getShowSizes = function () {
-    return TD.store.get('tdgna_show_sizes', true);
+    return TD.store.get('tdgna_show_sizes', false);
 };
 
 TD.setShowSizes = function (visible) {
     TD.store.set('tdgna_show_sizes', !!visible);
 };
 
-// Show file extensions in the explorer and tab titles (on by default).
+// Show file extensions in the explorer and tab titles (off by default).
 TD.getShowExtensions = function () {
-    return TD.store.get('tdgna_show_extensions', true);
+    return TD.store.get('tdgna_show_extensions', false);
 };
 
 TD.setShowExtensions = function (visible) {
@@ -233,7 +233,7 @@ TD.getShowHiddenFiles = function () {
     }
     var legacy = TD.store.get('tdgna_hide_dotfiles', null);
     if (legacy === null) {
-        return true; // Preserve the previous default until the defaults change.
+        return false; // Hidden files stay hidden unless the user opts in.
     }
     var showHidden = legacy !== true;
     TD.store.set('tdgna_show_hidden_files', showHidden);
@@ -408,4 +408,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.85';
+TD.version = '0.3.86';

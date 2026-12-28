@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.85**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.86**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -323,10 +323,10 @@ deshabilitado. Las claves actuales son:
 | `tdgna_lang` | `'en-GB'`; código de idioma. |
 | `tdgna_sidebar_visible` | `null`; si no hay valor, visible en escritorio y oculta en móvil. |
 | `tdgna_sidebar_width` | `null`; anchura en px, con 250 px como valor CSS inicial. |
-| `tdgna_show_sizes` | `true`; tamaños en el explorador. |
-| `tdgna_show_extensions` | `true`; extensiones en el explorador y en los títulos de las pestañas. |
+| `tdgna_show_sizes` | `false`; tamaños en el explorador. |
+| `tdgna_show_extensions` | `false`; extensiones en el explorador y en los títulos de las pestañas. |
 | `tdgna_sort_order` | `'foldersFirst'`; también `mixed`, `filesFirst`, `type` o `size`. |
-| `tdgna_show_hidden_files` | `true` si no hay preferencia; controla dotfiles y contenido de dotfolders. |
+| `tdgna_show_hidden_files` | `false` si no hay preferencia; controla dotfiles y contenido de dotfolders. |
 | `tdgna_hide_dotfiles` | Clave legada: si solo existe esta, se migra invirtiendo su valor a `tdgna_show_hidden_files` y se elimina. |
 | `tdgna_tab_close_left` | `true`; si es `false`, el botón de cerrar va a la derecha. |
 | `tdgna_graph_directed` | `false`; grafo no dirigido por defecto, `true` para digrafo. |
@@ -402,6 +402,8 @@ El reinicio borra los tokens del navegador, pero no los revoca en GitHub o GitLa
 - El interruptor **Mostrar archivos ocultos** usa `TD.getShowHiddenFiles()` y niega
   el filtro anterior: desactivado excluye dotfiles y su contenido; activado los muestra.
   La preferencia anterior `tdgna_hide_dotfiles` se migra invirtiendo su booleano.
+- Los tamaños, las extensiones y los archivos ocultos usan `false` si no hay una
+  preferencia guardada; los valores explícitos anteriores se conservan.
 - Los nombres de archivo se formatean con `TD.displayFileName`, que comparte la
   preferencia de extensiones entre el explorador, las pestañas y el rótulo de la nota
   activa del vecindario. Al cambiar el ajuste, `TD.explorer.render()`,
@@ -485,8 +487,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.85 el valor es
-  `e41772e6`, la punta v0.3.84 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.86 el valor es
+  `b1a50a2`, la punta v0.3.85 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -563,9 +565,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.85
+## 12. Deuda técnica conocida en v0.3.86
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.85:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.86:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
