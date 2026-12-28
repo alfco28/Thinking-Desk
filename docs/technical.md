@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.88**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.89**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -346,6 +346,22 @@ La caché de búsqueda, la de nodos del vecindario y los árboles de los proveed
 en memoria, no en localStorage. IndexedDB solo guarda el handle y el nombre de la
 carpeta local, en la base `tdgna`, versión 1, con el almacén `kv`.
 
+### Navegación del modal de ajustes
+
+`.source-box` pasa de 560 a 760 px y usa una cabecera con la cruz Lucide `close` arriba a
+la izquierda; el texto `visually-hidden` conserva el nombre accesible «Close». Debajo,
+`.settings-layout` combina una sidebar de 180 px con `.settings-content`, que desplaza su
+contenido de forma independiente. En móvil la sidebar usa 124 px y la hoja conserva el
+ancho disponible. Los selectes calculan la apertura con `.settings-content` como contenedor
+visible antes de recurrir a `.modal-box`.
+
+`showSettingsPanel()` alterna `source` y `settings`, sincroniza `hidden`, `aria-selected` y
+el `tabIndex` de `settings-nav-source` y `settings-nav-settings`. El panel de fuente es el
+inicial cada vez que se abre el modal; no se guarda una preferencia de navegación. Las
+pestañas implementan `tablist`/`tab`/`tabpanel`, clic y teclas de flecha, Inicio y Fin. La
+cruz sustituye al antiguo botón Cerrar inferior solo en este modal; el selector rápido
+conserva el suyo.
+
 ### Selector de fuente
 
 `#cfg-source-type` ofrece `local`, `gitlab` y `github`, en ese orden. `showSourcePanel()`
@@ -359,8 +375,8 @@ eliminado.
 
 ### Reinicio desde ajustes
 
-La tarjeta **Restablecer configuración** está después de Apariencia e idioma y antes
-del botón Cerrar. El primer botón solo muestra una confirmación en línea; Cancelar o
+La tarjeta **Restablecer configuración** está dentro del panel **Ajustes**, después de
+Apariencia e idioma. El primer botón solo muestra una confirmación en línea; Cancelar o
 Escape cierran esa confirmación sin borrar nada y devuelven el foco al botón inicial.
 
 Al confirmar, `resetSettings()` ejecuta esta secuencia:
@@ -479,9 +495,10 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 8. Internacionalización
 
-- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 134 claves; los
-  otros 31 tienen 82. Las claves propias de la sidebar, las nueve del reinicio y las
-  cuatro del selector de fuente están solo en esos dos idiomas; las ausentes usan `en-GB`.
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 136 claves; los
+  otros 31 tienen 82. Las claves propias de la sidebar, las nueve del reinicio, las cuatro
+  del selector de fuente y las dos de navegación están solo en esos dos idiomas; las
+  ausentes usan `en-GB`.
 - `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
   `en-GB`, devuelve la propia clave para hacer visible el fallo.
 - `TD.i18n.apply()` procesa `data-i18n` como texto, `data-i18n-title` como `title`,
@@ -500,8 +517,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.88 el valor es
-  `f72c50c0`, la punta v0.3.87 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.89 el valor es
+  `a0075f03`, la punta v0.3.88 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -566,10 +583,15 @@ inicial desde la fuente activa o guardada, la reserva local, los cambios de sele
 sin activar ni guardar una fuente, los 33 diccionarios, los recuentos 134/82 y el
 fallback de las cuatro claves nuevas.
 
-**No se ha hecho validación visual en un navegador real**; quedan pendientes el aspecto
-del selector y del botón de reinicio, el dibujo en ambos temas y móvil, y los recorridos
-manuales de la lista anterior. Los scripts de comprobación son temporales y no forman
-una suite versionada del repositorio.
+Las comprobaciones de v0.3.89 cubren la estructura de la ventana de 760 px, la cruz
+accesible, las dos pestañas, su exclusión mutua, `aria-selected`, `tabIndex`, clic, teclado,
+apertura siempre en fuente, cierre, conservación del botón del selector rápido, contenedor
+de los selectes, los recuentos 136/82 y su fallback.
+
+**No se ha hecho validación visual en un navegador real**; quedan pendientes la sidebar,
+la cruz, el scroll independiente, el aspecto del selector y del botón de reinicio, el
+dibujo en ambos temas y móvil, y los recorridos manuales de la lista anterior.
+Los scripts de comprobación son temporales y no forman una suite versionada del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -588,9 +610,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.88
+## 12. Deuda técnica conocida en v0.3.89
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.88:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.89:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

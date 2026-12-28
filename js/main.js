@@ -8,6 +8,7 @@ TD.main = (function () {
     var pendingLocal = null; // { handle, name } when a saved folder needs a fresh permission grant
     var resetDisabledStates = [];
     var SOURCE_TYPES = ['local', 'gitlab', 'github'];
+    var SETTINGS_PANELS = ['source', 'settings'];
 
     function notePaths() {
         return allFiles.filter(function (f) { return /\.md$/i.test(f.path); }).map(function (f) { return f.path; });
@@ -258,6 +259,17 @@ TD.main = (function () {
         };
     }
 
+    function showSettingsPanel(panel) {
+        var selectedPanel = SETTINGS_PANELS.indexOf(panel) === -1 ? 'source' : panel;
+        SETTINGS_PANELS.forEach(function (name) {
+            var isSelected = name === selectedPanel;
+            document.getElementById('settings-panel-' + name).classList.toggle('hidden', !isSelected);
+            var button = document.getElementById('settings-nav-' + name);
+            button.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            button.tabIndex = isSelected ? 0 : -1;
+        });
+    }
+
     function showSourcePanel(kind) {
         var selectedKind = SOURCE_TYPES.indexOf(kind) === -1 ? 'local' : kind;
         document.getElementById('cfg-source-type').value = selectedKind;
@@ -277,6 +289,7 @@ TD.main = (function () {
         var activeSource = TD.sources.get();
         var savedSource = TD.getSavedSource();
         showSourcePanel(activeSource ? activeSource.kind : savedSource && savedSource.kind);
+        showSettingsPanel('source');
         document.getElementById('cfg-theme').value = TD.getTheme();
         document.getElementById('cfg-lang').value = TD.i18n.lang();
         document.getElementById('cfg-show-sizes').checked = TD.getShowSizes();
@@ -440,6 +453,36 @@ TD.main = (function () {
 
     function wireSourceModal() {
         document.getElementById('btn-source').addEventListener('click', openSourceModal);
+        document.getElementById('settings-nav-source').addEventListener('click', function () {
+            showSettingsPanel('source');
+        });
+        document.getElementById('settings-nav-settings').addEventListener('click', function () {
+            showSettingsPanel('settings');
+        });
+        document.getElementById('settings-nav').addEventListener('keydown', function (ev) {
+            var current = SETTINGS_PANELS.findIndex(function (name) {
+                return document.activeElement.id === 'settings-nav-' + name;
+            });
+            if (current === -1) {
+                return;
+            }
+            var next = null;
+            if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') {
+                next = (current + 1) % SETTINGS_PANELS.length;
+            } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
+                next = (current - 1 + SETTINGS_PANELS.length) % SETTINGS_PANELS.length;
+            } else if (ev.key === 'Home') {
+                next = 0;
+            } else if (ev.key === 'End') {
+                next = SETTINGS_PANELS.length - 1;
+            }
+            if (next !== null) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                showSettingsPanel(SETTINGS_PANELS[next]);
+                document.getElementById('settings-nav-' + SETTINGS_PANELS[next]).focus();
+            }
+        });
         document.getElementById('cfg-source-type').addEventListener('change', function (ev) {
             showSourcePanel(ev.target.value); // Only change the visible form, not the active source.
         });

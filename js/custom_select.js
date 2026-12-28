@@ -112,7 +112,7 @@ TD.customSelect = (function () {
 
     function positionMenu(instance) {
         instance.menu.classList.remove('open-upward');
-        var container = instance.wrapper.closest('.modal-box');
+        var container = instance.wrapper.closest('.settings-content') || instance.wrapper.closest('.modal-box');
         if (!container || !window.innerHeight) {
             return;
         }

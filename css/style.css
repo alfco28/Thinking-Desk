@@ -1327,9 +1327,103 @@ body.mobile .note-find-count {
     padding-top: 4px;
 }
 
-/* Source picker modal: one selected source form, appearance and reset */
+/* Source picker modal: header, navigation sidebar and scrollable panels */
 .source-box {
-    width: 560px;
+    display: flex;
+    flex-direction: column;
+    width: 760px;
+    overflow: hidden;
+}
+
+.settings-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-header h2 {
+    margin: 0;
+}
+
+.settings-close {
+    flex: none;
+}
+
+.source-box > .modal-hint {
+    flex: none;
+}
+
+.settings-layout {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 16px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.settings-sidebar {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: 4px;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-alt);
+}
+
+.settings-sidebar button {
+    font: inherit;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fg-dim);
+    cursor: pointer;
+    text-align: left;
+}
+
+.settings-sidebar button:hover {
+    background: var(--hover);
+    color: var(--fg);
+}
+
+.settings-sidebar button[aria-selected="true"] {
+    background: var(--accent);
+    color: var(--accent-fg);
+}
+
+.settings-sidebar button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.settings-content {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.settings-panel {
+    min-width: 0;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
 }
 
 .source-card {
@@ -1772,6 +1866,24 @@ body.mobile .modal-box {
     max-height: 94vh;
     border-radius: 14px 14px 0 0;
     border-bottom: none;
+}
+
+body.mobile .source-box {
+    padding: 14px 12px;
+}
+
+body.mobile .settings-layout {
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 10px;
+}
+
+body.mobile .settings-sidebar {
+    padding: 4px;
+}
+
+body.mobile .settings-sidebar button {
+    padding: 8px 6px;
+    font-size: 12px;
 }
 
 /* Graph canvas and the floating panel menu adapt to touch. */
