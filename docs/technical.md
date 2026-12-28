@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.92**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.93**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -353,8 +353,12 @@ carpeta local, en la base `tdgna`, versión 1, con el almacén `kv`.
 En móvil pasa a `height: 94vh` y `max-height: 94vh`, conservando la hoja inferior. Estos
 tamaños solo se aplican al modal de fuente y ajustes, no al selector rápido ni a la búsqueda.
 `settings-title` conserva un encabezado `visually-hidden` para dar nombre accesible al
-`tablist`. La cruz Lucide `close` está dentro de `.settings-sidebar`, pero fuera de
-`#settings-nav`. `.settings-layout` combina una sidebar de 180 px con `.settings-content`;
+`tablist`. La cruz Lucide `close` y el encabezado visible `h2#settings-sidebar-title`
+comparten `.settings-sidebar-header`, una fila flex con `align-items: center` y gap de 8 px,
+dentro de `.settings-sidebar` pero fuera de `#settings-nav`. El título usa
+`settings.navSettings` (**Settings** / **Ajustes**), con `margin: 0`, `font-size: 15px`,
+`line-height: 1.2` y `white-space: nowrap`; la cruz se centra verticalmente en la misma fila.
+`.settings-layout` combina una sidebar de 180 px con `.settings-content`;
 `grid-template-rows: minmax(0, 1fr)` limita la fila a la altura disponible y el contenido
 desplaza de forma independiente. En móvil la sidebar usa 124 px. Los selectes calculan la
 apertura con `.settings-content` como contenedor visible antes de recurrir a `.modal-box`.
@@ -362,8 +366,8 @@ apertura con `.settings-content` como contenedor visible antes de recurrir a `.m
 `SETTINGS_PANELS` contiene `source`, `appearance`, `explorer`, `tabs` y `reset`, en ese
 orden. La sidebar ofrece cinco opciones directas: **Note source**, **Appearance and language**,
 **Explorer**, **Tabs** y **Reset settings**, con sus traducciones existentes. Ya no existe una
-opción genérica **Settings** ni el panel `settings-panel-settings`; la clave
-`settings.navSettings` se conserva en los diccionarios para no alterarlos sin necesidad.
+opción genérica **Settings** como botón ni el panel `settings-panel-settings`; la clave
+`settings.navSettings` se reutiliza ahora como título visible de la sidebar, sin añadir claves.
 `showSettingsPanel()` cierra los selectes personalizados y sincroniza `hidden`,
 `aria-selected` y `tabIndex` de los cinco botones y paneles. Un nombre desconocido vuelve a
 `source`. El panel de fuente es el inicial cada vez que se abre el modal; no se guarda una
@@ -534,8 +538,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.92 el valor es
-  `1d99fd64`, la punta v0.3.91 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.93 el valor es
+  `0636aa7d`, la punta v0.3.92 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -621,10 +625,16 @@ la navegación por clic y teclado, el cierre de selectes al cambiar de panel, la
 siempre en fuente, la confirmación y cancelación del reinicio, el marco de tamaño constante,
 la fila de grid limitada, la versión, las 18 URL y la documentación.
 
-**No se ha hecho validación visual del candidato v0.3.92 en un navegador real**; quedan
-pendientes las cinco opciones, las dimensiones constantes entre paneles, el scroll
-independiente, los temas, móvil, el teclado y los recorridos manuales. Los scripts de
-comprobación son temporales y no forman una suite versionada del repositorio.
+Las comprobaciones de v0.3.93 cubren el encabezado visible junto a la cruz, su traducción
+con la clave existente, la conservación del nombre accesible oculto del tablist, las cinco
+opciones y los cinco paneles, el cierre, la navegación y el reinicio, las dimensiones fijas,
+la versión, las 18 URL y la documentación.
+
+**No se ha hecho validación visual del candidato v0.3.93 en un navegador real**; quedan
+pendientes la alineación real del título y la cruz, las cinco opciones, las dimensiones
+constantes entre paneles, el scroll independiente, los temas, móvil, el teclado y los
+recorridos manuales. Los scripts de comprobación son temporales y no forman una suite
+versionada del repositorio.
 
 ## 11. Mantenimiento obligatorio de la documentación
 
@@ -643,9 +653,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.92
+## 12. Deuda técnica conocida en v0.3.93
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.92:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.93:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

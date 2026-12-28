@@ -1337,9 +1337,25 @@ body.mobile .note-find-count {
     overflow: hidden;
 }
 
+.settings-sidebar-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-sidebar-header h2 {
+    flex: none;
+    margin: 0;
+    color: var(--fg);
+    font-size: 15px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
 .settings-close {
     flex: none;
-    align-self: flex-start;
+    align-self: center;
 }
 
 .settings-nav {
