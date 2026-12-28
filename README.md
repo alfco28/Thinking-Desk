@@ -109,7 +109,8 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
 - **Menús contextuales**: nueva pestaña, lista de pestañas y herramientas de nota o
   grafo son excluyentes: al abrir uno se cierra cualquier otro que estuviera abierto.
   Pulsar de nuevo el mismo botón cierra su menú.
-  Los select de ajustes comparten su estética y su cierre exclusivo.
+  Los select de ajustes comparten su estética y su cierre exclusivo, y resaltan la
+  opción elegida al volver a abrirlos.
 - **Nota Markdown**: vista renderizada con marked y DOMPurify, o texto plano. El botón
   flotante de tres puntos muestra la ruta, cambia el modo, abre la búsqueda, exporta y recarga. Los enlaces
   a otras notas `.md` abren pestañas; las imágenes y los demás archivos se resuelven

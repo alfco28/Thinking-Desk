@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.86**, revisada el 28-12-2026.
+> **Versión documentada: 0.3.87**, revisada el 28-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -427,7 +427,9 @@ El reinicio borra los tokens del navegador, pero no los revoca en GitHub o GitLa
 - Los select de tema, idioma y orden conservan el `<select>` nativo oculto como estado y
   usan `TD.customSelect` para el botón y el menú visibles. Comparten la clase
   `context-menu`, la estética y el cierre exclusivo, con navegación por teclado, scroll y
-  apertura hacia arriba cuando falta espacio debajo.
+  apertura hacia arriba cuando falta espacio debajo. `syncSelection()` mantiene
+  sincronizados el valor nativo, el rótulo, la marca, `aria-selected` y la clase
+  `selected`; la opción elegida usa el acento y `--accent-fg` también al reabrir el menú.
 - El botón de cerrar va a la izquierda por defecto. En escritorio aparece con hover o
   foco; en móvil está siempre visible. En táctil, el arrastre empieza tras 450 ms y se
   cancela si antes se supera un movimiento de 12 px.
@@ -487,8 +489,8 @@ seleccionadas; la activa se distingue por fondo y borde.
   commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
 - `index.html` contiene 18 URL con `?v=`: una hoja CSS y 17 scripts, incluido
   `js/sidebar.js`. Si cambian esos assets, se actualizan todas con el SHA corto de la
-  punta de `main` anterior al commit que se está preparando. En v0.3.86 el valor es
-  `b1a50a2`, la punta v0.3.85 previa a este cambio.
+  punta de `main` anterior al commit que se está preparando. En v0.3.87 el valor es
+  `5fb2a5fa`, la punta v0.3.86 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -543,6 +545,11 @@ confirmación, Cancelar y Escape, la navegación sin parámetros, los diccionari
 estructura HTML/CSS, los contrastes y los valores iniciales. Son pruebas estáticas y
 funcionales con almacenes y DOM simulados, no una suite versionada del repositorio.
 
+Las comprobaciones de v0.3.87 cubren la sincronización del valor nativo, el rótulo,
+la marca, `aria-selected` y la clase `selected` al elegir, cerrar y reabrir; también
+el cambio externo del select, las opciones deshabilitadas y el foco de teclado. El
+contraste del texto seleccionado es 6,134:1 en claro y 13,028:1 en oscuro.
+
 **No se ha hecho validación visual en un navegador real**; quedan pendientes el aspecto
 del selector y del botón de reinicio, el dibujo en ambos temas y móvil, y los recorridos
 manuales de la lista anterior. Los scripts de comprobación son temporales y no forman
@@ -565,9 +572,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.86
+## 12. Deuda técnica conocida en v0.3.87
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.86:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.87:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.

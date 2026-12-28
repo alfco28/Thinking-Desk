@@ -58,10 +58,19 @@ TD.customSelect = (function () {
         }
     }
 
-    function refresh(instance) {
+    function syncSelection(instance) {
         var selectedIndex = instance.select.selectedIndex;
         var selectedOption = instance.select.options[selectedIndex];
         instance.value.textContent = selectedOption ? selectedOption.textContent : '';
+        optionElements(instance).forEach(function (item) {
+            var selected = Number(item.dataset.index) === selectedIndex;
+            item.classList.toggle('selected', selected);
+            item.setAttribute('aria-selected', selected ? 'true' : 'false');
+            item.querySelector('.custom-select-option-check').textContent = selected ? '✓' : '';
+        });
+    }
+
+    function refresh(instance) {
         instance.menu.innerHTML = '';
         Array.from(instance.select.options).forEach(function (option, index) {
             var item = document.createElement('button');
@@ -71,13 +80,11 @@ TD.customSelect = (function () {
             item.disabled = option.disabled;
             item.tabIndex = -1;
             item.setAttribute('role', 'option');
-            item.setAttribute('aria-selected', index === selectedIndex ? 'true' : 'false');
             var label = document.createElement('span');
             label.className = 'custom-select-option-label';
             label.textContent = option.textContent;
             var check = document.createElement('span');
             check.className = 'custom-select-option-check';
-            check.textContent = index === selectedIndex ? '✓' : '';
             item.appendChild(label);
             item.appendChild(check);
             item.addEventListener('click', function (ev) {
@@ -87,6 +94,7 @@ TD.customSelect = (function () {
             });
             instance.menu.appendChild(item);
         });
+        syncSelection(instance);
         syncExpanded(instance);
     }
 
@@ -96,6 +104,7 @@ TD.customSelect = (function () {
             return;
         }
         instance.select.selectedIndex = index;
+        syncSelection(instance);
         close(instance, false);
         instance.button.focus();
         instance.select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -182,7 +191,7 @@ TD.customSelect = (function () {
         instances.push(instance);
 
         select.addEventListener('change', function () {
-            refresh(instance);
+            syncSelection(instance);
         });
         button.addEventListener('click', function (ev) {
             ev.preventDefault();

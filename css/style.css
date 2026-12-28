@@ -1549,6 +1549,17 @@ body.mobile .note-find-count {
     outline-offset: -2px;
 }
 
+.custom-select-option.selected,
+.custom-select-option.selected:hover,
+.custom-select-option.selected:focus-visible {
+    background: var(--accent);
+    color: var(--accent-fg);
+}
+
+.custom-select-option.selected .custom-select-option-check {
+    color: inherit;
+}
+
 .custom-select-option:disabled {
     opacity: 0.5;
     cursor: default;
