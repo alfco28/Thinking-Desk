@@ -224,14 +224,26 @@ TD.setSortOrder = function (order) {
     TD.store.set('tdgna_sort_order', TD.SORT_ORDERS.indexOf(order) === -1 ? 'foldersFirst' : order);
 };
 
-// Hide dotfiles (files and folders whose name starts with '.') in the explorer.
-// Off by default: dotfiles stay visible unless the user opts in.
-TD.getHideDotfiles = function () {
-    return TD.store.get('tdgna_hide_dotfiles', false);
+// Show dotfiles (files and folders whose name starts with '.') in the explorer.
+// Migrate the legacy hide-dotfiles preference by inverting its meaning.
+TD.getShowHiddenFiles = function () {
+    var saved = TD.store.get('tdgna_show_hidden_files', null);
+    if (saved !== null) {
+        return saved === true;
+    }
+    var legacy = TD.store.get('tdgna_hide_dotfiles', null);
+    if (legacy === null) {
+        return true; // Preserve the previous default until the defaults change.
+    }
+    var showHidden = legacy !== true;
+    TD.store.set('tdgna_show_hidden_files', showHidden);
+    TD.store.remove('tdgna_hide_dotfiles');
+    return showHidden;
 };
 
-TD.setHideDotfiles = function (hidden) {
-    TD.store.set('tdgna_hide_dotfiles', !!hidden);
+TD.setShowHiddenFiles = function (visible) {
+    TD.store.set('tdgna_show_hidden_files', !!visible);
+    TD.store.remove('tdgna_hide_dotfiles');
 };
 
 // Tab close button side: left (default, switch on) or right (switch off).
@@ -396,4 +408,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.3.84';
+TD.version = '0.3.85';

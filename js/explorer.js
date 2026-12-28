@@ -31,10 +31,10 @@ TD.explorer = (function () {
     function buildTree() {
         var root = { name: '', relPath: '', type: 'dir', children: [] };
         var dirs = { '': root };
-        var hideDot = TD.getHideDotfiles();
+        var showHidden = TD.getShowHiddenFiles();
         files.forEach(function (f) {
-            // With "hide dotfiles" on, skip dotfiles and anything inside dotfolders.
-            if (hideDot && f.path.split('/').some(function (p) { return p.charAt(0) === '.'; })) {
+            // With "show hidden files" off, skip dotfiles and anything inside dotfolders.
+            if (!showHidden && f.path.split('/').some(function (p) { return p.charAt(0) === '.'; })) {
                 return;
             }
             var parts = f.path.split('/');

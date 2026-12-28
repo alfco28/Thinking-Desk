@@ -68,7 +68,7 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
 - **Explorador**: árbol de archivos con carpetas plegables, líneas de árbol y tamaños
   acumulados. Solo los archivos `.md` se abren desde el árbol. Los ajustes permiten
   mostrar u ocultar tamaños y extensiones, cambiar el orden (carpetas primero, mixto,
-  archivos primero, extensión o tamaño) y ocultar los dotfiles, incluido su contenido.
+  archivos primero, extensión o tamaño) y mostrar u ocultar los dotfiles, incluido su contenido.
   Al ocultar las extensiones, también dejan de verse en los títulos de las pestañas
   y en el nombre de la nota activa del vecindario.
 - **Vecindario de la nota activa**: vista lateral siempre dirigida que reutiliza el
@@ -141,7 +141,7 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   lo descarta.
 - **Ajustes**: tema automático, claro u oscuro; 33 idiomas con inglés británico por
   defecto; tamaños y orden del explorador; extensiones en el explorador, los títulos de
-  las pestañas y el rótulo del vecindario; dotfiles; y lado del botón de cerrar. El
+  las pestañas y el rótulo del vecindario; archivos ocultos; y lado del botón de cerrar. El
   color de énfasis es fijo y acorde con la paleta, no configurable. **Restablecer
   configuración** pide confirmación y devuelve la app a su estado inicial: borra solo
   las claves `tdgna_` de localStorage y la base IndexedDB `tdgna`, incluidas fuentes,

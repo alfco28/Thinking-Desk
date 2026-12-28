@@ -270,7 +270,7 @@ TD.main = (function () {
         document.getElementById('cfg-show-sizes').checked = TD.getShowSizes();
         document.getElementById('cfg-show-extensions').checked = TD.getShowExtensions();
         document.getElementById('cfg-sort').value = TD.getSortOrder();
-        document.getElementById('cfg-hide-dotfiles').checked = TD.getHideDotfiles();
+        document.getElementById('cfg-show-hidden-files').checked = TD.getShowHiddenFiles();
         document.getElementById('cfg-tab-close-left').checked = TD.getTabCloseLeft();
         TD.customSelect.refreshAll();
         setCfgStatus('', false);
@@ -482,9 +482,9 @@ TD.main = (function () {
             TD.setSortOrder(ev.target.value);
             TD.explorer.render(); // re-render with the new sort order
         });
-        document.getElementById('cfg-hide-dotfiles').addEventListener('change', function (ev) {
-            TD.setHideDotfiles(ev.target.checked);
-            TD.explorer.render(); // re-render so dotfiles appear or disappear
+        document.getElementById('cfg-show-hidden-files').addEventListener('change', function (ev) {
+            TD.setShowHiddenFiles(ev.target.checked);
+            TD.explorer.render(); // re-render so hidden files appear or disappear
         });
         document.getElementById('cfg-tab-close-left').addEventListener('change', function (ev) {
             TD.setTabCloseLeft(ev.target.checked);
