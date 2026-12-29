@@ -1,5 +1,5 @@
 // App entry point: applies the persisted UI preferences, resolves the active
-// note source (local folder or GitHub repo), renders the sidebar and restores
+// note source (local folder or Git repository), renders the sidebar and restores
 // the open tabs. Owns the source picker modal and the quick note picker.
 window.TD = window.TD || {};
 
@@ -44,6 +44,21 @@ TD.main = (function () {
         }
     }
 
+    function sourceTransitionBlocked() {
+        if (!TD.tabs) {
+            return false;
+        }
+        if (typeof TD.tabs.hasUnsavedChanges === 'function' && TD.tabs.hasUnsavedChanges()) {
+            TD.ui.toast(TD.t('err.dirtySource'), 'error');
+            return true;
+        }
+        if (typeof TD.tabs.canReload === 'function' && !TD.tabs.canReload()) {
+            TD.ui.toast(TD.t('err.editorActive'), 'error');
+            return true;
+        }
+        return false;
+    }
+
     async function finishSourceRefresh() {
         var pending = [];
         if (TD.tabs && TD.tabs.reloadGraphs) {
@@ -55,7 +70,7 @@ TD.main = (function () {
         await Promise.all(pending);
     }
 
-    // A successful edit invalidates every derived view. The confirmed PUT is
+    // A successful edit invalidates every derived view. The confirmed write is
     // applied first, so a slow or stale follow-up read cannot restore old text.
     async function refreshAfterSave(path, expectedSource, savedEntry) {
         var provider = TD.sources.get();
@@ -97,15 +112,18 @@ TD.main = (function () {
         if (!provider) {
             return false;
         }
+        if (sourceTransitionBlocked()) {
+            return false;
+        }
         if (!TD.tabs || typeof TD.tabs.prepareReload !== 'function' ||
                 typeof TD.tabs.reloadAll !== 'function') {
             throw new Error(TD.t('err.refreshSource'));
         }
-        invalidateSourceViews();
-        clearNoteCaches();
         if (TD.tabs.prepareReload() === false) {
             throw new Error(TD.t('err.refreshSource'));
         }
+        invalidateSourceViews();
+        clearNoteCaches();
         allFiles = await provider.listFiles(true);
         await TD.tabs.reloadAll();
         TD.explorer.render(allFiles);
@@ -213,7 +231,7 @@ TD.main = (function () {
     }
 
     async function activateSource(provider, meta) {
-        if (TD.store.resetting) {
+        if (TD.store.resetting || sourceTransitionBlocked()) {
             return false;
         }
         var hadOpenTabs = Boolean(TD.tabs && typeof TD.tabs.hasOpenTabs === 'function' &&
@@ -814,6 +832,13 @@ TD.main = (function () {
         TD.customSelect.init();
         TD.search.init();
         wireKeyboardShortcuts();
+        window.addEventListener('beforeunload', function (ev) {
+            if (!TD.tabs.hasUnsavedChanges()) {
+                return;
+            }
+            ev.preventDefault();
+            ev.returnValue = '';
+        });
         wireSourceModal();
 
         function toggleSidebar() {

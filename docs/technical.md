@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.4.100**, revisada el 29-12-2026.
+> **Versión documentada: 0.5.101**, revisada el 29-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -9,7 +9,8 @@
 
 Thinking Desk es una aplicación web estática para explorar notas Markdown, abrirlas en
 pestañas, buscar en ellas, visualizar sus enlaces como un grafo con disposición por
-fuerzas (force-directed layout) y editar archivos Markdown existentes en GitHub.
+fuerzas (force-directed layout) y editar archivos Markdown existentes en GitHub
+y en carpetas locales compatibles.
 
 Restricciones de diseño:
 
@@ -17,9 +18,9 @@ Restricciones de diseño:
 - Sin backend. GitHub Pages puede servir el repositorio tal cual.
 - DOMPurify, marked y D3 están vendorizados en `vendor/`; no se usan CDN.
 - Las rutas de trabajo son relativas a la raíz de la fuente activa.
-- La primera edición solo modifica archivos `.md` existentes en GitHub mediante guardado
-  explícito. GitLab y carpetas locales son de solo lectura; no se crean, renombran, mueven
-  ni borran archivos.
+- La edición modifica solo archivos `.md` existentes mediante guardado explícito, en
+  GitHub con token o en carpetas locales con File System Access API. GitLab y el selector
+  `webkitdirectory` son de solo lectura; no se crean, renombran, mueven ni borran archivos.
 - Las preferencias y los tokens se guardan solo en el navegador. El manejador o handle
   de una carpeta local se guarda en IndexedDB.
 
@@ -27,8 +28,8 @@ Restricciones de diseño:
 
 El espacio de nombres global es `window.TD`. Los módulos se cargan como scripts
 clásicos en este orden: configuración, selects personalizados, idiomas, fuentes, enlaces,
-explorador, pestañas, búsqueda en la nota, exportación, editor, nota, grafo, sidebar,
-búsqueda global y arranque.
+explorador, pestañas, búsqueda en la nota, exportación, editor modal, editor inline,
+nota, grafo, sidebar, búsqueda global y arranque.
 
 Secuencia de `TD.main.init()` en `js/main.js`:
 
@@ -61,23 +62,24 @@ aplicación.
 | `js/config.js` | Namespace `TD`, wrapper de localStorage, configuración de fuentes, tokens, preferencias, iconos Lucide, helpers de UI, guardián de red y `TD.version`. |
 | `js/custom_select.js` | Botones y menús accesibles para los select de ajustes; conservan el select nativo como estado. |
 | `js/i18n.js` | Diccionarios, selector de idiomas, fallback, interpolación y atributos `data-i18n*`. |
-| `js/source.js` | Proveedores de GitHub, GitLab y carpeta local; índice, lectura, URLs de medios y escritura GitHub opcional con SHA. |
+| `js/source.js` | Proveedores de GitHub, GitLab y carpeta local; índice, lectura versionada, URLs de medios y escritura explícita GitHub/local. |
 | `js/links.js` | Normalización de rutas y resolución de enlaces Markdown y wikilinks. |
 | `js/explorer.js` | Conversión de la lista plana en árbol, tamaños acumulados, filtros, orden y renderizado. |
-| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, persistencia, resaltados, aplicación de una entrada guardada y recarga de todas las notas. |
+| `js/tabs.js` | Estado de pestañas, borradores sucios, montaje, activación, cierre protegido, arrastre, desbordamiento, persistencia, resaltados, aplicación de una entrada guardada y recarga de todas las notas. |
 | `js/note_find.js` | Barra de búsqueda en la nota, contador, navegación, resaltado y limpieza de coincidencias. |
 | `js/exporter.js` | Renderizado y descarga local de notas en Markdown, HTML saneado y JSON. |
-| `js/note_editor.js` | Modal accesible de edición, borrador sucio, mensaje de commit, teclado, foco y guardado explícito. |
-| `js/markdown_tab.js` | Carga con SHA y generación de lectura, renderizado saneado o texto plano, enlaces, medios, menú, acción Editar, exportación, recarga y resaltado. |
+| `js/note_editor.js` | Escritor compartido, validación de escritura y modal accesible con borrador sucio, mensaje de commit, teclado, foco y guardado explícito. |
+| `js/inline_editor.js` | Edición híbrida por bloques: divide Markdown sin pérdida, renderiza bloques, edita el activo en un textarea, conserva el borrador y guarda la nota completa. |
+| `js/markdown_tab.js` | Carga versionada y generación de lectura, renderizado saneado o texto plano, enlaces, medios, menú, edición inline/modal, exportación, recarga protegida y resaltado. |
 | `js/graph_tab.js` | Renderizador D3 compartido: grafo completo no dirigido o dirigido y vecindario lateral dirigido; aristas, arcos, caché por fuente, interacciones y limpieza. |
 | `js/sidebar.js` | Selector de sesión Explorador/Vecindario, seguimiento de `TD.tabs.activePath()`, estados vacíos, recarga y destrucción de la vista lateral. |
 | `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K con cierre por teclado. |
-| `js/main.js` | Arranque, fuente, ajustes, selector rápido, atajos, recarga en sitio del índice y de todas las pestañas, y refresco global posterior a un guardado. |
+| `js/main.js` | Arranque, fuente, ajustes, selector rápido, atajos, guardas de borradores y editor activo, recarga en sitio del índice y de todas las pestañas, y refresco global posterior a un guardado. |
 
 ## 3. Estructura del repositorio
 
 ```
-index.html          estructura estática, modales y 19 referencias a CSS/JS con ?v=
+index.html          estructura estática, modales y 20 referencias a CSS/JS con ?v=
 css/style.css       layout, componentes, paleta y temas
 docs/technical.md   esta guía técnica
 js/                 módulos de la aplicación
@@ -99,9 +101,10 @@ Todos los proveedores exponen una interfaz común:
 | `listFiles(force)` | Devuelve archivos con ruta relativa, tamaño y identificador de versión. |
 | `listNotes(force)` | Filtra la lista anterior a archivos `.md`, sin distinguir mayúsculas. |
 | `readText(path, force)` | Devuelve el contenido de texto de una nota. |
-| `readTextEntry(path, force)` | Capacidad opcional de GitHub: devuelve texto y SHA, tamaño y rutas de la versión leída. |
+| `readTextEntry(path, force)` | Capacidad opcional de GitHub y carpetas locales: devuelve texto, identificador de versión, tamaño y metadatos de la versión leída. |
 | `canWrite()` | Capacidad opcional y síncrona. Ausente o `false` significa solo lectura. |
-| `writeText(path, text, options)` | Guardado explícito opcional; GitHub exige `expectedSha` y admite `message`. Devuelve `sha` y `commitSha`. |
+| `writeKind` | `'commit'` en GitHub o `'file'` en una carpeta local con escritura; determina validaciones, mensajes y resultado exigible. |
+| `writeText(path, text, options)` | Guardado explícito opcional. GitHub exige `expectedSha` y admite `message`; local exige también `expectedText`. Devuelve `sha` y, para commits, `commitSha`. |
 | `mediaUrl(path)` | Devuelve una URL utilizable para imágenes, PDF y otros archivos. |
 
 ### GitHub
@@ -151,20 +154,40 @@ Todos los proveedores exponen una interfaz común:
   usan `cache: "no-store"`.
 - El token viaja únicamente en la cabecera `PRIVATE-TOKEN` al host configurado.
 - No implementa `canWrite()` ni `writeText()`: la acción Editar permanece oculta y el
-  proveedor es de solo lectura en v0.4.100.
+  proveedor es de solo lectura en v0.5.101.
 
 ### Carpeta local
 
 - Con File System Access API se recorren los handles recursivamente y se guardan
-  `dirHandle` y `dirName` en la base de datos IndexedDB `tdgna`, almacén `kv`.
+  `dirHandle` y `dirName` en la base IndexedDB `tdgna`, almacén `kv`. La apertura y la
+  lectura solicitan permiso `read`; no se pide `readwrite` hasta un guardado explícito.
 - Sin esa API se usa `<input webkitdirectory>` y se construye el índice desde
-  `webkitRelativePath`; esta variante no conserva la carpeta entre recargas.
-- Los textos se leen bajo demanda desde el handle o el `File`; no usan la caché de
-  textos de localStorage. Los medios se exponen con `URL.createObjectURL`.
-- Ninguna de las dos variantes locales implementa escritura: siguen siendo de solo
-  lectura y conservan el permiso `read` y el guardián de red.
+  `webkitRelativePath`; esta variante no conserva la carpeta entre recargas y no expone
+  `canWrite()` ni `writeText()`, por lo que permanece en solo lectura.
+- `fileSha(file)` compone el identificador local `size:lastModified`. Es un token de
+  versión basado en metadatos, no un hash criptográfico. `readTextEntry()` devuelve ese
+  token junto con `text`, `size` y `lastModified` en las dos variantes locales.
+- El proveedor por handles anuncia `writeKind: 'file'` y `canWrite()` solo cuando el
+  handle raíz expone `queryPermission()` y `requestPermission()`. Esto indica capacidad
+  de la API, no que el permiso efectivo ya esté concedido.
+- `writeText()` valida una ruta relativa `.md` sin `..` y exige `expectedSha` y
+  `expectedText`. Tras pedir `readwrite`, recorre de nuevo la carpeta y exige que el
+  archivo siga existiendo. Lee el archivo actual y compara tanto sus metadatos como su
+  texto completo con la versión cargada; una diferencia produce `edit-conflict` con
+  estado 409 antes de llamar a `createWritable()`. La comparación de texto detecta cambios
+  externos aunque tamaño y fecha no cambien.
+- La escritura usa `createWritable()`, `write(text)` y `close()`. Un fallo antes de crear
+  el flujo se puede reintentar con el borrador intacto. Una vez abierto el flujo, un
+  fallo de escritura o cierre se marca `mayHaveSaved`: se intenta `abort()` como mejor
+  esfuerzo, se invalida el índice y se bloquea otro guardado ciego. Después de cerrar, la
+  app relee el archivo completo y solo confirma si coincide con el texto enviado; también
+  devuelve los metadatos de la nueva versión. Un fallo de esa verificación es ambiguo.
+- Los textos locales no usan la caché `tdgna_file_…` de localStorage. El refresco posterior
+  obtiene `listFiles(true)` y actualiza la entrada confirmada sin esperar una lectura
+  tardía. Los medios se exponen con `URL.createObjectURL`.
 - `TD.net.installOfflineGuard()` envuelve `fetch` y rechaza las URL http(s). Además,
-  `js/markdown_tab.js` retira el `src` de las imágenes externas en modo local.
+  `js/markdown_tab.js` retira el `src` de las imágenes externas en modo local. Las
+  escrituras locales usan directamente la API del dispositivo, no una petición de red.
 
 ### Parámetros de URL
 
@@ -211,61 +234,111 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   y limpia texto y SHA antes de la petición del índice; `load()` solo publica una respuesta
   si su generación sigue siendo la actual y el proveedor no ha cambiado. Una respuesta
   superada devuelve `null`, que no se confunde con un error `false`.
-- `applyEntry()` publica el texto y SHA confirmados por un PUT e invalida cualquier lectura
-  anterior. `TD.tabs.reloadAll()` recarga todas las pestañas Markdown en paralelo;
-  `applyNoteEntry()` actualiza todas las vistas que coinciden con la ruta guardada.
+- `applyEntry()` publica el texto y la versión confirmados por una escritura e invalida
+  cualquier lectura anterior. `TD.tabs.reloadAll()` recarga todas las pestañas Markdown en
+  paralelo; `applyNoteEntry()` actualiza todas las vistas que coinciden con la ruta guardada.
 - El resaltado de búsqueda recorre nodos de texto y crea `mark.search-hit`.
   `clearHighlight()` retira las marcas sin volver a renderizar la nota.
 
 ### Edición de una nota existente
 
-- El menú de nota crea la acción **Editar**, pero la oculta si el proveedor activo no
-  implementa `canWrite()` con resultado verdadero y `writeText()`. También exige que la
-  nota se haya leído del mismo proveedor y que `readTextEntry()` haya proporcionado SHA;
-  mientras carga o ante un error permanece deshabilitada. GitLab y local no la muestran.
-- `TD.noteEditor.open()` solo acepta rutas relativas `.md`, texto, SHA esperado y el
-  proveedor activo. Crea un `role="dialog"` modal con `aria-modal`, ruta, textarea,
-  mensaje de commit editable, estado `aria-live`, Guardar y Cancelar. El valor inicial
-  del mensaje es genérico: `Edit {path}` o `Editar {path}`, sin convenciones de un repo.
-- No hay autoguardado. Guardar con el botón o Ctrl/Cmd+S llama una vez a
-  `source.writeText(path, texto, { expectedSha, message })`; un texto sin cambios o un
-  mensaje vacío no escribe. Durante el PUT y el refresco posterior se bloquean los
-  controles y las llamadas simultáneas. El proveedor crea como máximo un commit por operación.
+#### Selección del editor y división en bloques
+
+- El menú de nota muestra **Editar** solo si el proveedor activo implementa `canWrite()`
+  con resultado verdadero y `writeText()`, si la nota se leyó del mismo proveedor y si
+  existen texto y versión cargados. GitLab y el fallback `webkitdirectory` no muestran la
+  acción. En **Con formato** se abre el editor inline; en **Plano** se abre el modal.
+- `TD.inlineEditor.splitBlocks()` usa `marked.lexer()` y conserva `raw`, `start` y `end`
+  de cada token de nivel superior. Solo acepta la división si la concatenación de todos
+  los `raw` reproduce exactamente la entrada y los offsets coinciden. Si Marked falla, la
+  división no es exacta, no hay bloques o todos son de espacio, crea un único bloque con
+  toda la nota. Así, las notas vacías o solo con espacios también conservan una fuente
+  editable. Los tokens `space` intermedios se preservan al unir, pero no tienen editor
+  independiente.
+- `joinBlocks()` reconstruye el borrador completo y `replaceBlock()` sustituye un intervalo
+  sin normalizar el resto. Los offsets son unidades UTF-16 de JavaScript, las mismas que
+  usa la selección de un textarea, por lo que acentos y emoji no desplazan los límites.
+- Cada bloque se renderiza con el mismo camino de wikilinks, Marked y DOMPurify que la
+  vista normal. `makePrettyRenderer()` calcula una sola vez el índice de wikilinks para
+  esa sesión y reutiliza el proveedor que cargó la nota. El HTML es solo una vista: nunca
+  se serializa de vuelta a Markdown. Al pulsar un bloque, la captura del clic impide abrir
+  sus enlaces y activa su textarea con el `raw` exacto; los demás bloques siguen visibles.
+- Al cambiar de bloque se guarda el textarea en su token y se vuelve a renderizar el bloque
+  anterior. Cada `input` actualiza ese `raw` y recalcula `draftText` uniendo todos los
+  bloques. No hay autoguardado ni persistencia del borrador.
+
+#### Escritor compartido y modal
+
+- `TD.noteEditor.normaliseOptions()` valida ruta relativa `.md`, proveedor activo,
+  capacidad de escritura, `expectedSha` y, para `writeKind: 'file'`, `expectedText`.
+  `TD.noteEditor.write()` delega una única operación en `source.writeText()` y exige un
+  `sha` no vacío; solo los commits exigen también `commitSha`. El editor inline y el modal
+  comparten este camino.
+- `TD.noteEditor.open()` crea un `role="dialog"` modal con `aria-modal`, ruta, textarea,
+  estado `aria-live`, Guardar y Cancelar. En GitHub incluye mensaje de commit editable con
+  valor inicial genérico `Edit {path}` o `Editar {path}`. En una carpeta local oculta el
+  mensaje, usa **Guardar archivo** y no exige `commitSha`.
+- Guardar con el botón o Ctrl/Cmd+S escribe solo si el texto cambió y, en GitHub, el
+  mensaje no está vacío. Cada acción explícita realiza como máximo una escritura y GitHub
+  crea como máximo un commit. Durante la operación se bloquean los controles y las llamadas
+  simultáneas.
 - Cancelar, Escape o el fondo con cambios abre una confirmación en línea. **Seguir
-  editando** es la opción segura y **Descartar cambios** cierra sin escribir. Escape
-  vuelve a cerrar primero esa confirmación. Un borrador sucio activa `beforeunload`.
-- El foco inicial va al textarea, Tab y Mayús+Tab quedan atrapados en los controles
-  visibles habilitados y al cerrar se restaura el foco del botón de herramientas. Guardar,
-  Escape y los límites de Tab detienen también los oyentes del mismo nodo; Cmd/Ctrl+K no
-  abre la búsqueda global detrás del editor. Los errores de conflicto conservan el modal
-  y el borrador. Si el resultado es ambiguo (`mayHaveSaved`), el botón Guardar queda
-  bloqueado para no duplicar un commit posible.
-- Tras un guardado confirmado, el modal permanece abierto y bloqueado mientras se
-  refresca, con el estado `note.loading`; así no se puede reabrir otra edición con el
-  SHA anterior. `refreshAfterSave()` invalida búsqueda, grafo y vecindario y aplica primero
-  a todas las vistas de la ruta el texto y el SHA devueltos por el PUT. Esa confirmación
-  es autoritativa: no se espera a una lectura posterior para mostrar el nuevo contenido ni
-  se permite que una respuesta antigua la sobrescriba. Después lee `listFiles(true)`. Solo
-  si no recibe una entrada confirmada utiliza el camino histórico `TD.tabs.reloadNote(path)`,
-  que lee con `force=true` y obtiene el SHA actual de Contents API con token. Cuando la nota
-  esencial está actualizada, renderiza el explorador y solicita `TD.tabs.reloadGraphs()` y
-  el vecindario. Un resultado
-  `false`, una entrada confirmada que no puede aplicarse o la ausencia de la API necesaria
-  rechaza el refresco con `err.refreshNote`; no se muestra un éxito incondicional. Al
-  terminar, el modal se cierra y aparece el aviso correspondiente. Si el refresco rechaza
-  la operación, el aviso distingue «commit creado, vista no actualizada» de un guardado
-  fallido. El `reload()` histórico del grafo inicia `build(true)` pero no devuelve una
-  promesa; por eso su recarga y la del vecindario pueden continuar en segundo plano cuando
-  aparece el aviso.
+  editando** es la opción segura y **Descartar cambios** cierra sin escribir. El modal
+  atrapa Tab y Mayús+Tab en los controles visibles habilitados, restaura el foco al cerrar
+  y evita que Cmd/Ctrl+K abra la búsqueda global detrás de él. Sus errores de conflicto
+  conservan el modal y el borrador.
+
+#### Borradores, atajos y bloqueos
+
+- En el editor inline, `dirty()` compara el borrador completo con el último texto confirmado.
+  `onDirtyChange()` llama a `TD.tabs.setNoteDirty()`, que marca con un asterisco la pestaña.
+  `TD.tabs.hasUnsavedChanges()` alimenta el cierre de pestaña, las guardas de `main.js` y
+  `beforeunload`. Un borrador sucio bloquea cierre de pestaña, recarga de nota o fuente,
+  cambio de fuente y salida de página.
+- Un editor inline limpio no tiene cambios que perder, pero `canReload()` devuelve `false`
+  mientras está abierto: bloquea recargas y cambios de fuente y permite cerrar la pestaña.
+  `prepareReload()` comprueba todas las vistas antes de limpiar cualquiera. Cambiar modo,
+  buscar, exportar o recargar durante el editor inline muestra el aviso correspondiente.
+- Durante la edición, `applyEntry()` rechaza entradas externas, y los resaltados y las
+  lecturas tardías no pueden sobrescribir el borrador. La única excepción es la entrada
+  confirmada por el guardado en curso, que actualiza el estado sin renderizar. Los atajos
+  solo se interceptan en la pestaña activa y cuando no hay un modal encima: Cmd/Ctrl+S
+  guarda, Cmd/Ctrl+K y Cmd/Ctrl+F no abren buscadores detrás y Escape solicita el cierre.
+  Un modal abierto conserva sus propios atajos.
+- Cancelar o Escape con cambios muestra confirmación; sin cambios sale y renderiza de nuevo.
+  Si una escritura devuelve `mayHaveSaved`, `saveBlocked` impide reintentos y cierre para
+  no duplicar un commit o una escritura local posible. El borrador sigue activando
+  `beforeunload` para que la persona verifique el resultado antes de recargar.
+
+#### Confirmación y refresco
+
+- Tras una escritura confirmada, el editor inline actualiza `originalText`, `expectedText`
+  y `expectedSha`, y permanece bloqueado. `onSaved()` activa `inlineSavePending`, publica
+  el texto y la versión en la vista y llama a `TD.main.refreshAfterSave()`.
+- `refreshAfterSave()` invalida búsqueda, grafo y vecindario; aplica primero la entrada
+  confirmada a todas las vistas de la ruta, sin renderizar encima del editor inline; lee
+  `listFiles(true)`; renderiza el explorador; y solicita los grafos y el vecindario. Una
+  lectura anterior no puede restaurar la versión antigua. El camino histórico sin entrada
+  confirmada usa `TD.tabs.reloadNote(path)` y también debe devolver un resultado verdadero.
+- Solo después del refresco, `finish()` sale del editor y `onExit()` renderiza el texto
+  confirmado. Un fallo de refresco o de ese renderizado se captura y muestra
+  `editor.savedRefreshError` o `editor.savedRefreshErrorLocal`: la escritura ya se ha
+  completado y no se presenta como fallida ni se invita a repetirla. El modal sigue una
+  secuencia equivalente, permanece bloqueado durante el refresco y después se cierra.
+- Los conflictos detectados antes de escribir no modifican la fuente y conservan el
+  borrador; la persona debe copiarlo, descartarlo, recargar y volver a aplicarlo. GitHub
+  compara el SHA actual con `expectedSha` antes del PUT. La carpeta local compara
+  metadatos y texto, escribe y relee, como se detalla en la sección 4.
 
 ### Recarga del origen y de las pestañas
 
-- `TD.main.reloadSource()` no llama a `window.location.reload()`. Invalida las vistas
-  derivadas, elimina solo las claves de contenido `tdgna_file_`, llama a
-  `TD.tabs.prepareReload()` y después espera `provider.listFiles(true)`. La preparación
-  devuelve `false` si alguna vista Markdown no implementa la API y detiene la recarga antes
-  del índice. El botón permanece deshabilitado mientras la operación está pendiente y
-  muestra el error si rechaza.
+- `TD.main.reloadSource()` no llama a `window.location.reload()`. Primero comprueba que no
+  haya borradores sucios ni editores inline activos; después llama a
+  `TD.tabs.prepareReload()`, invalida las vistas derivadas, elimina solo las claves de
+  contenido `tdgna_file_` y espera `provider.listFiles(true)`. La preparación verifica todas
+  las APIs antes de limpiar las vistas y devuelve `false` si alguna no permite recargar, con
+  lo que la recarga se detiene antes del índice. El botón permanece deshabilitado mientras
+  la operación está pendiente y muestra el error si rechaza.
 - Una vez obtenido el índice, espera `TD.tabs.reloadAll()`, renderiza el explorador y
   actualiza grafos y sidebar. Todas las lecturas Markdown comienzan en paralelo con
   `force=true`; durante la espera del índice las vistas ya muestran `note.loading`, no el
@@ -438,7 +511,7 @@ deshabilitado. Las claves actuales son:
 | `tdgna_tab_close_left` | `true`; si es `false`, el botón de cerrar va a la derecha. |
 | `tdgna_graph_directed` | `false`; grafo no dirigido por defecto, `true` para digrafo. |
 | `tdgna_open_folders` | `null`; rutas de carpetas abiertas. En la primera ejecución se abren las de primer nivel. |
-| `tdgna_tabs` | `[]`; tipo y ruta de las pestañas para restaurarlas. |
+| `tdgna_tabs` | `[]`; tipo y ruta de las pestañas para restaurarlas. El estado sucio no se persiste. |
 | `tdgna_active_tab` | `null`; identificador de la pestaña activa guardado. |
 | `tdgna_file_…` | Caché `{ sha, text }` de GitHub/GitLab, con `sourceId` y ruta en la clave. |
 
@@ -450,11 +523,14 @@ aplicando únicamente al grafo completo, no al vecindario lateral.
 volver a utilizarse. El acento actual se define solo en CSS.
 
 La caché de búsqueda, la de nodos del vecindario y los árboles de los proveedores son
-en memoria, no en localStorage. Un PUT confirmado o de resultado incierto invalida el
-árbol, la lista y la entrada `tdgna_file_…` de la nota editada; después, si el guardado
-se confirmó, `refreshAfterSave()` invalida las vistas derivadas.
+en memoria, no en localStorage. Un PUT de GitHub confirmado o de resultado incierto
+invalida el árbol, la lista y la entrada `tdgna_file_…` de la nota editada. Una escritura
+local invalida su índice en memoria y después obtiene `listFiles(true)`; sus textos no usan
+`tdgna_file_…`. Si el guardado se confirmó, `refreshAfterSave()` invalida las vistas
+derivadas y aplica la entrada confirmada.
 No se añade ninguna preferencia ni borrador a localStorage. IndexedDB solo guarda el
 handle y el nombre de la carpeta local, en la base `tdgna`, versión 1, con el almacén `kv`.
+El asterisco de pestaña sucia y los borradores inline solo duran la sesión de la página.
 
 ### Navegación del modal de ajustes
 
@@ -577,7 +653,9 @@ El reinicio borra los tokens del navegador, pero no los revoca en GitHub o GitLa
   coincide con el centro del icono padre y la horizontal termina en el borde del icono hijo.
 - Las pestañas no se encogen (`flex: 0 0 auto`) y tienen un máximo de 320 px. La tira
   usa `overflow: hidden`: desde la primera pestaña cortada, todas se ocultan y quedan
-  accesibles en el menú de desbordamiento.
+  accesibles en el menú de desbordamiento. Una nota con borrador inline sucio añade un
+  asterisco mediante `.tab.dirty .tab-title::after` y `data-dirty="true"`; no se guarda
+  ese estado al persistir las pestañas.
 - El interruptor **Mostrar archivos ocultos** usa `TD.getShowHiddenFiles()` y niega
   el filtro anterior: desactivado excluye dotfiles y su contenido; activado los muestra.
   La preferencia anterior `tdgna_hide_dotfiles` se migra invirtiendo su booleano.
@@ -628,6 +706,15 @@ de 16 px para evitar zoom automático y botones de al menos 44 px; la confirmaci
 apila sus botones. `body.note-editor-open` bloquea el scroll del
 fondo. Los colores usan las variables de los tres temas y el foco visible usa `--accent`.
 
+El editor inline no abre otra capa modal: `.note-content.inline-editing` convierte la nota
+en una columna flexible, `.inline-editor-blocks` conserva el scroll y
+`.inline-editor-bar` queda debajo, fuera del área con scroll, con ayuda, mensaje,
+estado, confirmación y acciones. Solo `.inline-block-active` muestra el textarea Markdown; los demás bloques
+conservan su renderizado y un botón de lápiz accesible por teclado. El textarea tiene
+altura automática entre 120 y 600 px y edición vertical manual. En móvil, el padding se
+reduce, el texto usa 16 px y los botones alcanzan 44 px. Durante guardado, confirmación o
+un resultado ambiguo, `.inline-editor-locked` bloquea la interacción con los bloques.
+
 ### Paleta
 
 Los valores se definen en `:root`, en `@media (prefers-color-scheme: dark)` para el
@@ -657,10 +744,14 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 8. Internacionalización
 
-- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 168 claves; los
-  otros 31 tienen 82. Las 30 claves de edición y sus errores se suman a las claves
-  propias de la sidebar, el reinicio, el selector de fuente, la navegación y las secciones
-  temáticas, que también están solo en esos dos idiomas; las ausentes usan `en-GB`.
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 191 claves; los
+  otros 31 tienen 80. Las 22 claves nuevas de v0.5.101 cubren edición inline, guardado
+  local, borradores sucios y errores, solo en esos dos idiomas. `source.localHintHtml` y
+  `source.githubHintHtml` se retiran de los 31 diccionarios parciales para que esas
+  ayudas usen el fallback revisado en `en-GB`, sin conservar traducciones cuyo alcance
+  de escritura quedó obsoleto. Las claves propias de la edición anterior, sidebar,
+  reinicio, selector de fuente, navegación y secciones temáticas también están solo en
+  `en-GB` y `es`; las ausentes usan `en-GB`.
 - `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
   `en-GB`, devuelve la propia clave para hacer visible el fallo.
 - `TD.i18n.apply()` procesa `data-i18n` como texto, `data-i18n-title` como `title`,
@@ -679,11 +770,12 @@ seleccionadas; la activa se distingue por fondo y borde.
   lo invoca al arrancar, de modo que el HTML no duplica un valor que pueda quedar obsoleto.
 - Los commits usan `vX.Y.Z: message` en inglés británico, con un cambio coherente por
   commit. El incremento de `x`, `y` o `z` se decide según el impacto; ningún contador se
-  reinicia. v0.4.100 sube `y` de 3 a 4 y continúa `z` de 99 a 100.
-- `index.html` contiene 19 URL con `?v=`: una hoja CSS y 18 scripts, incluidos
-  `js/note_editor.js` y `js/sidebar.js`. Si cambian esos assets, se actualizan todas con
-  el SHA corto de la punta de `main` anterior al commit que se está preparando. En
-  v0.4.100 el valor es `4cbe9dd8`, la punta v0.3.99 previa a este cambio.
+  reinicia. v0.5.101 sube `y` de 4 a 5 y continúa `z` de 100 a 101 por la edición
+  híbrida y el guardado local.
+- `index.html` contiene 20 URL con `?v=`: una hoja CSS y 19 scripts, incluidos
+  `js/note_editor.js`, `js/inline_editor.js` y `js/sidebar.js`. Si cambian esos assets, se
+  actualizan todas con el SHA corto de la punta de `main` anterior al commit que se está
+  preparando. En v0.5.101 el valor es `17bdd557`, la punta v0.4.100 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -691,16 +783,16 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 10. Verificación
 
-No hay una suite automatizada ni un `package.json` de proyecto. Como mínimo, antes de
-publicar un cambio hay que hacer lo aplicable de esta lista:
+No hay una suite automatizada versionada en el repositorio ni un `package.json` de
+proyecto. Como mínimo, antes de publicar un cambio hay que hacer lo aplicable de esta lista:
 
 1. Compilar la sintaxis de los JS modificados, por ejemplo con `new Function(código)`,
    sin confundir compilación con una prueba de ejecución en navegador.
 2. Si cambia `js/i18n.js`, evaluar los diccionarios, contar idiomas y claves y
-   comprobar el fallback y la ausencia de claves sobrantes.
+   comprobar el fallback y que ninguna clave referenciada falta en `en-GB`.
 3. Si cambia CSS, comprobar llaves, selectores, valores de los tres bloques de tema y
    contrastes cuando cambien colores.
-4. Si cambian assets, comprobar `TD.version` y que las 19 URL de `index.html` llevan el
+4. Si cambian assets, comprobar `TD.version` y que las 20 URL de `index.html` llevan el
    nuevo valor de caché.
 5. Comprobar que los enlaces relativos de README y documentación apuntan a archivos
    existentes.
@@ -717,9 +809,15 @@ publicar un cambio hay que hacer lo aplicable de esta lista:
    descarga y errores), selects, persistencia, temas y móvil.
 8. Después del push, leer el commit y los archivos remotos para verificar contenido,
    versión y caché, no solo el resultado de la llamada.
-9. En edición, usar fetch y DOM simulados para raíces y rutas arbitrarias, Unicode,
-   ausencia de token, proveedores de solo lectura, guardado explícito, cancelación sucia,
-   teclado, foco, SHA, 403/409/422, 5xx, red, cachés y refresco. No usar un repo de notas real.
+9. En edición, usar fetch, handles y DOM simulados para raíces y rutas arbitrarias,
+   Unicode, división exacta y fallback de bloques, notas vacías, ausencia de token,
+   proveedores de solo lectura, guardado explícito, cancelación sucia, teclado, foco, SHA,
+   `expectedText`, permisos locales, conflictos con los mismos metadatos, 403/409/422,
+   5xx, red, resultados ambiguos, cachés y orden de guardado y refresco. No usar un repo
+   de notas real ni presentar los simulacros como validación de File System Access API.
+10. En un navegador real, probar edición inline con ratón, teclado, temas y móvil; dos
+    guardados seguidos en GitHub; permiso, conflicto, escritura y relectura local; y el
+    fallback de solo lectura. Los simulacros no sustituyen estas comprobaciones.
 
 Las ocho comprobaciones estáticas y funcionales, los cinco grupos de montaje con DOM y
 D3 simulados y la prueba del motor de fuerzas real de D3 7.9.0 se superaron primero en
@@ -873,6 +971,22 @@ candidato v0.4.100 en un navegador real ni una escritura real en GitHub**; deben
 dos ediciones seguidas y una recarga de fuente con varias pestañas después de publicar y
 hacer Cmd/Ctrl+Shift+R. Los scripts son temporales y no forman una suite versionada.
 
+Las 41 comprobaciones funcionales de v0.5.101 cubren división y reconstrucción exacta,
+Unicode, bloques vacíos y fallback, edición y cambio de bloques, guardado inline y modal,
+permisos y conflictos locales, relectura, resultados ambiguos, atajos, borradores sucios,
+bloqueo de recargas y cambio de fuente, aplicación de la versión confirmada y fallos de
+renderizado durante el arranque y después de guardar. La validación estática comprueba la
+sintaxis de los 16 JS de aplicación, los 33 diccionarios con recuentos 191/191/80, 167
+referencias directas y 178 amplias, el fallback de las 22 claves nuevas y de las dos ayudas
+de fuente revisadas, los 20 assets versionados, los enlaces y los 12 archivos cambiados.
+Con el Marked vendorizado real, las ocho notas de ejemplo reconstruyen su Markdown exacto
+y producen el mismo HTML al renderizar la nota completa o sus bloques. Las dos pasadas
+finales sobre el candidato completo dan los mismos resultados y manifests SHA-256
+idénticos. Son scripts temporales con DOM, fetch, proveedores, handles y almacenes
+simulados, no una suite versionada. **No se ha hecho validación visual en un navegador real
+ni se ha ejecutado el guardado de notas desde la app contra GitHub o con File System Access
+API real**; esas comprobaciones siguen pendientes, como se indica arriba.
+
 ## 11. Mantenimiento obligatorio de la documentación
 
 En **cada cambio versionado**:
@@ -890,9 +1004,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.4.100
+## 12. Deuda técnica conocida en v0.5.101
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.4.100:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.5.101:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
@@ -901,21 +1015,28 @@ Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.
   `explorer.noSource`, `graph.noSource` y varios `badge.*`. Las claves `topbar.*` se
   conservan como identificadores aunque varios controles ya están en la sidebar o en
   la barra de pestañas.
-- El comentario inicial de `js/tabs.js` dice que la tira se desplaza, pero el
-  comportamiento actual es `overflow: hidden` con menú de desbordamiento.
 - CSS conserva reglas de `input[type="color"]` y definiciones de `--bg-topbar` aunque
   el selector de acento y la barra superior ya no existen.
 - `<html lang="es">` es estático y `TD.i18n.apply()` no actualiza el atributo `lang`
   al cambiar de idioma.
-- La edición se limita a archivos Markdown existentes en GitHub: faltan crear, renombrar,
-  mover, borrar, editar otros formatos y escribir en GitLab o carpetas locales.
-- `canWrite()` detecta presencia de token, no sus permisos efectivos; un PAT de solo
-  lectura muestra la acción y GitHub rechaza el guardado con un error específico.
+- La edición se limita a archivos Markdown existentes en GitHub y carpetas locales con
+  File System Access API: faltan crear, renombrar, mover, borrar, editar otros formatos y
+  escribir en GitLab o mediante `webkitdirectory`.
+- `canWrite()` no garantiza permisos efectivos: GitHub detecta presencia de token y el
+  proveedor local, presencia de los métodos de permiso. La acción puede mostrarse con un
+  PAT de solo lectura o un permiso todavía no concedido; el guardado falla entonces con un
+  error específico.
+- Los tokens `space` entre bloques inline se preservan, pero no tienen textarea propio. La
+  equivalencia visual de renderizar cada bloque por separado frente a toda la nota no se ha
+  comprobado para toda la sintaxis de Marked. El editor inline tampoco atrapa el foco como
+  un modal ni restaura explícitamente el foco al cerrar; sí ofrece botones de bloque
+  accesibles por teclado y contiene sus atajos en la pestaña activa.
 - Las pruebas reales de v0.3.98 y v0.3.99 crearon commits correctamente, pero detectaron
-  problemas de refresco; la corrección v0.4.100 todavía no se ha validado en un navegador
-  real ni contra GitHub.
+  problemas de refresco. Ni la corrección v0.4.100 ni la edición híbrida y local de
+  v0.5.101 se han validado todavía en un navegador real, contra GitHub o con File System
+  Access API.
 - No existe una suite automatizada versionada ni validación visual real automatizada.
-  Las 27 comprobaciones de v0.3.84 son scripts temporales estáticos y funcionales con
-  almacenes y DOM simulados. Las pruebas con D3 real citadas arriba corresponden a
-  v0.3.83; la revisión visual en navegador queda pendiente, como se describe en la
+  Las 41 comprobaciones de v0.5.101 son scripts temporales con DOM, proveedores, handles y
+  almacenes simulados. Las pruebas con D3 real citadas arriba corresponden a v0.3.83; la
+  revisión visual y de permisos en navegador queda pendiente, como se describe en la
   sección 10.

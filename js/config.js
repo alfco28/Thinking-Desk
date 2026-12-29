@@ -1,5 +1,5 @@
 // Global namespace, localStorage helpers, UI helpers and the persisted UI state.
-// The note source (local folder or GitHub repo) is chosen at runtime and saved
+// The note source (local folder or Git repository) is chosen at runtime and saved
 // in localStorage under 'tdgna_source'; see js/source.js.
 window.TD = window.TD || {};
 
@@ -435,4 +435,4 @@ TD.net = {
 // Count at v0.3.53 (155116f1): 52 commits on main, 3 notable eras (app birth
 // + Pages 18/19-12, identity + settings overhaul 22-12, tab strip + sidebar
 // overhaul 23-12).
-TD.version = '0.4.100';
+TD.version = '0.5.101';

@@ -2102,3 +2102,282 @@ body.mobile .note-editor-confirm .modal-actions {
 body.mobile .note-editor-confirm .modal-actions button {
     width: 100%;
 }
+
+/* Hybrid block editing and unsaved-tab state. */
+.tab.dirty .tab-title::after {
+    content: " *";
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.tab.dirty .tab-close {
+    color: var(--accent);
+}
+
+.panel-menu .pm-item:disabled,
+.seg button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.panel-menu .pm-item:disabled:hover,
+.seg button:disabled:hover {
+    background: transparent;
+}
+
+.note-content.inline-editing {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+}
+
+.inline-editor {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.inline-editor-blocks {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 20px 28px 28px;
+}
+
+.inline-block {
+    position: relative;
+    max-width: 860px;
+    min-height: 1.65em;
+    border-radius: 6px;
+    outline: 1px solid transparent;
+    outline-offset: 4px;
+}
+
+.inline-block:not(.inline-block-active) {
+    cursor: text;
+}
+
+.inline-block:not(.inline-block-active):hover {
+    outline-color: var(--border);
+}
+
+.inline-block-active {
+    padding: 8px;
+    outline-color: var(--accent);
+    background: var(--bg-alt);
+}
+
+.inline-block-empty {
+    min-height: 44px;
+}
+
+.inline-block-empty .inline-block-edit {
+    opacity: 1;
+}
+
+.inline-block:not(.inline-first-visible) > h1:first-child {
+    margin-top: 1.4em;
+}
+
+.inline-block-edit {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    opacity: 0;
+    color: var(--fg-dim);
+    background: var(--bg);
+    border: 1px solid var(--border);
+}
+
+.inline-block:hover .inline-block-edit,
+.inline-block:focus-within .inline-block-edit,
+.inline-block-edit:focus-visible {
+    opacity: 1;
+}
+
+.inline-block-edit .ic,
+.inline-block-edit .ic svg {
+    width: 14px;
+    height: 14px;
+}
+
+.inline-block-source {
+    display: block;
+    width: 100%;
+    min-height: 120px;
+    max-height: 600px;
+    padding: 10px 12px;
+    resize: vertical;
+    overflow: auto;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    tab-size: 4;
+    white-space: pre-wrap;
+}
+
+.inline-block-source:focus-visible,
+.inline-editor-bar button:focus-visible,
+.inline-editor-bar input:focus-visible,
+.inline-block-edit:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.inline-space {
+    display: none;
+}
+
+.inline-editor-bar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    background: var(--bg-alt);
+    border-top: 1px solid var(--border);
+}
+
+.inline-editor-hint {
+    flex: 1 1 320px;
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: 12px;
+}
+
+.inline-editor-commit {
+    display: flex;
+    flex: 1 1 280px;
+    align-items: center;
+    gap: 6px;
+    color: var(--fg-dim);
+    font-size: 12px;
+}
+
+.inline-editor-commit input {
+    flex: 1;
+    min-width: 140px;
+    padding: 6px 8px;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font: inherit;
+}
+
+.inline-editor-status {
+    flex: 1 1 100%;
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.inline-editor-status:empty {
+    display: none;
+}
+
+.inline-editor-confirm {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.inline-editor-confirm > span {
+    flex: 1 1 260px;
+}
+
+.inline-editor-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.inline-editor-actions button,
+.inline-editor-confirm button {
+    min-height: 36px;
+    padding: 6px 12px;
+    font: inherit;
+}
+
+.inline-editor-locked .inline-editor-blocks {
+    pointer-events: none;
+}
+
+body.mobile .inline-editor-blocks {
+    padding: 14px 14px 20px;
+}
+
+body.mobile .inline-block-active {
+    padding: 6px;
+}
+
+body.mobile .inline-block-edit {
+    width: 44px;
+    height: 44px;
+}
+
+body.mobile .inline-block-source {
+    font-size: 16px;
+}
+
+body.mobile .inline-editor-bar {
+    gap: 8px;
+    padding: 10px;
+}
+
+body.mobile .inline-editor-hint,
+body.mobile .inline-editor-commit {
+    flex-basis: 100%;
+}
+
+body.mobile .inline-editor-commit {
+    flex-wrap: wrap;
+}
+
+body.mobile .inline-editor-commit input {
+    flex-basis: 100%;
+    min-height: 44px;
+    font-size: 16px;
+}
+
+body.mobile .inline-editor-actions {
+    width: 100%;
+    margin-left: 0;
+}
+
+body.mobile .inline-editor-actions button,
+body.mobile .inline-editor-confirm button {
+    min-height: 44px;
+}
+
+body.mobile .inline-editor-actions button {
+    flex: 1;
+}
+
+body.mobile .inline-editor-confirm {
+    flex-direction: column;
+    align-items: stretch;
+}

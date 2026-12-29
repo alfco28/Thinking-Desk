@@ -1,6 +1,6 @@
-// Modal editor for the first editing phase: existing Markdown files on providers
-// that explicitly announce write support. Opening or closing never writes; one
-// explicit Save calls writeText() once and the provider creates at most one commit.
+// Shared writer and modal editor for existing Markdown files on providers that
+// explicitly announce write support. Opening or closing never writes; one explicit
+// Save calls writeText() once and creates at most one commit or local file write.
 window.TD = window.TD || {};
 
 TD.noteEditor = (function () {
@@ -11,19 +11,11 @@ TD.noteEditor = (function () {
             typeof source.writeText === 'function');
     }
 
-    function isValidRelativePath(path) {
-        var parts = String(path).split('/');
-        return Boolean(path) && path.charAt(0) !== '/' && path.indexOf('\0') === -1 &&
-            parts.every(function (part) {
-                return part && part !== '.' && part !== '..';
-            });
+    function isFileWrite(source) {
+        return Boolean(source && source.writeKind === 'file');
     }
 
-    function open(options) {
-        if (active) {
-            active.elements.textarea.focus();
-            return active.controller;
-        }
+    function normaliseOptions(options) {
         var settings = options || {};
         var path = String(settings.path || '');
         var source = settings.source || TD.sources.get();
@@ -45,10 +37,73 @@ TD.noteEditor = (function () {
         if (TD.sources.get() !== source) {
             throw new Error(TD.t('err.sourceChanged'));
         }
+        var writeKind = isFileWrite(source) ? 'file' : 'commit';
+        if (writeKind === 'file' && typeof settings.expectedText !== 'string') {
+            throw new Error(TD.t('err.expectedTextRequired'));
+        }
+        return {
+            path: path,
+            text: settings.text,
+            source: source,
+            expectedSha: String(settings.expectedSha),
+            expectedText: typeof settings.expectedText === 'string' ? settings.expectedText : null,
+            message: String(settings.message || '').trim() ||
+                TD.t('editor.defaultCommitMessage', { path: path }),
+            writeKind: writeKind
+        };
+    }
 
-        var originalText = settings.text;
-        var originalMessage = TD.t('editor.defaultCommitMessage', { path: path });
-        var expectedSha = String(settings.expectedSha);
+    async function write(options) {
+        var settings = normaliseOptions(options);
+        var result = await settings.source.writeText(settings.path, settings.text, {
+            expectedSha: settings.expectedSha,
+            expectedText: settings.expectedText,
+            message: settings.message
+        });
+        if (!result || typeof result.sha !== 'string' || !result.sha) {
+            var responseError = new Error(TD.t(settings.writeKind === 'file' ?
+                'err.localWriteResponse' : 'err.writeResponse'));
+            responseError.code = 'write-response';
+            responseError.mayHaveSaved = true;
+            throw responseError;
+        }
+        if (settings.writeKind === 'commit' &&
+            (typeof result.commitSha !== 'string' || !result.commitSha)) {
+            var commitError = new Error(TD.t('err.writeResponse'));
+            commitError.code = 'write-response';
+            commitError.mayHaveSaved = true;
+            throw commitError;
+        }
+        return result;
+    }
+
+    function isValidRelativePath(path) {
+        var parts = String(path).split('/');
+        return Boolean(path) && path.charAt(0) !== '/' && path.indexOf('\0') === -1 &&
+            parts.every(function (part) {
+                return part && part !== '.' && part !== '..';
+            });
+    }
+
+    function open(options) {
+        if (active) {
+            active.elements.textarea.focus();
+            return active.controller;
+        }
+        var settings = options || {};
+        var openOptions = Object.assign({}, settings);
+        if (typeof openOptions.expectedText !== 'string') {
+            // The text loaded into the modal is itself the conflict baseline.
+            openOptions.expectedText = openOptions.text;
+        }
+        var normalised = normaliseOptions(openOptions);
+        var path = normalised.path;
+        var source = normalised.source;
+        var fileWrite = normalised.writeKind === 'file';
+        var originalText = normalised.text;
+        var originalMessage = fileWrite ? '' : normalised.message;
+        var expectedSha = normalised.expectedSha;
+        var expectedText = normalised.text;
         var returnFocus = settings.returnFocus || document.activeElement;
         var saving = false;
         var saveBlocked = false;
@@ -75,7 +130,7 @@ TD.noteEditor = (function () {
         var hint = document.createElement('p');
         hint.id = 'note-editor-hint';
         hint.className = 'modal-hint';
-        hint.textContent = TD.t('editor.hint');
+        hint.textContent = TD.t(fileWrite ? 'editor.hintLocal' : 'editor.hint');
 
         var textLabel = document.createElement('label');
         textLabel.className = 'note-editor-content';
@@ -101,6 +156,7 @@ TD.noteEditor = (function () {
         messageInput.type = 'text';
         messageInput.autocomplete = 'off';
         messageInput.value = originalMessage;
+        messageLabel.classList.toggle('hidden', fileWrite);
         messageLabel.appendChild(messageLabelText);
         messageLabel.appendChild(messageInput);
 
@@ -120,7 +176,7 @@ TD.noteEditor = (function () {
         confirmTitle.textContent = TD.t('editor.discardTitle');
         var confirmHint = document.createElement('p');
         confirmHint.className = 'modal-hint';
-        confirmHint.textContent = TD.t('editor.discardHint');
+        confirmHint.textContent = TD.t(fileWrite ? 'inline.discardHint' : 'editor.discardHint');
         var confirmActions = document.createElement('div');
         confirmActions.className = 'modal-actions';
         var keepButton = document.createElement('button');
@@ -143,7 +199,7 @@ TD.noteEditor = (function () {
         var saveButton = document.createElement('button');
         saveButton.id = 'note-editor-save';
         saveButton.type = 'button';
-        saveButton.textContent = TD.t('editor.save');
+        saveButton.textContent = TD.t(fileWrite ? 'editor.saveFile' : 'editor.save');
         var cancelButton = document.createElement('button');
         cancelButton.id = 'note-editor-cancel';
         cancelButton.type = 'button';
@@ -170,7 +226,8 @@ TD.noteEditor = (function () {
         active = session;
 
         function dirty() {
-            return textarea.value !== originalText || messageInput.value !== originalMessage;
+            return textarea.value !== originalText ||
+                (!fileWrite && messageInput.value !== originalMessage);
         }
 
         function syncState() {
@@ -178,7 +235,7 @@ TD.noteEditor = (function () {
             messageInput.disabled = saving || confirmVisible;
             cancelButton.disabled = saving || confirmVisible;
             saveButton.disabled = saving || confirmVisible || saveBlocked ||
-                textarea.value === originalText || !messageInput.value.trim();
+                textarea.value === originalText || (!fileWrite && !messageInput.value.trim());
             confirmRow.classList.toggle('hidden', !confirmVisible);
         }
 
@@ -307,38 +364,32 @@ TD.noteEditor = (function () {
             if (saving) {
                 return false;
             }
-            if (saveBlocked || textarea.value === originalText || !messageInput.value.trim()) {
+            if (saveBlocked || textarea.value === originalText ||
+                (!fileWrite && !messageInput.value.trim())) {
                 syncState();
-                return false;
-            }
-            if (TD.sources.get() !== source) {
-                showError(new Error(TD.t('err.sourceChanged')));
                 return false;
             }
             var draftText = textarea.value;
             var draftMessage = messageInput.value.trim();
             saving = true;
             clearStatus();
-            status.textContent = TD.t('editor.saving');
+            status.textContent = TD.t(fileWrite ? 'editor.savingLocal' : 'editor.saving');
             syncState();
             var result;
             try {
-                result = await source.writeText(path, draftText, {
+                result = await write({
+                    path: path,
+                    text: draftText,
                     expectedSha: expectedSha,
+                    expectedText: expectedText,
+                    source: source,
                     message: draftMessage
                 });
-                if (!result || typeof result.sha !== 'string' || !result.sha ||
-                    typeof result.commitSha !== 'string' || !result.commitSha) {
-                    var responseError = new Error(TD.t('err.writeResponse'));
-                    responseError.code = 'write-response';
-                    responseError.mayHaveSaved = true;
-                    throw responseError;
-                }
             } catch (err) {
                 saving = false;
                 if (err && err.mayHaveSaved) {
                     // An ambiguous outcome must not be retried blindly: the first
-                    // request may already have created a commit on the remote.
+                    // request may already have written the file or created a commit.
                     saveBlocked = true;
                 }
                 showError(err);
@@ -346,14 +397,15 @@ TD.noteEditor = (function () {
                 return false;
             }
 
-            // The commit is already durable. Keep the modal locked while the
-            // confirmed text and SHA are applied and the derived views refresh.
+            // The write is already durable. Keep the modal locked while the
+            // confirmed text and version are applied and derived views refresh.
             originalText = draftText;
             originalMessage = draftMessage;
             expectedSha = String(result.sha);
+            expectedText = draftText;
             status.textContent = TD.t('note.loading', { path: path });
             syncState();
-            var shortSha = String(result.commitSha).slice(0, 7);
+            var shortSha = fileWrite ? '' : String(result.commitSha).slice(0, 7);
             var refreshFailed = false;
             var refreshError = null;
             try {
@@ -366,15 +418,21 @@ TD.noteEditor = (function () {
             }
             saving = false;
             close();
+            var refreshMessage = refreshError && refreshError.message ?
+                refreshError.message : String(refreshError);
             if (refreshFailed) {
                 // Never present a refresh failure as a failed save or invite
-                // the user to create a duplicate commit.
-                TD.ui.toast(TD.t('editor.savedRefreshError', {
+                // the user to create a duplicate commit or file write.
+                TD.ui.toast(TD.t(fileWrite ? 'editor.savedRefreshErrorLocal' :
+                    'editor.savedRefreshError', {
                     sha: shortSha,
-                    message: refreshError && refreshError.message ? refreshError.message : String(refreshError)
+                    message: refreshMessage
                 }), 'error');
             } else {
-                TD.ui.toast(TD.t('editor.saved', { sha: shortSha }));
+                TD.ui.toast(TD.t(fileWrite ? 'editor.savedLocal' : 'editor.saved', {
+                    sha: shortSha,
+                    path: path
+                }));
             }
             return true;
         }
@@ -410,6 +468,8 @@ TD.noteEditor = (function () {
 
     return {
         open: open,
+        write: write,
+        isFileWrite: isFileWrite,
         isOpen: function () { return Boolean(active); }
     };
 })();

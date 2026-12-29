@@ -9,9 +9,8 @@ TD.tabs = (function () {
     var state = { tabs: [], activeId: null, nextId: 1 };
 
     // Tabs never shrink: each one keeps its full title (ellipsis only when the
-    // name itself is very long) and the strip scrolls instead. A fixed
-    // down-chevron at the end of the row opens a dropdown with every tab
-    // (Capacities pattern).
+    // name itself is very long). Overflow is hidden and a fixed down-chevron at
+    // the end of the row opens a dropdown with every tab (Capacities pattern).
     var suppressClick = false; // set after a touch drag so the trailing click does not activate the tab
 
     function persist() {
@@ -70,6 +69,38 @@ TD.tabs = (function () {
         }
     }
 
+    function setNoteDirty(path, isDirty) {
+        var found = false;
+        state.tabs.forEach(function (tab) {
+            if (tab.type !== 'markdown' || tab.path !== path) {
+                return;
+            }
+            found = true;
+            tab.dirty = Boolean(isDirty);
+            tab.tabEl.classList.toggle('dirty', tab.dirty);
+            tab.tabEl.dataset.dirty = tab.dirty ? 'true' : 'false';
+        });
+        return found;
+    }
+
+    function hasUnsavedChanges() {
+        return state.tabs.some(function (tab) {
+            return Boolean(tab.dirty || (tab.view &&
+                typeof tab.view.hasUnsavedChanges === 'function' &&
+                tab.view.hasUnsavedChanges()));
+        });
+    }
+
+    function canReload() {
+        if (hasUnsavedChanges()) {
+            return false;
+        }
+        return state.tabs.every(function (tab) {
+            return tab.type !== 'markdown' || !tab.view ||
+                typeof tab.view.canReload !== 'function' || tab.view.canReload() !== false;
+        });
+    }
+
     function addTab(type, path, opts) {
         var tab = {
             id: state.nextId++,
@@ -78,7 +109,8 @@ TD.tabs = (function () {
             opts: opts || null,
             tabEl: null,
             panel: null,
-            view: null
+            view: null,
+            dirty: false
         };
         // Tab strip element.
         var el = document.createElement('div');
@@ -296,9 +328,14 @@ TD.tabs = (function () {
     function closeTab(id) {
         var idx = state.tabs.findIndex(function (t) { return t.id === id; });
         if (idx === -1) {
-            return;
+            return false;
         }
         var tab = state.tabs[idx];
+        if (tab.dirty || (tab.view && typeof tab.view.hasUnsavedChanges === 'function' &&
+            tab.view.hasUnsavedChanges())) {
+            TD.ui.toast(TD.t('err.dirtySource'), 'error');
+            return false;
+        }
         if (tab.view && typeof tab.view.destroy === 'function') {
             tab.view.destroy();
         }
@@ -319,6 +356,7 @@ TD.tabs = (function () {
         if (TD.sidebar && TD.sidebar.refresh) {
             TD.sidebar.refresh();
         }
+        return true;
     }
 
     // Restore the tabs saved in the previous session.
@@ -545,17 +583,26 @@ TD.tabs = (function () {
     }
 
     function prepareReload() {
-        // Start every note's loading state before awaiting the source index.
+        // Check every view before clearing any of them. A dirty draft or an
+        // active block editor must leave the current source untouched.
+        if (!canReload()) {
+            return false;
+        }
         var prepared = true;
         state.tabs.forEach(function (tab) {
-            if (tab.type !== 'markdown') {
-                return;
-            }
-            if (!tab.view || typeof tab.view.prepareReload !== 'function') {
+            if (tab.type === 'markdown' &&
+                (!tab.view || typeof tab.view.prepareReload !== 'function')) {
                 prepared = false;
-                return;
             }
-            tab.view.prepareReload();
+        });
+        if (!prepared) {
+            return false;
+        }
+        // Start every note's loading state before awaiting the source index.
+        state.tabs.forEach(function (tab) {
+            if (tab.type === 'markdown' && tab.view.prepareReload() === false) {
+                prepared = false;
+            }
         });
         return prepared;
     }
@@ -634,8 +681,7 @@ TD.tabs = (function () {
         if (!tab || tab.type !== 'markdown' || !tab.view || typeof tab.view.openFind !== 'function') {
             return false;
         }
-        tab.view.openFind();
-        return true;
+        return tab.view.openFind() !== false;
     }
 
     // Path of the note in the active tab (null for the graph tab or no
@@ -648,6 +694,9 @@ TD.tabs = (function () {
     return {
         init: init,
         activePath: activePath,
+        setNoteDirty: setNoteDirty,
+        hasUnsavedChanges: hasUnsavedChanges,
+        canReload: canReload,
         prepareReload: prepareReload,
         applyNoteEntry: applyNoteEntry,
         reloadAll: reloadAll,

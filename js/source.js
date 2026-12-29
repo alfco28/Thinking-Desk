@@ -11,10 +11,11 @@
 //   provider.readText(path, force) -> string (Markdown source)
 //   provider.readTextEntry(path, force) -> optional { text, sha, size, ... }
 //   provider.canWrite()         -> optional synchronous boolean capability
+//   provider.writeKind          -> 'commit' | 'file' when writing is available
 //   provider.writeText(path, text, options) -> optional explicit save operation
 //   provider.mediaUrl(path)     -> Promise<string> URL usable in <img>/links
 //
-// Two implementations:
+// Three implementations:
 //   - GitHub repo via the REST API (public: raw.githubusercontent.com for file
 //     contents, no rate limit; private: token in the Authorization header).
 //   - GitLab project via the REST API v4 on any instance host (PRIVATE-TOKEN
@@ -125,6 +126,12 @@ TD.sources = (function () {
 
     function isMd(path) {
         return /\.md$/i.test(path);
+    }
+
+    function fileSha(file) {
+        // Metadata is only a fast check. Local writes also compare the complete
+        // expected text so a same-size, same-timestamp external edit is detected.
+        return file.size + ':' + file.lastModified;
     }
 
     // ---------- GitHub provider ----------
@@ -511,6 +518,7 @@ TD.sources = (function () {
             readText: readText,
             readTextEntry: readTextEntry,
             canWrite: function () { return Boolean(token); },
+            writeKind: 'commit',
             writeText: writeText,
             mediaUrl: mediaUrl
         };
@@ -729,11 +737,177 @@ TD.sources = (function () {
             var out = [];
             for (var pair of handles.entries()) {
                 var f = await pair[1].getFile();
-                out.push({ path: pair[0], size: f.size, sha: f.size + ':' + f.lastModified });
+                out.push({
+                    path: pair[0],
+                    size: f.size,
+                    sha: fileSha(f),
+                    lastModified: f.lastModified
+                });
             }
             out.sort(sortByPath);
             filesCache = out;
             return out;
+        }
+
+        function validatePath(path) {
+            var relativePath = String(path || '');
+            var parts = relativePath.split('/');
+            var valid = relativePath && relativePath.charAt(0) !== '/' &&
+                relativePath.indexOf('\0') === -1 && parts.every(function (part) {
+                    return part && part !== '.' && part !== '..';
+                });
+            if (!valid) {
+                var pathError = new Error(TD.t('err.invalidEditPath', { path: relativePath }));
+                pathError.code = 'invalid-path';
+                throw pathError;
+            }
+            if (!isMd(relativePath)) {
+                var markdownError = new Error(TD.t('err.onlyMarkdownEdit'));
+                markdownError.code = 'only-markdown-edit';
+                throw markdownError;
+            }
+            return relativePath;
+        }
+
+        async function readTextEntry(path) {
+            var relativePath = String(path || '');
+            var h = handles.get(relativePath);
+            if (!h) {
+                await walk(true);
+                h = handles.get(relativePath);
+            }
+            if (!h) {
+                throw new Error(TD.t('err.notInFolder', { path: relativePath }));
+            }
+            var file = await h.getFile();
+            var text = await file.text();
+            return {
+                path: relativePath,
+                sha: fileSha(file),
+                size: file.size,
+                lastModified: file.lastModified,
+                text: text
+            };
+        }
+
+        async function readText(path) {
+            return (await readTextEntry(path)).text;
+        }
+
+        async function requestWritePermission() {
+            try {
+                var permission = await rootHandle.queryPermission({ mode: 'readwrite' });
+                if (permission !== 'granted') {
+                    permission = await rootHandle.requestPermission({ mode: 'readwrite' });
+                }
+                if (permission !== 'granted') {
+                    throw new Error('permission-denied');
+                }
+            } catch (err) {
+                var permissionError = new Error(TD.t('err.localPermissionDenied'));
+                permissionError.code = 'permission-denied';
+                permissionError.cause = err;
+                throw permissionError;
+            }
+        }
+
+        function writeError(key, err, mayHaveSaved) {
+            var wrapped = new Error(TD.t(key, {
+                message: err && err.message ? err.message : String(err)
+            }));
+            var codes = {
+                'err.localPermissionDenied': 'permission-denied',
+                'err.localWrite': 'local-write',
+                'err.localWriteUncertain': 'local-write-uncertain'
+            };
+            wrapped.code = codes[key] || key;
+            wrapped.mayHaveSaved = mayHaveSaved;
+            wrapped.cause = err;
+            return wrapped;
+        }
+
+        async function writeText(path, text, options) {
+            if (typeof text !== 'string') {
+                throw new Error(TD.t('err.writeTextRequired'));
+            }
+            var relativePath = validatePath(path);
+            var settings = options || {};
+            var expectedSha = String(settings.expectedSha || '');
+            if (!expectedSha) {
+                var shaError = new Error(TD.t('err.expectedShaRequired'));
+                shaError.code = 'expected-sha-required';
+                throw shaError;
+            }
+            if (typeof settings.expectedText !== 'string') {
+                var textError = new Error(TD.t('err.expectedTextRequired'));
+                textError.code = 'expected-text-required';
+                throw textError;
+            }
+
+            // Ask for write access only for an explicit save. Reading a folder
+            // never needs readwrite permission.
+            await requestWritePermission();
+            await walk(true);
+            var h = handles.get(relativePath);
+            if (!h) {
+                var missingError = new Error(TD.t('err.notInFolder', { path: relativePath }));
+                missingError.code = 'existing-file-required';
+                throw missingError;
+            }
+            var currentFile = await h.getFile();
+            var currentText = await currentFile.text();
+            if (fileSha(currentFile) !== expectedSha || currentText !== settings.expectedText) {
+                var conflictError = new Error(TD.t('err.localConflict'));
+                conflictError.code = 'edit-conflict';
+                conflictError.status = 409;
+                throw conflictError;
+            }
+
+            var writable;
+            try {
+                writable = await h.createWritable();
+            } catch (err) {
+                if (err && err.name === 'NotAllowedError') {
+                    throw writeError('err.localPermissionDenied', err, false);
+                }
+                throw writeError('err.localWrite', err, false);
+            }
+            try {
+                await writable.write(text);
+                await writable.close();
+            } catch (err) {
+                // Once a writable stream exists, a failed write or close has an
+                // ambiguous outcome. Never invite the user to retry blindly.
+                filesCache = null;
+                if (typeof writable.abort === 'function') {
+                    try {
+                        await writable.abort();
+                    } catch (abortError) {
+                        // The original outcome remains uncertain either way.
+                    }
+                }
+                throw writeError('err.localWriteUncertain', err, true);
+            }
+            filesCache = null;
+
+            try {
+                // Read back the complete file before reporting success. This
+                // catches a failed or partial flush even when close() resolves.
+                var savedFile = await h.getFile();
+                var savedText = await savedFile.text();
+                if (savedText !== text) {
+                    throw new Error('local-verification-mismatch');
+                }
+                return {
+                    path: relativePath,
+                    sha: fileSha(savedFile),
+                    size: savedFile.size,
+                    lastModified: savedFile.lastModified,
+                    writeKind: 'file'
+                };
+            } catch (err) {
+                throw writeError('err.localWriteUncertain', err, true);
+            }
         }
 
         return {
@@ -745,19 +919,21 @@ TD.sources = (function () {
             listNotes: async function (force) {
                 return (await walk(force)).filter(function (f) { return isMd(f.path); });
             },
-            readText: async function (path) {
-                var h = handles.get(path);
-                if (!h) {
-                    throw new Error(TD.t('err.notInFolder', { path: path }));
-                }
-                return (await h.getFile()).text();
+            readText: readText,
+            readTextEntry: readTextEntry,
+            canWrite: function () {
+                return Boolean(rootHandle && typeof rootHandle.queryPermission === 'function' &&
+                    typeof rootHandle.requestPermission === 'function');
             },
+            writeKind: 'file',
+            writeText: writeText,
             mediaUrl: async function (path) {
                 var h = handles.get(path);
                 if (!h) {
-                    return '';
+                    await walk(true);
+                    h = handles.get(path);
                 }
-                return URL.createObjectURL(await h.getFile());
+                return h ? URL.createObjectURL(await h.getFile()) : '';
             }
         };
     }
@@ -776,9 +952,29 @@ TD.sources = (function () {
                 return;
             }
             map.set(p, file);
-            files.push({ path: p, size: file.size, sha: file.size + ':' + file.lastModified });
+            files.push({
+                path: p,
+                size: file.size,
+                sha: fileSha(file),
+                lastModified: file.lastModified
+            });
         });
         files.sort(sortByPath);
+
+        async function readTextEntry(path) {
+            var f = map.get(path);
+            if (!f) {
+                throw new Error(TD.t('err.notInFolder', { path: path }));
+            }
+            return {
+                path: path,
+                sha: fileSha(f),
+                size: f.size,
+                lastModified: f.lastModified,
+                text: await f.text()
+            };
+        }
+
         return {
             kind: 'local',
             label: topName,
@@ -788,12 +984,9 @@ TD.sources = (function () {
             listNotes: async function () {
                 return files.filter(function (f) { return isMd(f.path); });
             },
+            readTextEntry: readTextEntry,
             readText: async function (path) {
-                var f = map.get(path);
-                if (!f) {
-                    throw new Error(TD.t('err.notInFolder', { path: path }));
-                }
-                return f.text();
+                return (await readTextEntry(path)).text;
             },
             mediaUrl: async function (path) {
                 var f = map.get(path);

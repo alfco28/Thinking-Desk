@@ -2,7 +2,8 @@
 // pretty rendered (marked + DOMPurify) or as plain text. Internal links to
 // other .md notes open in a new tab; relative media resolve through the source
 // (raw URL / data URL for GitHub, blob: URL for a local folder). Providers that
-// explicitly support writing expose an Edit action backed by TD.noteEditor.
+// explicitly support writing expose Edit: hybrid blocks in pretty mode and the
+// TD.noteEditor modal in plain mode.
 window.TD = window.TD || {};
 
 TD.markdownTab = (function () {
@@ -31,6 +32,8 @@ TD.markdownTab = (function () {
         var versionSha = null;
         var destroyed = false;
         var loadGeneration = 0;
+        var inline = null;
+        var inlineSavePending = false;
         var highlight = opts && opts.highlight ? String(opts.highlight) : '';
         var menuId = 'note-tools-menu-' + nextMenuId++;
 
@@ -133,11 +136,25 @@ TD.markdownTab = (function () {
             var currentSource = TD.sources.get();
             var allowed = sourceCanEdit(currentSource) && loadedSource === currentSource;
             editItem.classList.toggle('hidden', !allowed);
-            editItem.disabled = !allowed || text === null || !versionSha;
+            editItem.disabled = !allowed || Boolean(inline) || text === null || !versionSha;
             editItem.title = TD.t('note.edit');
         }
 
+        function syncInlineControls() {
+            var active = Boolean(inline);
+            btnPretty.disabled = active;
+            btnRaw.disabled = active;
+            findItem.disabled = active;
+            reloadItem.disabled = active;
+            exportItem.disabled = active;
+            syncEditAction();
+        }
+
         function setMode(next) {
+            if (inline) {
+                TD.ui.toast(TD.t('inline.modeBlocked'), 'error');
+                return false;
+            }
             mode = next;
             btnPretty.classList.toggle('active', mode === 'pretty');
             btnRaw.classList.toggle('active', mode === 'raw');
@@ -167,6 +184,11 @@ TD.markdownTab = (function () {
 
         function exportNote(format) {
             var label = format === 'markdown' ? 'Markdown' : format.toUpperCase();
+            if (inline) {
+                TD.ui.toast(TD.t('inline.modeBlocked'), 'error');
+                closeMenus();
+                return;
+            }
             if (text === null || !TD.exporter || typeof TD.exporter.download !== 'function') {
                 TD.ui.toast(TD.t('note.exportUnavailable'), 'error');
                 closeMenus();
@@ -200,11 +222,17 @@ TD.markdownTab = (function () {
             var editorText = text;
             var editorSha = versionSha;
             closeMenus();
+            if (mode === 'pretty' && TD.inlineEditor &&
+                typeof TD.inlineEditor.start === 'function') {
+                startInline();
+                return;
+            }
             try {
                 TD.noteEditor.open({
                     path: path,
                     text: editorText,
                     expectedSha: editorSha,
+                    expectedText: editorText,
                     source: editorSource,
                     returnFocus: menuBtn,
                     onSaved: function (result, savedText) {
@@ -305,13 +333,11 @@ TD.markdownTab = (function () {
             content.appendChild(div);
         }
 
-        async function renderPretty() {
-            if (text === null) {
-                return;
-            }
-            var src = TD.sources.get();
-            var index = TD.links.buildWikilinkIndex(TD.main ? TD.main.notePaths() : []);
-            var md = TD.links.wikilinksToMdLinks(text, index);
+        function renderPrettyFragment(renderedText, context) {
+            var src = context ? context.src : (loadedSource || TD.sources.get());
+            var index = context ? context.index :
+                TD.links.buildWikilinkIndex(TD.main ? TD.main.notePaths() : []);
+            var md = TD.links.wikilinksToMdLinks(renderedText, index);
             var html = marked.parse(md, { gfm: true, breaks: false });
             // Sanitise before injecting: notes come from a folder/repo, but we
             // never trust them as raw HTML.
@@ -392,6 +418,24 @@ TD.markdownTab = (function () {
                 }).catch(function () { /* leave the broken image icon */ });
             });
 
+            return wrapper;
+        }
+
+        function makePrettyRenderer() {
+            var context = {
+                src: loadedSource || TD.sources.get(),
+                index: TD.links.buildWikilinkIndex(TD.main ? TD.main.notePaths() : [])
+            };
+            return function (renderedText) {
+                return renderPrettyFragment(renderedText, context);
+            };
+        }
+
+        function renderPretty() {
+            if (text === null) {
+                return;
+            }
+            var wrapper = makePrettyRenderer()(text);
             content.innerHTML = '';
             content.appendChild(wrapper);
             if (highlight) {
@@ -441,7 +485,80 @@ TD.markdownTab = (function () {
             content.appendChild(pre);
         }
 
+        function startInline() {
+            if (inline || mode !== 'pretty' || text === null || !versionSha) {
+                TD.ui.toast(TD.t('note.editUnavailable'), 'error');
+                return false;
+            }
+            var editorSource = loadedSource;
+            if (!sourceCanEdit(editorSource) || TD.sources.get() !== editorSource) {
+                TD.ui.toast(TD.t('note.editUnavailable'), 'error');
+                return false;
+            }
+            closeMenus();
+            if (find) {
+                find.close();
+            }
+            try {
+                inline = TD.inlineEditor.start({
+                    container: content,
+                    path: path,
+                    text: text,
+                    expectedSha: versionSha,
+                    source: editorSource,
+                    renderBlock: makePrettyRenderer(),
+                    isActive: function () {
+                        return !destroyed && panel.classList.contains('active');
+                    },
+                    onDirtyChange: function (isDirty) {
+                        if (!destroyed && TD.tabs && typeof TD.tabs.setNoteDirty === 'function') {
+                            TD.tabs.setNoteDirty(path, isDirty);
+                        }
+                    },
+                    onSaved: async function (result, savedText) {
+                        // applyEntry() may now update the canonical tab state,
+                        // but must not render over the locked inline editor.
+                        inlineSavePending = true;
+                        loadedSource = editorSource;
+                        text = savedText;
+                        versionSha = String(result.sha);
+                        await TD.main.refreshAfterSave(path, editorSource, {
+                            text: savedText,
+                            sha: String(result.sha)
+                        });
+                    },
+                    onExit: function () {
+                        inline = null;
+                        inlineSavePending = false;
+                        syncInlineControls();
+                        if (!destroyed) {
+                            render();
+                        }
+                    }
+                });
+                syncInlineControls();
+                return true;
+            } catch (err) {
+                inline = null;
+                inlineSavePending = false;
+                content.classList.remove('inline-editing');
+                if (TD.tabs && typeof TD.tabs.setNoteDirty === 'function') {
+                    TD.tabs.setNoteDirty(path, false);
+                }
+                try {
+                    render();
+                } catch (renderError) {
+                    status(renderError.message, true);
+                }
+                TD.ui.toast(err.message, 'error');
+                return false;
+            }
+        }
+
         function render() {
+            if (inline) {
+                return;
+            }
             if (mode === 'raw') {
                 renderRaw();
             } else {
@@ -465,6 +582,10 @@ TD.markdownTab = (function () {
         }
 
         async function load(force) {
+            if (inline) {
+                TD.ui.toast(TD.t('inline.reloadBlocked'), 'error');
+                return false;
+            }
             var src = TD.sources.get();
             var generation = beginLoad(src);
             try {
@@ -496,24 +617,31 @@ TD.markdownTab = (function () {
         }
 
         function prepareReload() {
+            if (inline) {
+                return false;
+            }
             // Clear stale content synchronously while the source index is read.
-            return beginLoad(TD.sources.get());
+            beginLoad(TD.sources.get());
+            return true;
         }
 
         function applyEntry(entry, expectedSource) {
             var src = TD.sources.get();
-            if (destroyed || (expectedSource && src !== expectedSource) ||
+            if (destroyed || (inline && !inlineSavePending) ||
+                (expectedSource && src !== expectedSource) ||
                 !entry || typeof entry.text !== 'string' ||
                 typeof entry.sha !== 'string' || !entry.sha) {
                 return false;
             }
-            // A confirmed PUT is already a fresh, authoritative note version.
-            // Invalidate any older read before publishing its text and blob SHA.
+            // A confirmed write is already a fresh, authoritative note version.
+            // Invalidate any older read before publishing its text and version.
             loadGeneration += 1;
             loadedSource = src;
             text = entry.text;
             versionSha = entry.sha;
-            render();
+            if (!inline) {
+                render();
+            }
             syncEditAction();
             return true;
         }
@@ -528,9 +656,23 @@ TD.markdownTab = (function () {
             },
             prepareReload: prepareReload,
             applyEntry: applyEntry,
+            canReload: function () {
+                return !destroyed && !inline;
+            },
+            hasUnsavedChanges: function () {
+                return Boolean(inline && inline.isDirty());
+            },
             destroy: function () {
                 destroyed = true;
                 loadGeneration += 1;
+                if (inline) {
+                    inline.destroy();
+                    inline = null;
+                    inlineSavePending = false;
+                }
+                if (TD.tabs && typeof TD.tabs.setNoteDirty === 'function') {
+                    TD.tabs.setNoteDirty(path, false);
+                }
                 if (find) {
                     find.destroy();
                 }
@@ -538,9 +680,15 @@ TD.markdownTab = (function () {
                 document.removeEventListener('keydown', onDocKeydown, true);
             },
             openFind: function () {
+                if (inline) {
+                    TD.ui.toast(TD.t('inline.findBlocked'), 'error');
+                    return false;
+                }
                 if (find) {
                     find.open();
+                    return true;
                 }
+                return false;
             },
             closeFind: function () {
                 if (find) {
@@ -548,8 +696,11 @@ TD.markdownTab = (function () {
                 }
             },
             clearHighlight: function () {
-                var findIndex = find ? find.prepareForGlobalClear() : -1;
                 highlight = '';
+                if (inline) {
+                    return;
+                }
+                var findIndex = find ? find.prepareForGlobalClear() : -1;
                 clearHighlightMarks(panel);
                 if (find) {
                     find.refresh(findIndex);
@@ -557,7 +708,9 @@ TD.markdownTab = (function () {
             },
             setHighlight: function (q) {
                 highlight = String(q || '');
-                render();
+                if (!inline) {
+                    render();
+                }
             }
         };
     }

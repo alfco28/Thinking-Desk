@@ -41,10 +41,12 @@ La app admite tres fuentes:
   - En el resto de navegadores (incluido Safari) usa el selector de carpeta estándar
     (`<input webkitdirectory>`): hay que volver a elegirla al recargar la página.
   - La carpeta elegida **es** la raíz: el explorador no puede subir de ahí.
-  - Es de solo lectura: la primera fase de edición no escribe en carpetas locales.
+  - La lectura pide permiso `read`. Con File System Access API se pueden guardar
+    archivos `.md` existentes de forma explícita; el permiso `readwrite` solo se
+    solicita al guardar. El selector `webkitdirectory` permanece en solo lectura.
   - Un guardián rechaza las peticiones http(s) realizadas con `fetch` y las imágenes
     externas de las notas se bloquean. Las notas se leen directamente del dispositivo
-    y la app no tiene ningún servidor propio al que enviarlas.
+    y, con permiso, se guardan directamente en él, sin ningún servidor intermedio.
 - **Repositorio de GitHub**: público o privado.
   - El árbol se consulta mediante `api.github.com`, con sus límites de peticiones.
   - Sin token, el contenido de los repositorios públicos se lee desde
@@ -52,12 +54,13 @@ La app admite tres fuentes:
   - En uno privado, el contenido se lee mediante la API con un PAT fine-grained con
     `contents: read`. Para editar hace falta `contents: read and write`. El token solo
     se guarda en el localStorage de este navegador y solo se envía a `api.github.com`.
-  - La edición crea un commit por guardado explícito en la rama configurada. Sin token
-    no aparece la acción de editar; con un token de solo lectura, GitHub rechaza el guardado.
+  - La edición crea como máximo un commit por guardado explícito en la rama configurada.
+    Sin token no aparece la acción de editar; con un token de solo lectura, GitHub rechaza
+    el guardado.
   - También se puede fijar por URL:
     `?source=github&owner=…&repo=…&branch=…&root=notes`.
 - **Proyecto de GitLab**: cualquier instancia (gitlab.com o self-hosted), público o
-  privado. Es de solo lectura en esta fase.
+  privado. Es de solo lectura.
   - Se lee con la API v4 (`/api/v4`): árbol paginado (`repository/tree`) y archivos
     en crudo por `repository/files/:path/raw`.
   - Los proyectos privados usan un PAT con permiso `read_api`, enviado solo como
@@ -133,29 +136,36 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   Pulsar de nuevo el mismo botón cierra su menú.
   Los select de ajustes comparten su estética y su cierre exclusivo, y resaltan la
   opción elegida al volver a abrirlos.
-- **Nota Markdown**: vista renderizada con marked y DOMPurify, o texto plano. El botón
-  flotante de tres puntos muestra la ruta, cambia el modo, abre la búsqueda, edita cuando
-  el proveedor lo permite, exporta y recarga. Los enlaces a otras notas `.md` abren
-  pestañas; las imágenes y los demás archivos se resuelven respecto a la nota.
-- **Editar una nota existente en GitHub**: con un token, el menú de tres puntos muestra
-  **Editar** después de cargar la nota. El modal contiene el Markdown y un mensaje de
-  commit editable, con valor inicial genérico `Editar ruta` o `Edit path` según el idioma.
-  No se escribe nada hasta pulsar **Guardar y crear commit** o Ctrl/Cmd+S; cada guardado
-  crea como máximo un commit. Cancelar o Escape con cambios pide confirmación, se atrapa
-  el foco y se avisa antes de cerrar la página con un borrador sucio. Al guardar se
-  comprueba el SHA de la versión leída: si GitHub tiene otra versión, no se sobrescribe y
-  el borrador sigue abierto. Después se invalidan la búsqueda y las vistas derivadas y se
-  aplica inmediatamente a la pestaña el texto y el SHA que GitHub confirma en el PUT; así
-  una lectura posterior lenta o atrasada no puede volver a mostrar la versión anterior.
-  Después se lee el índice y se actualiza el explorador, sin volver a leer la nota guardada
-  si ya se aplicó ese resultado confirmado. El modal permanece abierto y bloqueado durante
-  ese refresco, de modo que no se puede iniciar otra edición con la versión anterior;
-  después se cierra y se solicitan las recargas de los grafos y del vecindario, que pueden
-  terminar en segundo plano. Si la nota no se puede actualizar, el aviso distingue
-  «commit creado, vista no actualizada» de un guardado fallido. Un resultado incierto de
-  red, un 5xx o una respuesta inválida bloquea otro guardado para no duplicar un commit
-  posible. Esta fase no crea, renombra, mueve ni borra archivos; GitLab y las carpetas
-  locales permanecen en solo lectura.
+- **Nota Markdown**: vista renderizada con marked y DOMPurify en **Con formato**, o
+  texto plano en **Plano**. El botón flotante de tres puntos muestra la ruta, cambia
+  el modo, abre la búsqueda, edita cuando el proveedor lo permite, exporta y recarga.
+  Los enlaces a otras notas `.md` abren pestañas; las imágenes y los demás archivos se
+  resuelven respecto a la nota.
+- **Edición híbrida por bloques**: en **Con formato**, **Editar** mantiene la nota
+  renderizada. Al pulsar un bloque o su lápiz, solo ese bloque muestra un textarea con
+  su Markdown exacto; los demás siguen renderizados. Cambiar de bloque conserva el
+  borrador. Marked divide los bloques de nivel superior y la unión de sus textos debe
+  reproducir la nota original exactamente; si no puede garantizarse, o la nota está
+  vacía o solo contiene espacios, se usa un único bloque editable para que todo el
+  texto siga siendo accesible. Markdown sigue siendo canónico: nunca se convierte HTML de vuelta a
+  Markdown. **Guardar** o Ctrl/Cmd+S escribe la nota completa, sin autoguardado. En
+  GitHub se puede editar el mensaje del commit; en una carpeta local ese campo se
+  oculta. En **Plano**, **Editar** conserva el modal con todo el Markdown.
+- **Guardado y conflictos**: solo se modifican archivos `.md` existentes. GitHub crea
+  como máximo un commit por guardado y comprueba el SHA cargado. Una carpeta local con
+  File System Access API pide `readwrite` solo al guardar, compara los metadatos de la
+  versión y el texto completo cargado, escribe y vuelve a leer el archivo antes de
+  confirmar. Un cambio externo produce un conflicto, conserva el borrador y no escribe.
+  GitLab y el selector `webkitdirectory` siguen siendo de solo lectura. No se crean,
+  renombran, mueven ni borran archivos. Un resultado ambiguo bloquea reintentos ciegos
+  para evitar commits o escrituras duplicadas. Tras una escritura confirmada se
+  actualizan la pestaña y las vistas derivadas antes de salir del editor inline; un
+  fallo de refresco se anuncia como tal, no como un guardado fallido.
+- **Borradores sin guardar**: la pestaña muestra un asterisco y bloquea su cierre, la
+  recarga de la nota o de la fuente, el cambio de fuente y la salida de la página.
+  Cancelar o Escape pide confirmación antes de descartar cambios. Un editor inline
+  limpio también bloquea recargas y cambios de fuente, pero permite cerrar la pestaña.
+  El modal conserva su propia trampa de foco, atajos y confirmación.
 - **Exportar nota**: el menú de tres puntos incluye **Exportar**, con un submenú en
   cascada para descargar **Markdown**, **HTML** o **JSON**, en ese orden. Markdown
   conserva el texto original; HTML genera un documento con estilos básicos y
@@ -200,8 +210,9 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   navegación pasa a una tarjeta superior con la cabecera y una fila horizontal
   desplazable para las cinco opciones, con botones de al menos 44 px de alto. El
   contenido queda debajo con scroll independiente; la opción elegida se pone a la
-  vista y las flechas y `aria-orientation` se adaptan a la disposición. El editor usa
-  una hoja inferior de 94 vh, texto de 16 px y botones de al menos 44 px de alto.
+  vista y las flechas y `aria-orientation` se adaptan a la disposición. El modal usa
+  una hoja inferior de 94 vh; el modal y la barra del editor inline usan texto de
+  16 px y botones de al menos 44 px de alto.
 
 ## Publicar en GitHub Pages
 
@@ -227,14 +238,15 @@ docs/technical.md   arquitectura, estado, versiones, pruebas y mantenimiento
 js/config.js        namespace, almacenamiento, preferencias, iconos SVG y versión
 js/custom_select.js despliegues propios para los select de ajustes
 js/i18n.js          33 idiomas con fallback a inglés británico por clave
-js/source.js        fuentes de notas; lectura general y escritura GitHub opcional
+js/source.js        fuentes de notas; lectura y escritura GitHub/local opcional
 js/links.js         rutas, enlaces Markdown y wikilinks
 js/explorer.js      árbol de archivos de la barra lateral
-js/tabs.js          pestañas, reordenación, desbordamiento y persistencia
+js/tabs.js          pestañas, borradores sucios, desbordamiento y persistencia
 js/note_find.js     buscador de coincidencias dentro de la nota activa
 js/exporter.js      exportación local a Markdown, HTML y JSON
-js/note_editor.js   editor modal accesible y guardado explícito por proveedor
-js/markdown_tab.js  vista de nota, acción Editar y recarga con SHA
+js/note_editor.js   escritor compartido y editor modal accesible
+js/inline_editor.js edición híbrida por bloques con Markdown exacto
+js/markdown_tab.js  vista de nota, edición inline/modal y recarga versionada
 js/graph_tab.js     renderizador D3 del grafo completo y del vecindario dirigido
 js/sidebar.js       selector Explorador/Vecindario, nota activa, recarga y estados vacíos
 js/search.js        buscador global con índice de enlaces y notas relacionadas
@@ -249,9 +261,10 @@ README.md           guía de uso y publicación
 - Fuentes GitHub y GitLab: cualquier navegador moderno con `fetch` y APIs estándar.
   Las lecturas autenticadas de GitHub usan `atob` y `TextDecoder` para el Base64 UTF-8;
   la edición usa además `TextEncoder` y `btoa` para crear el contenido del commit.
-- Carpeta local: Chrome/Edge 86+ la recuerdan entre sesiones (File System Access API).
-  En Safari 14.1+ y otros navegadores funciona con `webkitdirectory`, pero hay que
-  volver a elegir la carpeta tras cada recarga.
+- Carpeta local: Chrome/Edge 86+ la recuerdan entre sesiones y permiten guardar
+  archivos `.md` existentes mediante File System Access API, con permiso explícito.
+  En Safari 14.1+ y otros navegadores funciona con `webkitdirectory` en solo lectura,
+  pero hay que volver a elegir la carpeta tras cada recarga.
 - En navegación privada el guardado local es best-effort: la app sigue funcionando,
   pero puede no recordar el estado entre sesiones.
 - Se evita `for await` para mantener compatibilidad. El redimensionado usa
@@ -263,7 +276,9 @@ README.md           guía de uso y publicación
 - El HTML exportado también pasa por DOMPurify; solo la plantilla y su CSS estático son de confianza.
 - Las librerías están en `vendor/`, sin CDN.
 - Con carpeta local, el guardián bloquea las peticiones http(s) hechas con `fetch` y
-  se bloquean las imágenes externas. Solo se usa almacenamiento del propio navegador.
+  se bloquean las imágenes externas. Las lecturas y las escrituras explícitas usan la
+  File System Access API directamente en el dispositivo; no se envían a ningún servidor
+  propio. Los borradores de edición no se persisten.
 - Los tokens se guardan en localStorage. Usa siempre el permiso mínimo necesario:
   `contents: read` para leer GitHub, `contents: read and write` solo si vas a editar y
   `read_api` para GitLab. Revócalos cuando ya no los necesites. El de GitHub
