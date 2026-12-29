@@ -346,24 +346,35 @@ TD.noteEditor = (function () {
                 return false;
             }
 
+            // The commit is already durable. Keep the modal locked until the
+            // essential note refresh has captured the new editable SHA.
             originalText = draftText;
             originalMessage = draftMessage;
             expectedSha = String(result.sha);
-            saving = false;
-            close();
+            status.textContent = TD.t('note.loading', { path: path });
+            syncState();
             var shortSha = String(result.commitSha).slice(0, 7);
+            var refreshFailed = false;
+            var refreshError = null;
             try {
                 if (typeof settings.onSaved === 'function') {
                     await settings.onSaved(result);
                 }
-                TD.ui.toast(TD.t('editor.saved', { sha: shortSha }));
             } catch (err) {
-                // The remote save is already durable. Never present a refresh
-                // failure as a failed save or invite the user to commit again.
+                refreshFailed = true;
+                refreshError = err;
+            }
+            saving = false;
+            close();
+            if (refreshFailed) {
+                // Never present a refresh failure as a failed save or invite
+                // the user to create a duplicate commit.
                 TD.ui.toast(TD.t('editor.savedRefreshError', {
                     sha: shortSha,
-                    message: err && err.message ? err.message : String(err)
+                    message: refreshError && refreshError.message ? refreshError.message : String(refreshError)
                 }), 'error');
+            } else {
+                TD.ui.toast(TD.t('editor.saved', { sha: shortSha }));
             }
             return true;
         }

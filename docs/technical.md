@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.98**, revisada el 29-12-2026.
+> **Versión documentada: 0.3.99**, revisada el 29-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -106,6 +106,9 @@ Todos los proveedores exponen una interfaz común:
 - El árbol recursivo se obtiene de `api.github.com/repos/:owner/:repo/git/trees/:branch?recursive=1`.
 - Sin token, los textos se leen de `raw.githubusercontent.com`. Con token se usa la
   API `contents` con `Authorization: Bearer …`, necesaria para los repositorios privados.
+  La respuesta de objeto aporta el SHA actual y, cuando `encoding` es `base64`, el contenido
+  se decodifica como UTF-8 con `atob` y `TextDecoder`. Si la respuesta usa `encoding: "none"`
+  para un archivo grande, el texto se obtiene con la variante raw documentada por GitHub.
 - Sin token, los medios usan una URL raw. Con token se descarga el blob por la API y
   se crea una URL `data:` con el MIME según la extensión.
 - El árbol y la lista de archivos se cachean en memoria durante la sesión. Los textos
@@ -114,9 +117,13 @@ Todos los proveedores exponen una interfaz común:
   detiene con `err.treeTruncatedGithub` antes de Contents API: un índice parcial no es
   seguro para editar. Una `notesRoot` más específica no evita la truncación, porque la
   petición sigue siendo `recursive=1` sobre toda la rama.
-- `readTextEntry()` conserva el SHA junto al texto para que el editor sepa exactamente
-  qué versión remota estaba viendo. `canWrite()` solo indica si hay token; no presume
-  que sus permisos sean suficientes y el error real de GitHub se muestra al guardar.
+- `readTextEntry()` conserva el SHA junto al texto para comprobar al guardar qué versión
+  remota había cargado. Con token, el SHA se toma de la respuesta actual de Contents API,
+  no del árbol recursivo, y actualiza la entrada del índice y la caché solo después de leer
+  el texto correctamente. Así, un árbol retrasado no puede devolver texto nuevo con un SHA
+  antiguo. Sin token se conserva la lectura raw y el SHA del árbol, suficiente porque no
+  hay edición. `canWrite()` solo indica si hay token; no presume que sus permisos sean
+  suficientes y el error real de GitHub se muestra al guardar.
 - `writeText()` valida una ruta relativa `.md` sin `..`, compone la ruta con cualquier
   `notesRoot` configurado y consulta primero Contents API. Exige archivo existente y
   compara el SHA actual con `expectedSha`; una diferencia produce `edit-conflict` sin PUT.
@@ -137,7 +144,7 @@ Todos los proveedores exponen una interfaz común:
   en URL `data:`; los públicos pueden usar la URL raw del proyecto.
 - El token viaja únicamente en la cabecera `PRIVATE-TOKEN` al host configurado.
 - No implementa `canWrite()` ni `writeText()`: la acción Editar permanece oculta y el
-  proveedor es de solo lectura en v0.3.98.
+  proveedor es de solo lectura en v0.3.99.
 
 ### Carpeta local
 
@@ -208,8 +215,8 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   del mensaje es genérico: `Edit {path}` o `Editar {path}`, sin convenciones de un repo.
 - No hay autoguardado. Guardar con el botón o Ctrl/Cmd+S llama una vez a
   `source.writeText(path, texto, { expectedSha, message })`; un texto sin cambios o un
-  mensaje vacío no escribe. Durante el PUT se bloquean los controles y las llamadas
-  simultáneas. El proveedor crea como máximo un commit por operación.
+  mensaje vacío no escribe. Durante el PUT y el refresco posterior se bloquean los
+  controles y las llamadas simultáneas. El proveedor crea como máximo un commit por operación.
 - Cancelar, Escape o el fondo con cambios abre una confirmación en línea. **Seguir
   editando** es la opción segura y **Descartar cambios** cierra sin escribir. Escape
   vuelve a cerrar primero esa confirmación. Un borrador sucio activa `beforeunload`.
@@ -219,14 +226,19 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   abre la búsqueda global detrás del editor. Los errores de conflicto conservan el modal
   y el borrador. Si el resultado es ambiguo (`mayHaveSaved`), el botón Guardar queda
   bloqueado para no duplicar un commit posible.
-- Tras un guardado confirmado, el modal se cierra antes de refrescar. Si
-  `refreshAfterSave()` rechaza la operación, por ejemplo al fallar `listFiles(true)`,
-  el aviso distingue «commit creado, vista no actualizada» de un guardado fallido.
-  El refresco invalida búsqueda, grafo y vecindario, lee `listFiles(true)`, actualiza
-  el explorador y pide `TD.tabs.reloadNote(path)` y `TD.tabs.reloadGraphs()`. La nota
-  vuelve a leerse con `force=true` y actualiza su SHA. El `reload()` histórico del
-  grafo inicia `build(true)` pero no devuelve una promesa; por eso su recarga y la
-  del vecindario pueden continuar en segundo plano cuando aparece el aviso.
+- Tras un guardado confirmado, el modal permanece abierto y bloqueado mientras se
+  refresca, con el estado `note.loading`; así no se puede reabrir otra edición con el
+  SHA anterior. `refreshAfterSave()` invalida búsqueda, grafo y vecindario, lee
+  `listFiles(true)` y espera primero `TD.tabs.reloadNote(path)`. La nota se lee con
+  `force=true` y, con token de GitHub, obtiene el SHA actual de Contents API. Un resultado
+  `false` o la ausencia de `reloadNote()` rechaza el refresco con `err.refreshNote`; no
+  se muestra un éxito incondicional ni continúan los grafos. Solo después de una recarga
+  correcta se actualiza el explorador y se solicitan `TD.tabs.reloadGraphs()` y el
+  vecindario. Al terminar, el modal se cierra y aparece el aviso correspondiente. Si el
+  refresco rechaza la operación, el aviso distingue «commit creado, vista no actualizada»
+  de un guardado fallido. El `reload()` histórico del grafo inicia `build(true)` pero no
+  devuelve una promesa; por eso su recarga y la del vecindario pueden continuar en segundo
+  plano cuando aparece el aviso.
 
 ### Exportación de una nota
 
@@ -611,8 +623,8 @@ seleccionadas; la activa se distingue por fondo y borde.
 
 ## 8. Internacionalización
 
-- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 167 claves; los
-  otros 31 tienen 82. Las 29 claves de edición y sus errores se suman a las claves
+- Hay 33 diccionarios y 33 entradas en `langs`. `en-GB` y `es` tienen 168 claves; los
+  otros 31 tienen 82. Las 30 claves de edición y sus errores se suman a las claves
   propias de la sidebar, el reinicio, el selector de fuente, la navegación y las secciones
   temáticas, que también están solo en esos dos idiomas; las ausentes usan `en-GB`.
 - `TD.t(key, vars)` interpola `{nombre}`. Si la clave no existe ni en el idioma ni en
@@ -636,7 +648,7 @@ seleccionadas; la activa se distingue por fondo y borde.
 - `index.html` contiene 19 URL con `?v=`: una hoja CSS y 18 scripts, incluidos
   `js/note_editor.js` y `js/sidebar.js`. Si cambian esos assets, se actualizan todas con
   el SHA corto de la punta de `main` anterior al commit que se está preparando. En
-  v0.3.98 el valor es `a1a47c32`, la punta v0.3.97 previa a este cambio.
+  v0.3.99 el valor es `6f995e10`, la punta v0.3.98 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -781,6 +793,28 @@ de GitHub Pages. La batería tiene 11 grupos de proveedor, 11 de interfaz e inte
 8 estáticos; se ejecuta completa dos veces y la preparación se repite comparando los blobs.
 Los scripts son temporales y no forman una suite versionada.
 
+Las 17 comprobaciones funcionales específicas de v0.3.99 reprodijeron primero el fallo
+en v0.3.98: un árbol retrasado devolvía texto nuevo con el SHA antiguo y la segunda
+edición terminaba en `edit-conflict`; los grafos comenzaban antes de terminar la nota, un
+`reloadNote()` falso se aceptaba como éxito y el modal se cerraba antes del refresco. La
+corrección cubre dos guardados seguidos con árbol retrasado, Base64 UTF-8, archivo vacío,
+`encoding: "none"` con alternativa raw, lectura pública sin token, metadatos malformados,
+conflicto real sin PUT, resultado ambiguo, árbol truncado, orden del refresco, error de
+recarga, bloqueo del editor durante `onSaved()`, conservación del borrador ante conflicto
+y un flujo integrado de dos ediciones con los módulos reales de proveedor, refresco y editor.
+También se comprueban la sintaxis de los 18 JS, los 33 diccionarios con recuentos
+168/168/82 y fallback, la versión, las 19 URL, los enlaces y los 14 archivos intactos.
+La preparación y toda la batería se ejecutan dos veces comparando los blobs.
+
+La prueba real de v0.3.98 realizada por el usuario confirmó el guardado y la creación del
+commit, pero detectó que la versión editable no se actualizaba hasta recargar manualmente.
+La causa exacta en ese repositorio se registra como hipótesis no verificada, porque no se
+han podido inspeccionar sus respuestas reales; los defectos de código y su reproducción
+simulada sí están confirmados. **No se ha hecho validación visual del candidato v0.3.99 en
+un navegador real ni una escritura real en GitHub**; deben repetirse dos ediciones seguidas,
+comprobar el aviso y verificar el segundo commit sin recarga manual. Los scripts son
+temporales y no forman una suite versionada.
+
 ## 11. Mantenimiento obligatorio de la documentación
 
 En **cada cambio versionado**:
@@ -798,9 +832,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.98
+## 12. Deuda técnica conocida en v0.3.99
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.98:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.99:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
@@ -819,7 +853,8 @@ Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.
   mover, borrar, editar otros formatos y escribir en GitLab o carpetas locales.
 - `canWrite()` detecta presencia de token, no sus permisos efectivos; un PAT de solo
   lectura muestra la acción y GitHub rechaza el guardado con un error específico.
-- No existe validación visual real ni una prueba de escritura contra GitHub en v0.3.98.
+- La prueba real de v0.3.98 creó un commit correctamente, pero la corrección de refresco de
+  v0.3.99 todavía no se ha validado en un navegador real ni contra GitHub.
 - No existe una suite automatizada versionada ni validación visual real automatizada.
   Las 27 comprobaciones de v0.3.84 son scripts temporales estáticos y funcionales con
   almacenes y DOM simulados. Las pruebas con D3 real citadas arriba corresponden a

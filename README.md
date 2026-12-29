@@ -141,11 +141,15 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   el foco y se avisa antes de cerrar la página con un borrador sucio. Al guardar se
   comprueba el SHA de la versión leída: si GitHub tiene otra versión, no se sobrescribe y
   el borrador sigue abierto. Después se invalidan la búsqueda y las vistas derivadas, se
-  vuelve a leer el índice y se solicitan las recargas de la nota, los grafos abiertos y
-  el vecindario; los grafos pueden terminar en segundo plano. Un resultado incierto de
+  vuelve a leer el índice y se espera primero a que la nota se recargue con el SHA actual
+  de Contents API. El modal permanece abierto y bloqueado durante ese refresco, de modo
+  que no se puede iniciar otra edición con la versión anterior; después se cierra, se
+  actualiza el explorador y se solicitan las recargas de los grafos y del vecindario, que
+  pueden terminar en segundo plano. Si la nota no se puede recargar, el aviso distingue
+  «commit creado, vista no actualizada» de un guardado fallido. Un resultado incierto de
   red, un 5xx o una respuesta inválida bloquea otro guardado para no duplicar un commit
-  posible. Esta fase no crea, renombra, mueve ni borra archivos;
-  GitLab y las carpetas locales permanecen en solo lectura.
+  posible. Esta fase no crea, renombra, mueve ni borra archivos; GitLab y las carpetas
+  locales permanecen en solo lectura.
 - **Exportar nota**: el menú de tres puntos incluye **Exportar**, con un submenú en
   cascada para descargar **Markdown**, **HTML** o **JSON**, en ese orden. Markdown
   conserva el texto original; HTML genera un documento con estilos básicos y
@@ -237,7 +241,8 @@ README.md           guía de uso y publicación
 ## Navegadores soportados
 
 - Fuentes GitHub y GitLab: cualquier navegador moderno con `fetch` y APIs estándar.
-  La edición de GitHub usa además Contents API, `TextEncoder` y `btoa` para UTF-8.
+  Las lecturas autenticadas de GitHub usan `atob` y `TextDecoder` para el Base64 UTF-8;
+  la edición usa además `TextEncoder` y `btoa` para crear el contenido del commit.
 - Carpeta local: Chrome/Edge 86+ la recuerdan entre sesiones (File System Access API).
   En Safari 14.1+ y otros navegadores funciona con `webkitdirectory`, pero hay que
   volver a elegir la carpeta tras cada recarga.

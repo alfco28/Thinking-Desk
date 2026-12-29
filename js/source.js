@@ -252,6 +252,17 @@ TD.sources = (function () {
             return null;
         }
 
+        function unicodeFromBase64(base64) {
+            // Contents API wraps Base64 lines. atob yields bytes, which
+            // TextDecoder turns back into the original UTF-8 text.
+            var binary = atob(String(base64 || '').replace(/\s/g, ''));
+            var bytes = new Uint8Array(binary.length);
+            for (var i = 0; i < binary.length; i += 1) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+
         async function readTextEntry(path, force) {
             var files = await listFiles();
             var f = findFile(path);
@@ -266,10 +277,34 @@ TD.sources = (function () {
                 }
             }
             var text;
+            var sha = f.sha;
+            var size = f.size;
             if (token) {
-                // Private repo: contents API with a raw Accept header (rate-limited, authenticated).
-                var res = await apiFetch('contents/' + encodePath(f.repoPath) + '?ref=' + encodeURIComponent(cfg.branch), 'application/vnd.github.raw');
-                text = await res.text();
+                // Do not pair new text with a potentially delayed tree SHA.
+                // The object response supplies current Contents API metadata.
+                var res = await apiFetch('contents/' + encodePath(f.repoPath) + '?ref=' +
+                    encodeURIComponent(cfg.branch), 'application/vnd.github+json');
+                var current = await res.json();
+                if (!current || typeof current.sha !== 'string' || !current.sha) {
+                    throw new Error(TD.t('err.refreshNote', { path: path }));
+                }
+                sha = current.sha;
+                if (typeof current.size === 'number') {
+                    size = current.size;
+                }
+                if (current.encoding === 'base64' && typeof current.content === 'string') {
+                    text = unicodeFromBase64(current.content);
+                } else {
+                    // Large files can return encoding "none" and empty content.
+                    // GitHub documents the raw media type as their fallback.
+                    var rawResponse = await apiFetch('contents/' + encodePath(f.repoPath) + '?ref=' +
+                        encodeURIComponent(cfg.branch), 'application/vnd.github.raw');
+                    text = await rawResponse.text();
+                }
+                // Publish the new indexed version only after the complete read
+                // succeeds, so a failure cannot corrupt a usable cache.
+                f.sha = sha;
+                f.size = size;
             } else {
                 // Public repo: raw.githubusercontent.com is not rate-limited.
                 var raw = await fetch(rawUrl(f.repoPath));
@@ -280,8 +315,8 @@ TD.sources = (function () {
                 }
                 text = await raw.text();
             }
-            TD.store.set(cacheKey, { sha: f.sha, text: text });
-            return { path: f.path, repoPath: f.repoPath, sha: f.sha, size: f.size, text: text };
+            TD.store.set(cacheKey, { sha: sha, text: text });
+            return { path: f.path, repoPath: f.repoPath, sha: sha, size: size, text: text };
         }
 
         async function readText(path, force) {

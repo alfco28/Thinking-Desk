@@ -16,6 +16,8 @@ TD.main = (function () {
 
     // A successful edit invalidates every derived view. The provider has already
     // dropped its tree and current-text caches before this refresh starts.
+    // The essential note comes first: no derived view or closed editor may
+    // expose the previous editable SHA while that note is being refreshed.
     async function refreshAfterSave(path, expectedSource) {
         var provider = TD.sources.get();
         if (!provider || (expectedSource && provider !== expectedSource)) {
@@ -29,11 +31,15 @@ TD.main = (function () {
             TD.sidebar.reset();
         }
         allFiles = await provider.listFiles(true);
+        if (!TD.tabs || typeof TD.tabs.reloadNote !== 'function') {
+            throw new Error(TD.t('err.refreshNote', { path: path }));
+        }
+        var noteReloaded = await TD.tabs.reloadNote(path);
+        if (!noteReloaded) {
+            throw new Error(TD.t('err.refreshNote', { path: path }));
+        }
         TD.explorer.render(allFiles);
         var pending = [];
-        if (TD.tabs.reloadNote) {
-            pending.push(TD.tabs.reloadNote(path));
-        }
         if (TD.tabs.reloadGraphs) {
             pending.push(TD.tabs.reloadGraphs());
         }
