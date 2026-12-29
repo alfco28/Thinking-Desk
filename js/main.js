@@ -14,6 +14,36 @@ TD.main = (function () {
         return allFiles.filter(function (f) { return /\.md$/i.test(f.path); }).map(function (f) { return f.path; });
     }
 
+    // A successful edit invalidates every derived view. The provider has already
+    // dropped its tree and current-text caches before this refresh starts.
+    async function refreshAfterSave(path, expectedSource) {
+        var provider = TD.sources.get();
+        if (!provider || (expectedSource && provider !== expectedSource)) {
+            throw new Error(TD.t('err.sourceChanged'));
+        }
+        TD.search.invalidate();
+        if (TD.graphTab && TD.graphTab.reset) {
+            TD.graphTab.reset();
+        }
+        if (TD.sidebar && TD.sidebar.reset) {
+            TD.sidebar.reset();
+        }
+        allFiles = await provider.listFiles(true);
+        TD.explorer.render(allFiles);
+        var pending = [];
+        if (TD.tabs.reloadNote) {
+            pending.push(TD.tabs.reloadNote(path));
+        }
+        if (TD.tabs.reloadGraphs) {
+            pending.push(TD.tabs.reloadGraphs());
+        }
+        if (TD.sidebar && TD.sidebar.refresh) {
+            TD.sidebar.refresh();
+        }
+        await Promise.all(pending);
+        return allFiles;
+    }
+
     function applyTheme() {
         var theme = TD.getTheme();
         if (theme === 'auto') {
@@ -739,6 +769,7 @@ TD.main = (function () {
 
     return {
         notePaths: notePaths,
+        refreshAfterSave: refreshAfterSave,
         openQuickpick: openQuickpick
     };
 })();

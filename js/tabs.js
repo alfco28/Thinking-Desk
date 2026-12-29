@@ -1,5 +1,6 @@
 // Tab bar management. Two tab types exist for now:
-//   - "markdown": shows one note (pretty rendered or plain text, no editing yet)
+//   - "markdown": shows one note (pretty rendered or plain text) and edits it on
+//   writable providers
 //   - "graph":    the force-directed graph view of all notes under the notes root
 // Open tabs and the active one are persisted in localStorage and restored on load.
 window.TD = window.TD || {};
@@ -543,6 +544,26 @@ TD.tabs = (function () {
         refreshRail();
     }
 
+    function reloadNote(path) {
+        var tab = state.tabs.find(function (t) {
+            return t.type === 'markdown' && t.path === path;
+        });
+        if (!tab || !tab.view || typeof tab.view.reload !== 'function') {
+            return Promise.resolve(false);
+        }
+        return Promise.resolve(tab.view.reload());
+    }
+
+    function reloadGraphs() {
+        var pending = [];
+        state.tabs.forEach(function (tab) {
+            if (tab.type === 'graph' && tab.view && typeof tab.view.reload === 'function') {
+                pending.push(Promise.resolve(tab.view.reload()));
+            }
+        });
+        return Promise.all(pending);
+    }
+
     function activeTab() {
         return state.tabs.find(function (t) { return t.id === state.activeId; }) || null;
     }
@@ -567,6 +588,8 @@ TD.tabs = (function () {
     return {
         init: init,
         activePath: activePath,
+        reloadNote: reloadNote,
+        reloadGraphs: reloadGraphs,
         openFindInActiveNote: openFindInActiveNote,
         toggleNewTabMenu: toggleNewTabMenu,
         openNote: openNote,

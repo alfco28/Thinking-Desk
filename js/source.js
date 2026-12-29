@@ -9,6 +9,9 @@
 //   provider.listFiles(force)   -> [{ path, size, sha, ... }]
 //   provider.listNotes(force)   -> same, filtered to .md
 //   provider.readText(path, force) -> string (Markdown source)
+//   provider.readTextEntry(path, force) -> optional { text, sha, size, ... }
+//   provider.canWrite()         -> optional synchronous boolean capability
+//   provider.writeText(path, text, options) -> optional explicit save operation
 //   provider.mediaUrl(path)     -> Promise<string> URL usable in <img>/links
 //
 // Two implementations:
@@ -129,6 +132,8 @@ TD.sources = (function () {
     function github(cfg, token) {
         var treePromise = null;
         var filesCache = null;
+        var cacheGeneration = 0;
+        var indexTruncated = false;
         var prefix = cfg.notesRoot ? cfg.notesRoot + '/' : '';
         var sourceId = 'gh:' + cfg.owner + '/' + cfg.repo + '@' + cfg.branch + ':' + (cfg.notesRoot || '');
 
@@ -152,10 +157,19 @@ TD.sources = (function () {
             return h;
         }
 
-        // fetch wrapper that turns HTTP errors into friendly Spanish messages.
-        async function apiFetch(path, accept) {
+        // Fetch wrapper for GitHub REST. The write flag selects save-specific
+        // errors; method and body are used only by the explicit Contents API PUT.
+        async function apiFetch(path, accept, options) {
+            var settings = options || {};
             var url = 'https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo + '/' + path;
-            var res = await fetch(url, { headers: apiHeaders(accept) });
+            var init = {
+                method: settings.method || 'GET',
+                headers: Object.assign(apiHeaders(accept), settings.headers || {})
+            };
+            if (settings.body !== undefined) {
+                init.body = settings.body;
+            }
+            var res = await fetch(url, init);
             if (!res.ok) {
                 var msg;
                 if (res.status === 401) {
@@ -164,11 +178,13 @@ TD.sources = (function () {
                     var remaining = res.headers.get('X-RateLimit-Remaining');
                     msg = remaining === '0'
                         ? TD.t('err.rateGithub')
-                        : TD.t('err.forbiddenGithub');
+                        : (settings.write ? TD.t('err.writeForbiddenGithub') : TD.t('err.forbiddenGithub'));
                 } else if (res.status === 404) {
                     msg = token
                         ? TD.t('err.notFoundToken')
                         : TD.t('err.notFound');
+                } else if (settings.write && (res.status === 409 || res.status === 422)) {
+                    msg = TD.t('err.writeConflict', { status: res.status });
                 } else {
                     msg = TD.t('err.httpGithub', { status: res.status });
                 }
@@ -201,6 +217,7 @@ TD.sources = (function () {
             if (filesCache && !force) {
                 return filesCache;
             }
+            var generation = cacheGeneration;
             var tree = await getTree(force);
             var out = [];
             tree.entries.forEach(function (entry, repoPath) {
@@ -214,7 +231,10 @@ TD.sources = (function () {
                 }
             });
             out.sort(sortByPath);
-            filesCache = out;
+            if (generation === cacheGeneration) {
+                filesCache = out;
+                indexTruncated = tree.truncated;
+            }
             return out;
         }
 
@@ -232,7 +252,7 @@ TD.sources = (function () {
             return null;
         }
 
-        async function readText(path, force) {
+        async function readTextEntry(path, force) {
             var files = await listFiles();
             var f = findFile(path);
             if (!f) {
@@ -242,7 +262,7 @@ TD.sources = (function () {
             if (!force) {
                 var cached = TD.store.get(cacheKey, null);
                 if (cached && cached.sha === f.sha) {
-                    return cached.text;
+                    return { path: f.path, repoPath: f.repoPath, sha: f.sha, size: f.size, text: cached.text };
                 }
             }
             var text;
@@ -261,7 +281,159 @@ TD.sources = (function () {
                 text = await raw.text();
             }
             TD.store.set(cacheKey, { sha: f.sha, text: text });
-            return text;
+            return { path: f.path, repoPath: f.repoPath, sha: f.sha, size: f.size, text: text };
+        }
+
+        async function readText(path, force) {
+            var entry = await readTextEntry(path, force);
+            return entry.text;
+        }
+
+        function editRepoPath(path) {
+            var relativePath = String(path || '');
+            var repoPath = prefix + relativePath;
+            var parts = repoPath.split('/');
+            var valid = relativePath && relativePath.charAt(0) !== '/' && repoPath &&
+                repoPath.charAt(0) !== '/' && repoPath.indexOf('\0') === -1 &&
+                parts.every(function (part) {
+                    return part && part !== '.' && part !== '..';
+                });
+            if (!valid) {
+                var err = new Error(TD.t('err.invalidEditPath', { path: relativePath }));
+                err.code = 'invalid-path';
+                throw err;
+            }
+            if (!/\.md$/i.test(relativePath)) {
+                var markdownError = new Error(TD.t('err.onlyMarkdownEdit'));
+                markdownError.code = 'only-markdown-edit';
+                throw markdownError;
+            }
+            return repoPath;
+        }
+
+        function unicodeBase64(text) {
+            // TextEncoder produces UTF-8, including surrogate pairs; chunking
+            // avoids exceeding the argument limit of String.fromCharCode.apply.
+            var bytes = new TextEncoder().encode(text);
+            var binary = '';
+            for (var i = 0; i < bytes.length; i += 32768) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+            }
+            return btoa(binary);
+        }
+
+        function invalidateWriteCaches(path) {
+            // Drop every cached view of the edited blob and return its text key.
+            cacheGeneration += 1;
+            treePromise = null;
+            filesCache = null;
+            indexTruncated = false;
+            var cacheKey = 'tdgna_file_' + sourceId + '_' + path;
+            TD.store.remove(cacheKey);
+            return cacheKey;
+        }
+
+        async function writeText(path, text, options) {
+            if (!token) {
+                var tokenError = new Error(TD.t('err.writeTokenRequired'));
+                tokenError.code = 'write-token-required';
+                throw tokenError;
+            }
+            if (typeof text !== 'string') {
+                throw new Error(TD.t('err.writeTextRequired'));
+            }
+            var settings = options || {};
+            var expectedSha = String(settings.expectedSha || '');
+            if (!expectedSha) {
+                var shaError = new Error(TD.t('err.expectedShaRequired'));
+                shaError.code = 'expected-sha-required';
+                throw shaError;
+            }
+            var repoPath = editRepoPath(path);
+            var message = String(settings.message || '').trim() ||
+                TD.t('editor.defaultCommitMessage', { path: path });
+            var encodedPath = encodePath(repoPath);
+            await listFiles();
+            if (indexTruncated) {
+                // Partial reading remains available, but an incomplete index is
+                // unsafe for deciding which remote version an edit is based on.
+                var truncatedError = new Error(TD.t('err.treeTruncatedGithub'));
+                truncatedError.code = 'tree-truncated';
+                throw truncatedError;
+            }
+            if (!findFile(path)) {
+                var indexedError = new Error(TD.t('err.notInIndex', { path: path }));
+                indexedError.code = 'existing-file-required';
+                throw indexedError;
+            }
+            var currentResponse = await apiFetch('contents/' + encodedPath + '?ref=' +
+                encodeURIComponent(cfg.branch), 'application/vnd.github+json', { write: true });
+            var current = await currentResponse.json();
+            if (!current || current.type !== 'file' || !current.sha) {
+                var missingError = new Error(TD.t('err.notInIndex', { path: path }));
+                missingError.code = 'existing-file-required';
+                throw missingError;
+            }
+            if (current.sha !== expectedSha) {
+                var conflictError = new Error(TD.t('err.editConflict'));
+                conflictError.code = 'edit-conflict';
+                conflictError.status = 409;
+                throw conflictError;
+            }
+
+            var requestBody = JSON.stringify({
+                message: message,
+                content: unicodeBase64(text),
+                sha: current.sha,
+                branch: cfg.branch
+            });
+            var putResponse;
+            try {
+                putResponse = await apiFetch('contents/' + encodedPath, 'application/vnd.github+json', {
+                    method: 'PUT',
+                    write: true,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: requestBody
+                });
+            } catch (err) {
+                if (!err.status || err.status >= 500) {
+                    // A connection or server failure after the PUT starts has an
+                    // ambiguous outcome. Drop stale caches and block a blind retry.
+                    invalidateWriteCaches(path);
+                    var networkError = new Error(TD.t('err.writeNetwork', {
+                        message: err.message || String(err)
+                    }));
+                    networkError.code = err.status ? 'write-server' : 'write-network';
+                    networkError.status = err.status;
+                    networkError.mayHaveSaved = true;
+                    throw networkError;
+                }
+                throw err;
+            }
+
+            // The PUT succeeded. Invalidate before parsing so even a malformed
+            // success response cannot leave the old tree or text cached as current.
+            var cacheKey = invalidateWriteCaches(path);
+            var result;
+            try {
+                result = await putResponse.json();
+            } catch (err) {
+                var parseError = new Error(TD.t('err.writeResponse'));
+                parseError.code = 'write-response';
+                parseError.mayHaveSaved = true;
+                throw parseError;
+            }
+            var newSha = result && result.content && result.content.sha;
+            var commitSha = result && result.commit && result.commit.sha;
+            if (typeof newSha !== 'string' || !newSha ||
+                typeof commitSha !== 'string' || !commitSha) {
+                var responseError = new Error(TD.t('err.writeResponse'));
+                responseError.code = 'write-response';
+                responseError.mayHaveSaved = true;
+                throw responseError;
+            }
+            TD.store.set(cacheKey, { sha: newSha, text: text });
+            return { path: path, repoPath: repoPath, sha: newSha, commitSha: commitSha };
         }
 
         function mimeByExt(path) {
@@ -297,6 +469,9 @@ TD.sources = (function () {
             listFiles: listFiles,
             listNotes: listNotes,
             readText: readText,
+            readTextEntry: readTextEntry,
+            canWrite: function () { return Boolean(token); },
+            writeText: writeText,
             mediaUrl: mediaUrl
         };
     }

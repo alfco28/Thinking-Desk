@@ -1,8 +1,8 @@
 // Markdown tab: loads one note from the active source and shows it either
 // pretty rendered (marked + DOMPurify) or as plain text. Internal links to
 // other .md notes open in a new tab; relative media resolve through the source
-// (raw URL / data URL for GitHub, blob: URL for a local folder). Editing is
-// intentionally not supported yet.
+// (raw URL / data URL for GitHub, blob: URL for a local folder). Providers that
+// explicitly support writing expose an Edit action backed by TD.noteEditor.
 window.TD = window.TD || {};
 
 TD.markdownTab = (function () {
@@ -23,10 +23,12 @@ TD.markdownTab = (function () {
     }
 
     // Mount the view for `path` (root-relative) inside `panel`. Returns a handle
-    // with destroy().
+    // with reload() and destroy().
     function mount(panel, path, opts) {
         var mode = 'pretty'; // 'pretty' | 'raw'
         var text = null;
+        var loadedSource = null;
+        var versionSha = null;
         var destroyed = false;
         var highlight = opts && opts.highlight ? String(opts.highlight) : '';
         var menuId = 'note-tools-menu-' + nextMenuId++;
@@ -38,7 +40,7 @@ TD.markdownTab = (function () {
         content.className = 'note-content';
 
         // Three-dots button floating at the top right of the panel; its menu
-        // holds the path, mode, find, export and reload actions, so the
+        // holds the path, mode, find, optional edit, export and reload actions, so the
         // note text starts at the very top of the panel.
         var menuBtn = document.createElement('button');
         menuBtn.type = 'button';
@@ -70,6 +72,10 @@ TD.markdownTab = (function () {
         findItem.className = 'pm-item';
         findItem.innerHTML = '<span class="ic">' + TD.icons.search + '</span> ' + TD.t('note.find');
         findItem.title = TD.t('note.findShortcut');
+        var editItem = document.createElement('button');
+        editItem.type = 'button';
+        editItem.className = 'pm-item hidden';
+        editItem.innerHTML = '<span class="ic">' + TD.icons.edit + '</span> ' + TD.t('note.edit');
         var reloadItem = document.createElement('button');
         reloadItem.type = 'button';
         reloadItem.className = 'pm-item';
@@ -108,6 +114,7 @@ TD.markdownTab = (function () {
         menu.appendChild(pathItem);
         menu.appendChild(seg);
         menu.appendChild(findItem);
+        menu.appendChild(editItem);
         menu.appendChild(exportWrapper);
         menu.appendChild(reloadItem);
 
@@ -115,6 +122,19 @@ TD.markdownTab = (function () {
         panel.appendChild(menuBtn);
         panel.appendChild(menu);
         var find = TD.noteFind ? TD.noteFind.mount(panel, content) : null;
+
+        function sourceCanEdit(src) {
+            return Boolean(src && TD.noteEditor && typeof TD.noteEditor.open === 'function' &&
+                typeof src.canWrite === 'function' && src.canWrite() && typeof src.writeText === 'function');
+        }
+
+        function syncEditAction() {
+            var currentSource = TD.sources.get();
+            var allowed = sourceCanEdit(currentSource) && loadedSource === currentSource;
+            editItem.classList.toggle('hidden', !allowed);
+            editItem.disabled = !allowed || text === null || !versionSha;
+            editItem.title = TD.t('note.edit');
+        }
 
         function setMode(next) {
             mode = next;
@@ -168,6 +188,33 @@ TD.markdownTab = (function () {
             }
             closeMenus();
         });
+        editItem.addEventListener('click', function () {
+            syncEditAction();
+            if (editItem.disabled) {
+                TD.ui.toast(TD.t('note.editUnavailable'), 'error');
+                closeMenus();
+                return;
+            }
+            var editorSource = loadedSource;
+            var editorText = text;
+            var editorSha = versionSha;
+            closeMenus();
+            try {
+                TD.noteEditor.open({
+                    path: path,
+                    text: editorText,
+                    expectedSha: editorSha,
+                    source: editorSource,
+                    returnFocus: menuBtn,
+                    onSaved: function () {
+                        return TD.main.refreshAfterSave(path, editorSource);
+                    }
+                });
+            } catch (err) {
+                TD.ui.toast(err.message, 'error');
+                menuBtn.focus();
+            }
+        });
         btnPretty.addEventListener('click', function () { setMode('pretty'); });
         btnRaw.addEventListener('click', function () { setMode('raw'); });
         reloadItem.addEventListener('click', function () { load(true); closeMenus(); });
@@ -216,6 +263,7 @@ TD.markdownTab = (function () {
         });
         menuBtn.addEventListener('click', function (ev) {
             ev.stopPropagation();
+            syncEditAction();
             TD.ui.toggleContextMenu(menu);
             closeExportMenu();
         });
@@ -402,22 +450,46 @@ TD.markdownTab = (function () {
 
         async function load(force) {
             text = null;
+            versionSha = null;
+            var src = TD.sources.get();
+            loadedSource = src;
+            syncEditAction();
             status(TD.t('note.loading', { path: path }));
             try {
-                text = await TD.sources.get().readText(path, force);
-                render();
-            } catch (err) {
-                status(err.message, true);
-                if (find) {
-                    find.refresh();
+                var entry;
+                if (src && typeof src.readTextEntry === 'function') {
+                    entry = await src.readTextEntry(path, force);
+                } else {
+                    entry = { text: await src.readText(path, force), sha: null };
                 }
+                if (destroyed || TD.sources.get() !== src) {
+                    return false;
+                }
+                text = entry.text;
+                versionSha = entry.sha || null;
+                render();
+                syncEditAction();
+                return true;
+            } catch (err) {
+                if (!destroyed && TD.sources.get() === src) {
+                    status(err.message, true);
+                    syncEditAction();
+                    if (find) {
+                        find.refresh();
+                    }
+                }
+                return false;
             }
         }
 
         setMode('pretty');
+        syncEditAction();
         load(false);
 
         return {
+            reload: function () {
+                return load(true);
+            },
             destroy: function () {
                 destroyed = true;
                 if (find) {
