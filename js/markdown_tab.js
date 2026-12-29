@@ -23,13 +23,14 @@ TD.markdownTab = (function () {
     }
 
     // Mount the view for `path` (root-relative) inside `panel`. Returns a handle
-    // with reload() and destroy().
+    // with reload(), applyEntry(), prepareReload() and destroy().
     function mount(panel, path, opts) {
         var mode = 'pretty'; // 'pretty' | 'raw'
         var text = null;
         var loadedSource = null;
         var versionSha = null;
         var destroyed = false;
+        var loadGeneration = 0;
         var highlight = opts && opts.highlight ? String(opts.highlight) : '';
         var menuId = 'note-tools-menu-' + nextMenuId++;
 
@@ -206,8 +207,11 @@ TD.markdownTab = (function () {
                     expectedSha: editorSha,
                     source: editorSource,
                     returnFocus: menuBtn,
-                    onSaved: function () {
-                        return TD.main.refreshAfterSave(path, editorSource);
+                    onSaved: function (result, savedText) {
+                        return TD.main.refreshAfterSave(path, editorSource, {
+                            text: savedText,
+                            sha: result && result.sha ? result.sha : null
+                        });
                     }
                 });
             } catch (err) {
@@ -448,13 +452,21 @@ TD.markdownTab = (function () {
             }
         }
 
-        async function load(force) {
+        function beginLoad(src) {
+            // Invalidate older reads before clearing the visible note. A slow
+            // response must never paint over a newer reload or a confirmed save.
+            loadGeneration += 1;
             text = null;
             versionSha = null;
-            var src = TD.sources.get();
             loadedSource = src;
             syncEditAction();
             status(TD.t('note.loading', { path: path }));
+            return loadGeneration;
+        }
+
+        async function load(force) {
+            var src = TD.sources.get();
+            var generation = beginLoad(src);
             try {
                 var entry;
                 if (src && typeof src.readTextEntry === 'function') {
@@ -462,8 +474,9 @@ TD.markdownTab = (function () {
                 } else {
                     entry = { text: await src.readText(path, force), sha: null };
                 }
-                if (destroyed || TD.sources.get() !== src) {
-                    return false;
+                if (destroyed || generation !== loadGeneration || TD.sources.get() !== src) {
+                    // A newer load owns the view now; this is not a read failure.
+                    return null;
                 }
                 text = entry.text;
                 versionSha = entry.sha || null;
@@ -471,15 +484,38 @@ TD.markdownTab = (function () {
                 syncEditAction();
                 return true;
             } catch (err) {
-                if (!destroyed && TD.sources.get() === src) {
+                if (!destroyed && generation === loadGeneration && TD.sources.get() === src) {
                     status(err.message, true);
                     syncEditAction();
                     if (find) {
                         find.refresh();
                     }
                 }
+                return (destroyed || generation !== loadGeneration || TD.sources.get() !== src) ? null : false;
+            }
+        }
+
+        function prepareReload() {
+            // Clear stale content synchronously while the source index is read.
+            return beginLoad(TD.sources.get());
+        }
+
+        function applyEntry(entry, expectedSource) {
+            var src = TD.sources.get();
+            if (destroyed || (expectedSource && src !== expectedSource) ||
+                !entry || typeof entry.text !== 'string' ||
+                typeof entry.sha !== 'string' || !entry.sha) {
                 return false;
             }
+            // A confirmed PUT is already a fresh, authoritative note version.
+            // Invalidate any older read before publishing its text and blob SHA.
+            loadGeneration += 1;
+            loadedSource = src;
+            text = entry.text;
+            versionSha = entry.sha;
+            render();
+            syncEditAction();
+            return true;
         }
 
         setMode('pretty');
@@ -490,8 +526,11 @@ TD.markdownTab = (function () {
             reload: function () {
                 return load(true);
             },
+            prepareReload: prepareReload,
+            applyEntry: applyEntry,
             destroy: function () {
                 destroyed = true;
+                loadGeneration += 1;
                 if (find) {
                     find.destroy();
                 }

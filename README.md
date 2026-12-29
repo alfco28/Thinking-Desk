@@ -123,7 +123,11 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   caben enteras se ocultan y se alcanzan desde la flecha final. El botón de cerrar puede
   ir a la izquierda o a la derecha según los ajustes. El orden y las pestañas abiertas
   se guardan para restaurarlos. El interruptor de extensiones actualiza las pestañas ya
-  abiertas y el menú de desbordamiento; los tooltips conservan la ruta completa.
+  abiertas y el menú de desbordamiento; los tooltips conservan la ruta completa. Al recargar
+  el origen desde el explorador no se recarga toda la página: se prepara cada pestaña
+  Markdown, se obtiene un índice nuevo y se recargan todas en paralelo. Durante la lectura
+  se muestra el estado de carga en lugar del texto anterior, y una respuesta tardía de una
+  lectura superada no puede sobrescribir la versión más reciente.
 - **Menús contextuales**: nueva pestaña, lista de pestañas y herramientas de nota o
   grafo son excluyentes: al abrir uno se cierra cualquier otro que estuviera abierto.
   Pulsar de nuevo el mismo botón cierra su menú.
@@ -140,12 +144,14 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   crea como máximo un commit. Cancelar o Escape con cambios pide confirmación, se atrapa
   el foco y se avisa antes de cerrar la página con un borrador sucio. Al guardar se
   comprueba el SHA de la versión leída: si GitHub tiene otra versión, no se sobrescribe y
-  el borrador sigue abierto. Después se invalidan la búsqueda y las vistas derivadas, se
-  vuelve a leer el índice y se espera primero a que la nota se recargue con el SHA actual
-  de Contents API. El modal permanece abierto y bloqueado durante ese refresco, de modo
-  que no se puede iniciar otra edición con la versión anterior; después se cierra, se
-  actualiza el explorador y se solicitan las recargas de los grafos y del vecindario, que
-  pueden terminar en segundo plano. Si la nota no se puede recargar, el aviso distingue
+  el borrador sigue abierto. Después se invalidan la búsqueda y las vistas derivadas y se
+  aplica inmediatamente a la pestaña el texto y el SHA que GitHub confirma en el PUT; así
+  una lectura posterior lenta o atrasada no puede volver a mostrar la versión anterior.
+  Después se lee el índice y se actualiza el explorador, sin volver a leer la nota guardada
+  si ya se aplicó ese resultado confirmado. El modal permanece abierto y bloqueado durante
+  ese refresco, de modo que no se puede iniciar otra edición con la versión anterior;
+  después se cierra y se solicitan las recargas de los grafos y del vecindario, que pueden
+  terminar en segundo plano. Si la nota no se puede actualizar, el aviso distingue
   «commit creado, vista no actualizada» de un guardado fallido. Un resultado incierto de
   red, un 5xx o una respuesta inválida bloquea otro guardado para no duplicar un commit
   posible. Esta fase no crea, renombra, mueve ni borra archivos; GitLab y las carpetas

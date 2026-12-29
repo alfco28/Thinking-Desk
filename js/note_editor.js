@@ -346,8 +346,8 @@ TD.noteEditor = (function () {
                 return false;
             }
 
-            // The commit is already durable. Keep the modal locked until the
-            // essential note refresh has captured the new editable SHA.
+            // The commit is already durable. Keep the modal locked while the
+            // confirmed text and SHA are applied and the derived views refresh.
             originalText = draftText;
             originalMessage = draftMessage;
             expectedSha = String(result.sha);
@@ -358,7 +358,7 @@ TD.noteEditor = (function () {
             var refreshError = null;
             try {
                 if (typeof settings.onSaved === 'function') {
-                    await settings.onSaved(result);
+                    await settings.onSaved(result, draftText);
                 }
             } catch (err) {
                 refreshFailed = true;

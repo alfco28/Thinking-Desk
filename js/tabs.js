@@ -544,6 +544,66 @@ TD.tabs = (function () {
         refreshRail();
     }
 
+    function prepareReload() {
+        // Start every note's loading state before awaiting the source index.
+        var prepared = true;
+        state.tabs.forEach(function (tab) {
+            if (tab.type !== 'markdown') {
+                return;
+            }
+            if (!tab.view || typeof tab.view.prepareReload !== 'function') {
+                prepared = false;
+                return;
+            }
+            tab.view.prepareReload();
+        });
+        return prepared;
+    }
+
+    function applyNoteEntry(path, entry, expectedSource) {
+        var applied = false;
+        state.tabs.forEach(function (tab) {
+            if (tab.type === 'markdown' && tab.path === path && tab.view &&
+                typeof tab.view.applyEntry === 'function') {
+                applied = tab.view.applyEntry(entry, expectedSource) || applied;
+            }
+        });
+        return applied;
+    }
+
+    function reloadAll() {
+        var pending = [];
+        state.tabs.forEach(function (tab) {
+            if (tab.type !== 'markdown') {
+                return;
+            }
+            if (!tab.view || typeof tab.view.reload !== 'function') {
+                pending.push(Promise.reject(new Error(TD.t('err.refreshNote', { path: tab.path }))));
+                return;
+            }
+            var reloadResult;
+            try {
+                reloadResult = tab.view.reload();
+            } catch (err) {
+                pending.push(Promise.reject(err));
+                return;
+            }
+            pending.push(Promise.resolve(reloadResult).then(function (reloaded) {
+                // null means a newer load superseded this one; every other
+                // result except an explicit true is a refresh failure.
+                if (reloaded !== true && reloaded !== null) {
+                    throw new Error(TD.t('err.refreshNote', { path: tab.path }));
+                }
+                return true;
+            }));
+        });
+        return Promise.all(pending);
+    }
+
+    function hasOpenTabs() {
+        return state.tabs.length > 0;
+    }
+
     function reloadNote(path) {
         var tab = state.tabs.find(function (t) {
             return t.type === 'markdown' && t.path === path;
@@ -588,6 +648,10 @@ TD.tabs = (function () {
     return {
         init: init,
         activePath: activePath,
+        prepareReload: prepareReload,
+        applyNoteEntry: applyNoteEntry,
+        reloadAll: reloadAll,
+        hasOpenTabs: hasOpenTabs,
         reloadNote: reloadNote,
         reloadGraphs: reloadGraphs,
         openFindInActiveNote: openFindInActiveNote,

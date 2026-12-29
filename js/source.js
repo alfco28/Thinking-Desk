@@ -159,11 +159,13 @@ TD.sources = (function () {
 
         // Fetch wrapper for GitHub REST. The write flag selects save-specific
         // errors; method and body are used only by the explicit Contents API PUT.
+        // Bypass HTTP caches so a forced reload cannot resurrect an older blob.
         async function apiFetch(path, accept, options) {
             var settings = options || {};
             var url = 'https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo + '/' + path;
             var init = {
                 method: settings.method || 'GET',
+                cache: settings.cache || 'no-store',
                 headers: Object.assign(apiHeaders(accept), settings.headers || {})
             };
             if (settings.body !== undefined) {
@@ -307,7 +309,10 @@ TD.sources = (function () {
                 f.size = size;
             } else {
                 // Public repo: raw.githubusercontent.com is not rate-limited.
-                var raw = await fetch(rawUrl(f.repoPath));
+                // Forced reads must also bypass the browser's raw-content cache.
+                var raw = await fetch(rawUrl(f.repoPath), {
+                    cache: force ? 'no-store' : 'default'
+                });
                 if (!raw.ok) {
                     var err = new Error(TD.t('err.download', { path: path, status: raw.status }));
                     err.status = raw.status;
@@ -541,9 +546,13 @@ TD.sources = (function () {
             return h;
         }
 
-        // fetch wrapper that turns HTTP errors into friendly messages.
+        // Fetch wrapper that turns HTTP errors into friendly messages. API reads
+        // bypass HTTP caches; the provider's own index remains the session cache.
         async function apiFetch(path) {
-            var res = await fetch(apiBase + path, { headers: apiHeaders() });
+            var res = await fetch(apiBase + path, {
+                cache: 'no-store',
+                headers: apiHeaders()
+            });
             if (!res.ok) {
                 var msg;
                 if (res.status === 401) {

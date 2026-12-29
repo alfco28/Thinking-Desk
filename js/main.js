@@ -7,6 +7,7 @@ TD.main = (function () {
     var allFiles = []; // every file of the active source (explorer + quickpick)
     var pendingLocal = null; // { handle, name } when a saved folder needs a fresh permission grant
     var resetDisabledStates = [];
+    var sourceReloadPending = false;
     var SOURCE_TYPES = ['local', 'gitlab', 'github'];
     var SETTINGS_PANELS = ['source', 'appearance', 'explorer', 'tabs', 'reset'];
 
@@ -14,39 +15,101 @@ TD.main = (function () {
         return allFiles.filter(function (f) { return /\.md$/i.test(f.path); }).map(function (f) { return f.path; });
     }
 
-    // A successful edit invalidates every derived view. The provider has already
-    // dropped its tree and current-text caches before this refresh starts.
-    // The essential note comes first: no derived view or closed editor may
-    // expose the previous editable SHA while that note is being refreshed.
-    async function refreshAfterSave(path, expectedSource) {
-        var provider = TD.sources.get();
-        if (!provider || (expectedSource && provider !== expectedSource)) {
-            throw new Error(TD.t('err.sourceChanged'));
+    function clearNoteCaches() {
+        var doomed = [];
+        try {
+            for (var index = 0; index < localStorage.length; index += 1) {
+                var key = localStorage.key(index);
+                if (key && key.indexOf('tdgna_file_') === 0) {
+                    doomed.push(key);
+                }
+            }
+            doomed.forEach(function (key) {
+                TD.store.remove(key);
+            });
+        } catch (err) {
+            // Storage can be unavailable in private browsing or mocked DOMs.
         }
-        TD.search.invalidate();
+    }
+
+    function invalidateSourceViews() {
+        if (TD.search && TD.search.invalidate) {
+            TD.search.invalidate();
+        }
         if (TD.graphTab && TD.graphTab.reset) {
             TD.graphTab.reset();
         }
         if (TD.sidebar && TD.sidebar.reset) {
             TD.sidebar.reset();
         }
-        allFiles = await provider.listFiles(true);
-        if (!TD.tabs || typeof TD.tabs.reloadNote !== 'function') {
-            throw new Error(TD.t('err.refreshNote', { path: path }));
-        }
-        var noteReloaded = await TD.tabs.reloadNote(path);
-        if (!noteReloaded) {
-            throw new Error(TD.t('err.refreshNote', { path: path }));
-        }
-        TD.explorer.render(allFiles);
+    }
+
+    async function finishSourceRefresh() {
         var pending = [];
-        if (TD.tabs.reloadGraphs) {
+        if (TD.tabs && TD.tabs.reloadGraphs) {
             pending.push(TD.tabs.reloadGraphs());
         }
         if (TD.sidebar && TD.sidebar.refresh) {
             TD.sidebar.refresh();
         }
         await Promise.all(pending);
+    }
+
+    // A successful edit invalidates every derived view. The confirmed PUT is
+    // applied first, so a slow or stale follow-up read cannot restore old text.
+    async function refreshAfterSave(path, expectedSource, savedEntry) {
+        var provider = TD.sources.get();
+        if (!provider || (expectedSource && provider !== expectedSource)) {
+            throw new Error(TD.t('err.sourceChanged'));
+        }
+        var hasSavedEntry = Boolean(savedEntry &&
+            typeof savedEntry.text === 'string' &&
+            typeof savedEntry.sha === 'string' && savedEntry.sha);
+        if (hasSavedEntry && (!TD.tabs || typeof TD.tabs.applyNoteEntry !== 'function')) {
+            throw new Error(TD.t('err.refreshNote', { path: path }));
+        }
+        if (!hasSavedEntry && (!TD.tabs || typeof TD.tabs.reloadNote !== 'function')) {
+            throw new Error(TD.t('err.refreshNote', { path: path }));
+        }
+        invalidateSourceViews();
+        if (hasSavedEntry) {
+            var applied = TD.tabs.applyNoteEntry(path, savedEntry, provider);
+            if (!applied) {
+                throw new Error(TD.t('err.refreshNote', { path: path }));
+            }
+        }
+        allFiles = await provider.listFiles(true);
+        if (!hasSavedEntry) {
+            var noteReloaded = await TD.tabs.reloadNote(path);
+            if (!noteReloaded) {
+                throw new Error(TD.t('err.refreshNote', { path: path }));
+            }
+        }
+        TD.explorer.render(allFiles);
+        await finishSourceRefresh();
+        return allFiles;
+    }
+
+    // Reload the source without reloading the document. Every Markdown tab is
+    // cleared before the index request and then refreshed from the new index.
+    async function reloadSource() {
+        var provider = TD.sources.get();
+        if (!provider) {
+            return false;
+        }
+        if (!TD.tabs || typeof TD.tabs.prepareReload !== 'function' ||
+                typeof TD.tabs.reloadAll !== 'function') {
+            throw new Error(TD.t('err.refreshSource'));
+        }
+        invalidateSourceViews();
+        clearNoteCaches();
+        if (TD.tabs.prepareReload() === false) {
+            throw new Error(TD.t('err.refreshSource'));
+        }
+        allFiles = await provider.listFiles(true);
+        await TD.tabs.reloadAll();
+        TD.explorer.render(allFiles);
+        await finishSourceRefresh();
         return allFiles;
     }
 
@@ -153,20 +216,34 @@ TD.main = (function () {
         if (TD.store.resetting) {
             return false;
         }
+        var hadOpenTabs = Boolean(TD.tabs && typeof TD.tabs.hasOpenTabs === 'function' &&
+            TD.tabs.hasOpenTabs());
         TD.sources.set(provider, meta);
-        TD.search.invalidate();
-        if (TD.sidebar && TD.sidebar.reset) {
-            TD.sidebar.reset();
-        }
-        if (TD.graphTab && TD.graphTab.reset) {
-            TD.graphTab.reset(); // drop a stashed graph from the previous source
-        }
+        invalidateSourceViews();
         if (provider.kind === 'local') {
             // Local folder: hard offline mode, zero network requests from now on.
             TD.net.installOfflineGuard();
         }
         try {
+            if (hadOpenTabs) {
+                if (!TD.tabs || typeof TD.tabs.prepareReload !== 'function' ||
+                        typeof TD.tabs.reloadAll !== 'function') {
+                    throw new Error(TD.t('err.refreshSource'));
+                }
+                // Do not leave the previous source visible during the index read.
+                if (TD.tabs.prepareReload() === false) {
+                    throw new Error(TD.t('err.refreshSource'));
+                }
+            }
             allFiles = await provider.listFiles(true);
+            if (TD.store.resetting) {
+                return false;
+            }
+            if (hadOpenTabs) {
+                // Reuse the existing tab objects; restore() would duplicate them.
+                await TD.tabs.reloadAll();
+            }
+            TD.explorer.render(allFiles);
         } catch (err) {
             TD.ui.toast(err.message, 'error');
             TD.explorer.render([]);
@@ -183,14 +260,17 @@ TD.main = (function () {
         if (TD.store.resetting) {
             return false;
         }
-        TD.explorer.render(allFiles);
-        var restored = TD.tabs.restore();
-        if (!restored) {
-            // First visit with a source: land on the graph view.
-            TD.tabs.openGraph();
-        }
-        if (TD.sidebar && TD.sidebar.refresh) {
-            TD.sidebar.refresh();
+        if (!hadOpenTabs) {
+            var restored = TD.tabs.restore();
+            if (!restored) {
+                // First visit with a source: land on the graph view.
+                TD.tabs.openGraph();
+            }
+            if (TD.sidebar && TD.sidebar.refresh) {
+                TD.sidebar.refresh();
+            }
+        } else {
+            await finishSourceRefresh();
         }
         return true;
     }
@@ -746,21 +826,21 @@ TD.main = (function () {
         document.getElementById('btn-search').addEventListener('click', function () {
             TD.search.open(); // magnifier in the tab bar, touch devices only
         });
-        document.getElementById('btn-reload').addEventListener('click', function () {
-            // Drop the cached note contents and reload: the source is re-read.
-            try {
-                var doomed = [];
-                for (var i = 0; i < localStorage.length; i++) {
-                    var key = localStorage.key(i);
-                    if (key && key.indexOf('tdgna_file_') === 0) {
-                        doomed.push(key);
-                    }
-                }
-                doomed.forEach(function (key) { localStorage.removeItem(key); });
-            } catch (err) {
-                // Ignore.
+        document.getElementById('btn-reload').addEventListener('click', async function () {
+            var button = document.getElementById('btn-reload');
+            if (sourceReloadPending) {
+                return;
             }
-            window.location.reload();
+            sourceReloadPending = true;
+            button.disabled = true;
+            try {
+                await reloadSource();
+            } catch (err) {
+                TD.ui.toast(err.message, 'error');
+            } finally {
+                sourceReloadPending = false;
+                button.disabled = false;
+            }
         });
         var resolved = await resolveInitialSource();
         if (resolved) {
@@ -776,6 +856,7 @@ TD.main = (function () {
     return {
         notePaths: notePaths,
         refreshAfterSave: refreshAfterSave,
+        reloadSource: reloadSource,
         openQuickpick: openQuickpick
     };
 })();

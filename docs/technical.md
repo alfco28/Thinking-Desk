@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.3.99**, revisada el 29-12-2026.
+> **Versión documentada: 0.4.100**, revisada el 29-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -41,14 +41,18 @@ Secuencia de `TD.main.init()` en `js/main.js`:
    abre el modal.
 4. `activateSource()` registra el proveedor, invalida la caché de búsqueda y descarta
    el grafo guardado, la vista lateral y la caché del vecindario. En modo local instala
-   el guardián de red.
-5. Lee `provider.listFiles(true)`, renderiza el explorador y restaura las pestañas.
-   Si no había ninguna guardada, abre el grafo. Finalmente sincroniza la sidebar con
-   la pestaña activa.
+   el guardián de red. Si ya hay pestañas abiertas, las prepara para recargarlas en el
+   nuevo origen en lugar de volver a crearlas.
+5. Lee `provider.listFiles(true)`. Con pestañas abiertas, recarga todas las Markdown en
+   paralelo antes de renderizar el explorador y actualizar grafos y sidebar; sin pestañas
+   abiertas, renderiza el explorador y restaura las guardadas o abre el grafo. Así no se
+   duplican pestañas al cambiar de fuente.
 
-El botón de recarga del explorador elimina las claves `tdgna_file_` y recarga la
-página. Los botones de recarga de una nota, del grafo o del vecindario vuelven a leer
-su contenido sin recargar toda la aplicación.
+El botón de recarga del explorador elimina las claves `tdgna_file_`, prepara todas las
+pestañas Markdown para que dejen de mostrar el texto anterior, lee un índice nuevo y
+recarga cada pestaña en paralelo sin recargar el documento. Los botones de recarga de
+una nota, del grafo o del vecindario vuelven a leer su contenido sin recargar toda la
+aplicación.
 
 ### Módulos
 
@@ -60,15 +64,15 @@ su contenido sin recargar toda la aplicación.
 | `js/source.js` | Proveedores de GitHub, GitLab y carpeta local; índice, lectura, URLs de medios y escritura GitHub opcional con SHA. |
 | `js/links.js` | Normalización de rutas y resolución de enlaces Markdown y wikilinks. |
 | `js/explorer.js` | Conversión de la lista plana en árbol, tamaños acumulados, filtros, orden y renderizado. |
-| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, persistencia, resaltados y recarga selectiva tras editar. |
+| `js/tabs.js` | Estado de pestañas, montaje, activación, cierre, arrastre, desbordamiento, persistencia, resaltados, aplicación de una entrada guardada y recarga de todas las notas. |
 | `js/note_find.js` | Barra de búsqueda en la nota, contador, navegación, resaltado y limpieza de coincidencias. |
 | `js/exporter.js` | Renderizado y descarga local de notas en Markdown, HTML saneado y JSON. |
 | `js/note_editor.js` | Modal accesible de edición, borrador sucio, mensaje de commit, teclado, foco y guardado explícito. |
-| `js/markdown_tab.js` | Carga con SHA, renderizado saneado o texto plano, enlaces, medios, menú, acción Editar, exportación, recarga y resaltado. |
+| `js/markdown_tab.js` | Carga con SHA y generación de lectura, renderizado saneado o texto plano, enlaces, medios, menú, acción Editar, exportación, recarga y resaltado. |
 | `js/graph_tab.js` | Renderizador D3 compartido: grafo completo no dirigido o dirigido y vecindario lateral dirigido; aristas, arcos, caché por fuente, interacciones y limpieza. |
 | `js/sidebar.js` | Selector de sesión Explorador/Vecindario, seguimiento de `TD.tabs.activePath()`, estados vacíos, recarga y destrucción de la vista lateral. |
 | `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K con cierre por teclado. |
-| `js/main.js` | Arranque, fuente, ajustes, selector rápido, atajos, recarga del índice y refresco global posterior a un guardado. |
+| `js/main.js` | Arranque, fuente, ajustes, selector rápido, atajos, recarga en sitio del índice y de todas las pestañas, y refresco global posterior a un guardado. |
 
 ## 3. Estructura del repositorio
 
@@ -112,7 +116,9 @@ Todos los proveedores exponen una interfaz común:
 - Sin token, los medios usan una URL raw. Con token se descarga el blob por la API y
   se crea una URL `data:` con el MIME según la extensión.
 - El árbol y la lista de archivos se cachean en memoria durante la sesión. Los textos
-  se guardan en localStorage y solo se reutilizan si el SHA coincide. Si GitHub marca el
+  se guardan en localStorage y solo se reutilizan si el SHA coincide. Las peticiones a
+  la API usan `cache: "no-store"`; una lectura raw pública forzada también lo usa, para
+  que la recarga no recupere una respuesta HTTP antigua. Si GitHub marca el
   árbol como `truncated`, conserva la lectura parcial previa, pero `writeText()` se
   detiene con `err.treeTruncatedGithub` antes de Contents API: un índice parcial no es
   seguro para editar. Una `notesRoot` más específica no evita la truncación, porque la
@@ -141,10 +147,11 @@ Todos los proveedores exponen una interfaz común:
 - Funciona con gitlab.com o con un host self-hosted, siempre mediante HTTPS.
 - El árbol usa `repository/tree`, con `per_page=100` y la cabecera `x-next-page`.
 - Los textos se leen por `repository/files/:path/raw`. Los medios privados se convierten
-  en URL `data:`; los públicos pueden usar la URL raw del proyecto.
+  en URL `data:`; los públicos pueden usar la URL raw del proyecto. Las peticiones API
+  usan `cache: "no-store"`.
 - El token viaja únicamente en la cabecera `PRIVATE-TOKEN` al host configurado.
 - No implementa `canWrite()` ni `writeText()`: la acción Editar permanece oculta y el
-  proveedor es de solo lectura en v0.3.99.
+  proveedor es de solo lectura en v0.4.100.
 
 ### Carpeta local
 
@@ -200,6 +207,13 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
 - Los enlaces http(s) y `mailto:` se abren en otra pestaña con `noopener noreferrer`.
 - Los modos internos son `pretty` y `raw`. El modo se reinicia a `pretty` al montar la
   vista; no es una preferencia global.
+- Cada vista tiene un `loadGeneration`. `prepareReload()` invalida las lecturas anteriores
+  y limpia texto y SHA antes de la petición del índice; `load()` solo publica una respuesta
+  si su generación sigue siendo la actual y el proveedor no ha cambiado. Una respuesta
+  superada devuelve `null`, que no se confunde con un error `false`.
+- `applyEntry()` publica el texto y SHA confirmados por un PUT e invalida cualquier lectura
+  anterior. `TD.tabs.reloadAll()` recarga todas las pestañas Markdown en paralelo;
+  `applyNoteEntry()` actualiza todas las vistas que coinciden con la ruta guardada.
 - El resaltado de búsqueda recorre nodos de texto y crea `mark.search-hit`.
   `clearHighlight()` retira las marcas sin volver a renderizar la nota.
 
@@ -228,17 +242,37 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   bloqueado para no duplicar un commit posible.
 - Tras un guardado confirmado, el modal permanece abierto y bloqueado mientras se
   refresca, con el estado `note.loading`; así no se puede reabrir otra edición con el
-  SHA anterior. `refreshAfterSave()` invalida búsqueda, grafo y vecindario, lee
-  `listFiles(true)` y espera primero `TD.tabs.reloadNote(path)`. La nota se lee con
-  `force=true` y, con token de GitHub, obtiene el SHA actual de Contents API. Un resultado
-  `false` o la ausencia de `reloadNote()` rechaza el refresco con `err.refreshNote`; no
-  se muestra un éxito incondicional ni continúan los grafos. Solo después de una recarga
-  correcta se actualiza el explorador y se solicitan `TD.tabs.reloadGraphs()` y el
-  vecindario. Al terminar, el modal se cierra y aparece el aviso correspondiente. Si el
-  refresco rechaza la operación, el aviso distingue «commit creado, vista no actualizada»
-  de un guardado fallido. El `reload()` histórico del grafo inicia `build(true)` pero no
-  devuelve una promesa; por eso su recarga y la del vecindario pueden continuar en segundo
-  plano cuando aparece el aviso.
+  SHA anterior. `refreshAfterSave()` invalida búsqueda, grafo y vecindario y aplica primero
+  a todas las vistas de la ruta el texto y el SHA devueltos por el PUT. Esa confirmación
+  es autoritativa: no se espera a una lectura posterior para mostrar el nuevo contenido ni
+  se permite que una respuesta antigua la sobrescriba. Después lee `listFiles(true)`. Solo
+  si no recibe una entrada confirmada utiliza el camino histórico `TD.tabs.reloadNote(path)`,
+  que lee con `force=true` y obtiene el SHA actual de Contents API con token. Cuando la nota
+  esencial está actualizada, renderiza el explorador y solicita `TD.tabs.reloadGraphs()` y
+  el vecindario. Un resultado
+  `false`, una entrada confirmada que no puede aplicarse o la ausencia de la API necesaria
+  rechaza el refresco con `err.refreshNote`; no se muestra un éxito incondicional. Al
+  terminar, el modal se cierra y aparece el aviso correspondiente. Si el refresco rechaza
+  la operación, el aviso distingue «commit creado, vista no actualizada» de un guardado
+  fallido. El `reload()` histórico del grafo inicia `build(true)` pero no devuelve una
+  promesa; por eso su recarga y la del vecindario pueden continuar en segundo plano cuando
+  aparece el aviso.
+
+### Recarga del origen y de las pestañas
+
+- `TD.main.reloadSource()` no llama a `window.location.reload()`. Invalida las vistas
+  derivadas, elimina solo las claves de contenido `tdgna_file_`, llama a
+  `TD.tabs.prepareReload()` y después espera `provider.listFiles(true)`. La preparación
+  devuelve `false` si alguna vista Markdown no implementa la API y detiene la recarga antes
+  del índice. El botón permanece deshabilitado mientras la operación está pendiente y
+  muestra el error si rechaza.
+- Una vez obtenido el índice, espera `TD.tabs.reloadAll()`, renderiza el explorador y
+  actualiza grafos y sidebar. Todas las lecturas Markdown comienzan en paralelo con
+  `force=true`; durante la espera del índice las vistas ya muestran `note.loading`, no el
+  contenido anterior.
+- Al activar otra fuente con pestañas abiertas se utiliza el mismo camino de recarga y no
+  se llama a `restore()`, que añadiría duplicados. Solo se restauran las pestañas
+  persistidas cuando no hay ninguna abierta.
 
 ### Exportación de una nota
 
@@ -644,11 +678,12 @@ seleccionadas; la activa se distingue por fondo y borde.
   `TD.ui.applyVersion()` escribe `v` + `TD.version` en `#app-version`; `TD.main.init()`
   lo invoca al arrancar, de modo que el HTML no duplica un valor que pueda quedar obsoleto.
 - Los commits usan `vX.Y.Z: message` en inglés británico, con un cambio coherente por
-  commit. En una iteración pequeña se incrementa `z`; ningún contador se reinicia.
+  commit. El incremento de `x`, `y` o `z` se decide según el impacto; ningún contador se
+  reinicia. v0.4.100 sube `y` de 3 a 4 y continúa `z` de 99 a 100.
 - `index.html` contiene 19 URL con `?v=`: una hoja CSS y 18 scripts, incluidos
   `js/note_editor.js` y `js/sidebar.js`. Si cambian esos assets, se actualizan todas con
   el SHA corto de la punta de `main` anterior al commit que se está preparando. En
-  v0.3.99 el valor es `6f995e10`, la punta v0.3.98 previa a este cambio.
+  v0.4.100 el valor es `4cbe9dd8`, la punta v0.3.99 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -815,6 +850,29 @@ un navegador real ni una escritura real en GitHub**; deben repetirse dos edicion
 comprobar el aviso y verificar el segundo commit sin recarga manual. Los scripts son
 temporales y no forman una suite versionada.
 
+Las 13 comprobaciones funcionales de v0.4.100 cubren `no-store` en GitHub y GitLab,
+aplicación inmediata de la entrada confirmada antes de un índice diferido, preparación y
+recarga de todas las pestañas, activación de fuente sin duplicados, supresión de respuestas
+antiguas, limpieza síncrona del texto visible, errores de APIs incompletas y dos guardados
+integrados con los módulos reales de editor, proveedor y refresco sobre servicios simulados.
+Como control, la misma batería sobre la base v0.3.99 termina con 0/13 grupos superados:
+varios fallos corresponden a las APIs ausentes y otros reproducen el contenido antiguo y el
+SHA sin actualizar. Las comprobaciones estáticas verifican la sintaxis de los 18 JS, los 33
+diccionarios con recuentos 169/169/82 y fallback, la versión, las 19 URL con `4cbe9dd8` y el
+manejador del botón sin recarga del documento. Las dos pasadas finales producen los mismos
+resultados y manifests de blobs idénticos. Son pruebas temporales con fetch, proveedores y
+DOM simulados; no usan un repositorio de notas real.
+
+La prueba real de v0.3.99 realizada por el usuario encontró que el guardado y el commit
+funcionaban, pero que la nota no se recargaba automáticamente, que la recarga manual
+mostraba la versión anterior durante varios segundos y que faltaba actualizar todas las
+pestañas. La causa exacta en ese navegador y repositorio se registra como hipótesis no
+verificada, porque no se han inspeccionado sus respuestas reales; los defectos de código y
+su reproducción simulada sí están confirmados. **No se ha hecho validación visual del
+candidato v0.4.100 en un navegador real ni una escritura real en GitHub**; deben repetirse
+dos ediciones seguidas y una recarga de fuente con varias pestañas después de publicar y
+hacer Cmd/Ctrl+Shift+R. Los scripts son temporales y no forman una suite versionada.
+
 ## 11. Mantenimiento obligatorio de la documentación
 
 En **cada cambio versionado**:
@@ -832,9 +890,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.3.99
+## 12. Deuda técnica conocida en v0.4.100
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.3.99:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.4.100:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
@@ -853,8 +911,9 @@ Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.
   mover, borrar, editar otros formatos y escribir en GitLab o carpetas locales.
 - `canWrite()` detecta presencia de token, no sus permisos efectivos; un PAT de solo
   lectura muestra la acción y GitHub rechaza el guardado con un error específico.
-- La prueba real de v0.3.98 creó un commit correctamente, pero la corrección de refresco de
-  v0.3.99 todavía no se ha validado en un navegador real ni contra GitHub.
+- Las pruebas reales de v0.3.98 y v0.3.99 crearon commits correctamente, pero detectaron
+  problemas de refresco; la corrección v0.4.100 todavía no se ha validado en un navegador
+  real ni contra GitHub.
 - No existe una suite automatizada versionada ni validación visual real automatizada.
   Las 27 comprobaciones de v0.3.84 son scripts temporales estáticos y funcionales con
   almacenes y DOM simulados. Las pruebas con D3 real citadas arriba corresponden a
