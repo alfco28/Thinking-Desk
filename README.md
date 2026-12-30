@@ -141,16 +141,23 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   el modo, abre la búsqueda, edita cuando el proveedor lo permite, exporta y recarga.
   Los enlaces a otras notas `.md` abren pestañas; las imágenes y los demás archivos se
   resuelven respecto a la nota.
-- **Edición híbrida por bloques**: en **Con formato**, **Editar** mantiene la nota
-  renderizada. Al pulsar un bloque o su lápiz, solo ese bloque muestra un textarea con
-  su Markdown exacto; los demás siguen renderizados. Cambiar de bloque conserva el
-  borrador. Marked divide los bloques de nivel superior y la unión de sus textos debe
-  reproducir la nota original exactamente; si no puede garantizarse, o la nota está
-  vacía o solo contiene espacios, se usa un único bloque editable para que todo el
-  texto siga siendo accesible. Markdown sigue siendo canónico: nunca se convierte HTML de vuelta a
-  Markdown. **Guardar** o Ctrl/Cmd+S escribe la nota completa, sin autoguardado. En
+- **Edición híbrida por bloques**: en **Con formato**, una nota escribible ya
+  presenta sus bloques directamente en la vista renderizada, sin tener que abrir
+  **Editar**. Al pulsar el texto de un bloque o su lápiz, solo ese bloque muestra un
+  textarea con su Markdown exacto y el cursor; los demás siguen renderizados. Los
+  enlaces conservan su comportamiento antes de entrar en edición. **Editar** sigue
+  disponible como alternativa en el menú. Los bloques inactivos solo insinúan un borde
+  fino al pasar el cursor; el activo usa un sombreado suave. Cambiar de bloque conserva
+  el borrador.
+  Marked divide los bloques de nivel superior y la unión de sus textos debe reproducir
+  la nota original exactamente; si no puede garantizarse, o la nota está vacía o solo
+  contiene espacios, se usa un único bloque editable para que todo el texto siga
+  siendo accesible. Markdown sigue siendo canónico: nunca se convierte HTML de vuelta
+  a Markdown. **Guardar** o Ctrl/Cmd+S escribe la nota completa, sin autoguardado. En
   GitHub se puede editar el mensaje del commit; en una carpeta local ese campo se
-  oculta. En **Plano**, **Editar** conserva el modal con todo el Markdown.
+  oculta. En **Plano**, **Editar** conserva el modal con todo el Markdown. Las fuentes
+  de solo lectura y las notas sin versión cargada conservan la vista renderizada
+  completa.
 - **Guardado y conflictos**: solo se modifican archivos `.md` existentes. GitHub crea
   como máximo un commit por guardado y comprueba el SHA cargado. Una carpeta local con
   File System Access API pide `readwrite` solo al guardar, compara los metadatos de la
@@ -163,9 +170,10 @@ carpeta elegida o la carpeta de notas dentro del repositorio.
   fallo de refresco se anuncia como tal, no como un guardado fallido.
 - **Borradores sin guardar**: la pestaña muestra un asterisco y bloquea su cierre, la
   recarga de la nota o de la fuente, el cambio de fuente y la salida de la página.
-  Cancelar o Escape pide confirmación antes de descartar cambios. Un editor inline
-  limpio también bloquea recargas y cambios de fuente, pero permite cerrar la pestaña.
-  El modal conserva su propia trampa de foco, atajos y confirmación.
+  Cancelar o Escape pide confirmación antes de descartar cambios. La vista directa en
+  reposo no bloquea recargas ni cambios de fuente; un editor inline abierto, incluso
+  limpio, sí los bloquea, pero permite cerrar la pestaña. El modal conserva su propia
+  trampa de foco, atajos y confirmación.
 - **Exportar nota**: el menú de tres puntos incluye **Exportar**, con un submenú en
   cascada para descargar **Markdown**, **HTML** o **JSON**, en ese orden. Markdown
   conserva el texto original; HTML genera un documento con estilos básicos y

@@ -57,6 +57,52 @@ TD.inlineEditor = (function () {
         }).join('');
     }
 
+    function firstEditableIndex(blocks) {
+        for (var index = 0; index < blocks.length; index += 1) {
+            if (blocks[index].type !== 'space') {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    function makeBlockElement(blocks, index, renderBlock) {
+        var block = blocks[index];
+        if (!block) {
+            throw new RangeError('Block index out of range');
+        }
+        if (block.type === 'space') {
+            var space = document.createElement('div');
+            space.className = 'inline-space';
+            space.dataset.blockIndex = String(index);
+            space.setAttribute('aria-hidden', 'true');
+            return space;
+        }
+        if (typeof renderBlock !== 'function') {
+            throw new TypeError('The block renderer must be a function');
+        }
+        var element = renderBlock(block.raw, index);
+        if (!element || typeof element.appendChild !== 'function') {
+            throw new Error('The block renderer must return a DOM element');
+        }
+        element.classList.add('inline-block', 'markdown-body');
+        element.classList.toggle('inline-block-empty', !block.raw.trim());
+        element.dataset.blockIndex = String(index);
+        if (index === firstEditableIndex(blocks)) {
+            element.classList.add('inline-first-visible');
+        }
+        var editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'inline-block-edit icon-btn';
+        editButton.title = TD.t('inline.editBlock');
+        editButton.setAttribute('aria-label', TD.t('inline.editBlock'));
+        if (TD.icons && TD.icons.edit) {
+            editButton.innerHTML = '<span class="ic">' + TD.icons.edit + '</span>';
+        }
+        element.appendChild(editButton);
+        return element;
+    }
+
     function replaceBlock(text, index, replacement) {
         var source = String(text);
         var blocks = splitBlocks(source);
@@ -217,50 +263,10 @@ TD.inlineEditor = (function () {
             });
         }
 
-        function firstEditableIndex() {
-            for (var index = 0; index < blocks.length; index += 1) {
-                if (blocks[index].type !== 'space') {
-                    return index;
-                }
-            }
-            return -1;
-        }
-
-        function makeBlockElement(index) {
-            var block = blocks[index];
-            if (block.type === 'space') {
-                var space = document.createElement('div');
-                space.className = 'inline-space';
-                space.dataset.blockIndex = String(index);
-                space.setAttribute('aria-hidden', 'true');
-                return space;
-            }
-            var element = settings.renderBlock(block.raw, index);
-            if (!element || typeof element.appendChild !== 'function') {
-                throw new Error('The block renderer must return a DOM element');
-            }
-            element.classList.add('inline-block', 'markdown-body');
-            element.classList.toggle('inline-block-empty', !block.raw.trim());
-            element.dataset.blockIndex = String(index);
-            if (index === firstEditableIndex()) {
-                element.classList.add('inline-first-visible');
-            }
-            var editButton = document.createElement('button');
-            editButton.type = 'button';
-            editButton.className = 'inline-block-edit icon-btn';
-            editButton.title = TD.t('inline.editBlock');
-            editButton.setAttribute('aria-label', TD.t('inline.editBlock'));
-            if (TD.icons && TD.icons.edit) {
-                editButton.innerHTML = '<span class="ic">' + TD.icons.edit + '</span>';
-            }
-            element.appendChild(editButton);
-            return element;
-        }
-
         function renderBlocks() {
             blocksElement.innerHTML = '';
             blocks.forEach(function (block, index) {
-                blocksElement.appendChild(makeBlockElement(index));
+                blocksElement.appendChild(makeBlockElement(blocks, index, settings.renderBlock));
             });
             syncState();
         }
@@ -304,7 +310,7 @@ TD.inlineEditor = (function () {
             activeTextarea = null;
             if (previousElement && previousElement.parentNode) {
                 previousElement.parentNode.replaceChild(
-                    makeBlockElement(previousIndex), previousElement);
+                    makeBlockElement(blocks, previousIndex, settings.renderBlock), previousElement);
             }
             reportDirty(false);
             syncState();
@@ -586,6 +592,7 @@ TD.inlineEditor = (function () {
         start: start,
         splitBlocks: splitBlocks,
         joinBlocks: joinBlocks,
+        makeBlockElement: makeBlockElement,
         replaceBlock: replaceBlock
     };
 })();

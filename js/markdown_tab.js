@@ -3,7 +3,8 @@
 // other .md notes open in a new tab; relative media resolve through the source
 // (raw URL / data URL for GitHub, blob: URL for a local folder). Providers that
 // explicitly support writing expose Edit: hybrid blocks in pretty mode and the
-// TD.noteEditor modal in plain mode.
+// TD.noteEditor modal in plain mode. Writable pretty notes also expose their
+// blocks directly: clicking text starts the hybrid editor without using Edit.
 window.TD = window.TD || {};
 
 TD.markdownTab = (function () {
@@ -34,6 +35,7 @@ TD.markdownTab = (function () {
         var loadGeneration = 0;
         var inline = null;
         var inlineSavePending = false;
+        var directBlocks = false;
         var highlight = opts && opts.highlight ? String(opts.highlight) : '';
         var menuId = 'note-tools-menu-' + nextMenuId++;
 
@@ -132,6 +134,22 @@ TD.markdownTab = (function () {
                 typeof src.canWrite === 'function' && src.canWrite() && typeof src.writeText === 'function');
         }
 
+        function inlineSupported() {
+            return Boolean(TD.inlineEditor && typeof TD.inlineEditor.start === 'function' &&
+                typeof TD.inlineEditor.splitBlocks === 'function' &&
+                typeof TD.inlineEditor.makeBlockElement === 'function');
+        }
+
+        function canEditLoadedNote() {
+            return text !== null && Boolean(versionSha) && sourceCanEdit(loadedSource) &&
+                TD.sources.get() === loadedSource;
+        }
+
+        function resetDirectBlocks() {
+            directBlocks = false;
+            content.classList.remove('direct-edit');
+        }
+
         function syncEditAction() {
             var currentSource = TD.sources.get();
             var allowed = sourceCanEdit(currentSource) && loadedSource === currentSource;
@@ -222,8 +240,7 @@ TD.markdownTab = (function () {
             var editorText = text;
             var editorSha = versionSha;
             closeMenus();
-            if (mode === 'pretty' && TD.inlineEditor &&
-                typeof TD.inlineEditor.start === 'function') {
+            if (mode === 'pretty' && inlineSupported()) {
                 startInline();
                 return;
             }
@@ -300,6 +317,36 @@ TD.markdownTab = (function () {
             closeExportMenu();
         });
         menu.addEventListener('click', function (ev) { ev.stopPropagation(); });
+        content.addEventListener('click', onContentClick, true);
+
+        function onContentClick(ev) {
+            if (destroyed || inline || mode !== 'pretty' || !directBlocks) {
+                return;
+            }
+            var target = ev.target;
+            if (!target || typeof target.closest !== 'function') {
+                return;
+            }
+            var element = target.closest('.inline-block');
+            if (!element || element.parentNode !== content) {
+                return;
+            }
+            var editButton = target.closest('.inline-block-edit');
+            var control = target.closest('a, button, input, textarea, select, option');
+            // Links and controls keep their normal behaviour in the resting
+            // view. The pencil is the keyboard-accessible exception.
+            if (control && !editButton) {
+                return;
+            }
+            var index = Number(element.dataset.blockIndex);
+            if (!Number.isInteger(index)) {
+                return;
+            }
+            ev.preventDefault();
+            ev.stopPropagation();
+            startInline(index);
+        }
+
         function onDocClick(ev) {
             if (menu.contains(ev.target) || menuBtn.contains(ev.target)) {
                 return;
@@ -326,6 +373,7 @@ TD.markdownTab = (function () {
         document.addEventListener('keydown', onDocKeydown, true);
 
         function status(msg, isError) {
+            resetDirectBlocks();
             content.innerHTML = '';
             var div = document.createElement('div');
             div.className = 'note-status' + (isError ? ' error' : '');
@@ -435,11 +483,32 @@ TD.markdownTab = (function () {
             if (text === null) {
                 return;
             }
-            var wrapper = makePrettyRenderer()(text);
-            content.innerHTML = '';
-            content.appendChild(wrapper);
+            resetDirectBlocks();
+            var renderer = makePrettyRenderer();
+            var highlightRoot = null;
+            if (canEditLoadedNote() && inlineSupported()) {
+                try {
+                    var blocks = TD.inlineEditor.splitBlocks(text);
+                    content.innerHTML = '';
+                    blocks.forEach(function (block, index) {
+                        content.appendChild(TD.inlineEditor.makeBlockElement(blocks, index, renderer));
+                    });
+                    directBlocks = true;
+                    content.classList.add('direct-edit');
+                    highlightRoot = content;
+                } catch (err) {
+                    // A block rendering failure must not make the note unreadable.
+                    resetDirectBlocks();
+                }
+            }
+            if (!directBlocks) {
+                var wrapper = renderer(text);
+                content.innerHTML = '';
+                content.appendChild(wrapper);
+                highlightRoot = wrapper;
+            }
             if (highlight) {
-                highlightMatches(wrapper, highlight);
+                highlightMatches(highlightRoot, highlight);
             }
         }
 
@@ -478,6 +547,7 @@ TD.markdownTab = (function () {
         }
 
         function renderRaw() {
+            resetDirectBlocks();
             content.innerHTML = '';
             var pre = document.createElement('pre');
             pre.className = 'raw-md';
@@ -485,20 +555,17 @@ TD.markdownTab = (function () {
             content.appendChild(pre);
         }
 
-        function startInline() {
-            if (inline || mode !== 'pretty' || text === null || !versionSha) {
+        function startInline(initialIndex) {
+            if (inline || mode !== 'pretty' || !canEditLoadedNote() || !inlineSupported()) {
                 TD.ui.toast(TD.t('note.editUnavailable'), 'error');
                 return false;
             }
             var editorSource = loadedSource;
-            if (!sourceCanEdit(editorSource) || TD.sources.get() !== editorSource) {
-                TD.ui.toast(TD.t('note.editUnavailable'), 'error');
-                return false;
-            }
             closeMenus();
             if (find) {
                 find.close();
             }
+            resetDirectBlocks();
             try {
                 inline = TD.inlineEditor.start({
                     container: content,
@@ -537,10 +604,21 @@ TD.markdownTab = (function () {
                     }
                 });
                 syncInlineControls();
+                if (Number.isInteger(initialIndex) && !inline.activateBlock(initialIndex)) {
+                    throw new Error(TD.t('note.editUnavailable'));
+                }
                 return true;
             } catch (err) {
+                if (inline && typeof inline.destroy === 'function') {
+                    try {
+                        inline.destroy();
+                    } catch (destroyError) {
+                        // Preserve the error that prevented the editor from opening.
+                    }
+                }
                 inline = null;
                 inlineSavePending = false;
+                resetDirectBlocks();
                 content.classList.remove('inline-editing');
                 if (TD.tabs && typeof TD.tabs.setNoteDirty === 'function') {
                     TD.tabs.setNoteDirty(path, false);
@@ -665,6 +743,8 @@ TD.markdownTab = (function () {
             destroy: function () {
                 destroyed = true;
                 loadGeneration += 1;
+                resetDirectBlocks();
+                content.removeEventListener('click', onContentClick, true);
                 if (inline) {
                     inline.destroy();
                     inline = null;

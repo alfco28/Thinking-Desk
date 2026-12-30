@@ -2151,22 +2151,29 @@ body.mobile .note-editor-confirm .modal-actions button {
     position: relative;
     max-width: 860px;
     min-height: 1.65em;
-    border-radius: 6px;
+    border-radius: 4px;
     outline: 1px solid transparent;
-    outline-offset: 4px;
+    outline-offset: 2px;
 }
 
 .inline-block:not(.inline-block-active) {
     cursor: text;
 }
 
-.inline-block:not(.inline-block-active):hover {
+.inline-block:not(.inline-block-active):hover,
+.inline-block:not(.inline-block-active):focus-within {
     outline-color: var(--border);
 }
 
+.inline-block a,
+.inline-block-edit {
+    cursor: pointer;
+}
+
+/* Keep block chrome quiet; the textarea provides the stronger focus ring. */
 .inline-block-active {
-    padding: 8px;
-    outline-color: var(--accent);
+    padding: 6px;
+    outline-color: var(--border);
     background: var(--bg-alt);
 }
 
@@ -2184,25 +2191,32 @@ body.mobile .note-editor-confirm .modal-actions button {
 
 .inline-block-edit {
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: 2px;
+    right: 2px;
     z-index: 2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     padding: 0;
     opacity: 0;
     color: var(--fg-dim);
-    background: var(--bg);
-    border: 1px solid var(--border);
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
 }
 
 .inline-block:hover .inline-block-edit,
 .inline-block:focus-within .inline-block-edit,
 .inline-block-edit:focus-visible {
+    opacity: 0.65;
+}
+
+.inline-block-edit:hover,
+.inline-block-edit:focus-visible {
     opacity: 1;
+    background: var(--bg-alt);
 }
 
 .inline-block-edit .ic,

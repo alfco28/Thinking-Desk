@@ -1,6 +1,6 @@
 # Thinking Desk · Documentación técnica
 
-> **Versión documentada: 0.5.101**, revisada el 29-12-2026.
+> **Versión documentada: 0.5.102**, revisada el 30-12-2026.
 >
 > Esta guía describe el comportamiento real del código de `main`. Si un comentario o
 > un documento discrepa del código, prevalece el código y hay que corregir el texto.
@@ -69,8 +69,8 @@ aplicación.
 | `js/note_find.js` | Barra de búsqueda en la nota, contador, navegación, resaltado y limpieza de coincidencias. |
 | `js/exporter.js` | Renderizado y descarga local de notas en Markdown, HTML saneado y JSON. |
 | `js/note_editor.js` | Escritor compartido, validación de escritura y modal accesible con borrador sucio, mensaje de commit, teclado, foco y guardado explícito. |
-| `js/inline_editor.js` | Edición híbrida por bloques: divide Markdown sin pérdida, renderiza bloques, edita el activo en un textarea, conserva el borrador y guarda la nota completa. |
-| `js/markdown_tab.js` | Carga versionada y generación de lectura, renderizado saneado o texto plano, enlaces, medios, menú, edición inline/modal, exportación, recarga protegida y resaltado. |
+| `js/inline_editor.js` | Edición híbrida por bloques: divide Markdown sin pérdida, comparte la factoría de bloques con la vista directa, edita el activo en un textarea, conserva el borrador y guarda la nota completa. |
+| `js/markdown_tab.js` | Carga versionada y generación de lectura, renderizado saneado o texto plano, bloques directos al clic en notas escribibles, enlaces, medios, menú, edición inline/modal, exportación, recarga protegida y resaltado. |
 | `js/graph_tab.js` | Renderizador D3 compartido: grafo completo no dirigido o dirigido y vecindario lateral dirigido; aristas, arcos, caché por fuente, interacciones y limpieza. |
 | `js/sidebar.js` | Selector de sesión Explorador/Vecindario, seguimiento de `TD.tabs.activePath()`, estados vacíos, recarga y destrucción de la vista lateral. |
 | `js/search.js` | Índice en memoria de textos y enlaces, resultados relacionados, ranking y paleta Cmd/Ctrl+K con cierre por teclado. |
@@ -247,7 +247,11 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
 - El menú de nota muestra **Editar** solo si el proveedor activo implementa `canWrite()`
   con resultado verdadero y `writeText()`, si la nota se leyó del mismo proveedor y si
   existen texto y versión cargados. GitLab y el fallback `webkitdirectory` no muestran la
-  acción. En **Con formato** se abre el editor inline; en **Plano** se abre el modal.
+  acción. En **Con formato**, una nota escribible ya presenta sus bloques en la vista
+  renderizada: al pulsar el texto o el lápiz se abre el editor inline directamente, sin
+  pasar por el menú; **Editar** sigue disponible como alternativa. En **Plano** se abre
+  el modal. Las fuentes de solo lectura y las notas sin versión conservan el renderizado
+  completo.
 - `TD.inlineEditor.splitBlocks()` usa `marked.lexer()` y conserva `raw`, `start` y `end`
   de cada token de nivel superior. Solo acepta la división si la concatenación de todos
   los `raw` reproduce exactamente la entrada y los offsets coinciden. Si Marked falla, la
@@ -261,8 +265,11 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
 - Cada bloque se renderiza con el mismo camino de wikilinks, Marked y DOMPurify que la
   vista normal. `makePrettyRenderer()` calcula una sola vez el índice de wikilinks para
   esa sesión y reutiliza el proveedor que cargó la nota. El HTML es solo una vista: nunca
-  se serializa de vuelta a Markdown. Al pulsar un bloque, la captura del clic impide abrir
-  sus enlaces y activa su textarea con el `raw` exacto; los demás bloques siguen visibles.
+  se serializa de vuelta a Markdown. En reposo, los enlaces y controles conservan su
+  comportamiento; al pulsar el texto de un bloque o su lápiz, la captura del clic abre el
+  editor y activa su textarea con el `raw` exacto y el cursor. Los demás bloques siguen
+  visibles. Dentro del editor, un clic en un bloque renderizado sí prioriza editar su
+  fuente sobre abrir sus enlaces.
 - Al cambiar de bloque se guarda el textarea en su token y se vuelve a renderizar el bloque
   anterior. Cada `input` actualiza ese `raw` y recalcula `draftText` uniendo todos los
   bloques. No hay autoguardado ni persistencia del borrador.
@@ -295,10 +302,12 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
   `TD.tabs.hasUnsavedChanges()` alimenta el cierre de pestaña, las guardas de `main.js` y
   `beforeunload`. Un borrador sucio bloquea cierre de pestaña, recarga de nota o fuente,
   cambio de fuente y salida de página.
-- Un editor inline limpio no tiene cambios que perder, pero `canReload()` devuelve `false`
-  mientras está abierto: bloquea recargas y cambios de fuente y permite cerrar la pestaña.
-  `prepareReload()` comprueba todas las vistas antes de limpiar cualquiera. Cambiar modo,
-  buscar, exportar o recargar durante el editor inline muestra el aviso correspondiente.
+- La vista directa en reposo no monta un controlador inline, no tiene cambios que perder
+  y permite recargar o cambiar de fuente. Un editor inline limpio tampoco tiene cambios
+  que perder, pero `canReload()` devuelve `false` mientras está abierto: bloquea recargas
+  y cambios de fuente y permite cerrar la pestaña. `prepareReload()` comprueba todas las
+  vistas antes de limpiar cualquiera. Cambiar modo, buscar, exportar o recargar durante
+  el editor inline muestra el aviso correspondiente.
 - Durante la edición, `applyEntry()` rechaza entradas externas, y los resaltados y las
   lecturas tardías no pueden sobrescribir el borrador. La única excepción es la entrada
   confirmada por el guardado en curso, que actualiza el estado sin renderizar. Los atajos
@@ -333,8 +342,9 @@ puede reescribir un `[[…]]` dentro de una valla de código (code fence).
 ### Recarga del origen y de las pestañas
 
 - `TD.main.reloadSource()` no llama a `window.location.reload()`. Primero comprueba que no
-  haya borradores sucios ni editores inline activos; después llama a
-  `TD.tabs.prepareReload()`, invalida las vistas derivadas, elimina solo las claves de
+  haya borradores sucios ni editores inline activos; los bloques directos en reposo no
+  bloquean esta operación. Después llama a `TD.tabs.prepareReload()`, invalida las vistas
+  derivadas, elimina solo las claves de
   contenido `tdgna_file_` y espera `provider.listFiles(true)`. La preparación verifica todas
   las APIs antes de limpiar las vistas y devuelve `false` si alguna no permite recargar, con
   lo que la recarga se detiene antes del índice. El botón permanece deshabilitado mientras
@@ -706,14 +716,20 @@ de 16 px para evitar zoom automático y botones de al menos 44 px; la confirmaci
 apila sus botones. `body.note-editor-open` bloquea el scroll del
 fondo. Los colores usan las variables de los tres temas y el foco visible usa `--accent`.
 
-El editor inline no abre otra capa modal: `.note-content.inline-editing` convierte la nota
-en una columna flexible, `.inline-editor-blocks` conserva el scroll y
-`.inline-editor-bar` queda debajo, fuera del área con scroll, con ayuda, mensaje,
-estado, confirmación y acciones. Solo `.inline-block-active` muestra el textarea Markdown; los demás bloques
-conservan su renderizado y un botón de lápiz accesible por teclado. El textarea tiene
-altura automática entre 120 y 600 px y edición vertical manual. En móvil, el padding se
-reduce, el texto usa 16 px y los botones alcanzan 44 px. Durante guardado, confirmación o
-un resultado ambiguo, `.inline-editor-locked` bloquea la interacción con los bloques.
+La vista directa en reposo reutiliza la misma factoría de bloques, pero no monta el
+controlador inline ni sus guardas globales. Al activar un bloque, el editor inline no
+abre otra capa modal: `.note-content.inline-editing` convierte la nota en una columna
+flexible, `.inline-editor-blocks` conserva el scroll y `.inline-editor-bar` queda debajo,
+fuera del área con scroll, con ayuda, mensaje, estado, confirmación y acciones. Solo
+`.inline-block-active` muestra el textarea Markdown; los demás bloques conservan su
+renderizado y un botón de lápiz accesible por teclado. Los bloques inactivos usan un
+contorno de 1 px transparente que solo se revela con hover o foco, con desplazamiento de
+2 px, y un lápiz transparente de 26 px; el bloque activo tiene padding de 6 px, borde fino
+neutro y un sombreado suave, mientras el textarea conserva el foco de acento. El
+textarea tiene altura automática entre 120 y 600 px y edición vertical manual. En móvil,
+el padding se reduce, el texto usa 16 px y los botones alcanzan 44 px. Durante guardado,
+confirmación o un resultado ambiguo, `.inline-editor-locked` bloquea la interacción con
+los bloques.
 
 ### Paleta
 
@@ -771,11 +787,13 @@ seleccionadas; la activa se distingue por fondo y borde.
 - Los commits usan `vX.Y.Z: message` en inglés británico, con un cambio coherente por
   commit. El incremento de `x`, `y` o `z` se decide según el impacto; ningún contador se
   reinicia. v0.5.101 sube `y` de 4 a 5 y continúa `z` de 100 a 101 por la edición
-  híbrida y el guardado local.
+  híbrida y el guardado local. v0.5.102 incrementa `z` de 101 a 102 para activar la
+  edición directa al hacer clic y discretizar los bloques.
 - `index.html` contiene 20 URL con `?v=`: una hoja CSS y 19 scripts, incluidos
   `js/note_editor.js`, `js/inline_editor.js` y `js/sidebar.js`. Si cambian esos assets, se
   actualizan todas con el SHA corto de la punta de `main` anterior al commit que se está
-  preparando. En v0.5.101 el valor es `17bdd557`, la punta v0.4.100 previa a este cambio.
+  preparando. En v0.5.101 el valor era `17bdd557`; en v0.5.102 es `c098c6b`, la punta
+  v0.5.101 previa a este cambio.
 - GitHub Pages publica la rama `main` desde `/ (root)` en
   `https://alfco28.github.io/Thinking-Desk/`.
 - Si el navegador conserva una mezcla de versiones, Cmd/Ctrl+Shift+R fuerza una
@@ -987,6 +1005,22 @@ simulados, no una suite versionada. **No se ha hecho validación visual en un na
 ni se ha ejecutado el guardado de notas desde la app contra GitHub o con File System Access
 API real**; esas comprobaciones siguen pendientes, como se indica arriba.
 
+Las 13 comprobaciones de integración de v0.5.102 cubren la vista directa en reposo, la
+activación del bloque pulsado y su foco, enlaces, lápiz, notas de solo lectura y sin
+versión, notas vacías, fallback de renderizado, limpieza de listeners tras un fallo, modo
+plano, destrucción, resaltado, guardado explícito de la nota completa, la alternativa
+**Editar** y su fallback al modal cuando los bloques inline no están disponibles. Con el Marked
+vendorizado real, 28 casos (ocho notas de ejemplo y veinte casos adicionales) reconstruyen
+el Markdown exacto y producen el mismo HTML al renderizar la nota completa o sus bloques;
+cinco casos ejercitan el fallback. La validación estática comprueba la sintaxis de los JS
+preparados, los 20 assets con `?v=c098c6b`, la versión 0.5.102, las llaves CSS, los siete
+archivos cambiados y que `js/i18n.js` permanece intacto. Las dos pasadas finales dan los
+mismos resultados y manifests SHA-256 idénticos. Son scripts temporales con DOM, fetch,
+proveedores y handles simulados; Marked es real, pero esto no equivale a una prueba visual
+ni a una escritura real. **No se ha hecho validación visual en un navegador real ni se ha
+ejecutado el guardado de notas desde la app contra GitHub o con File System Access API
+real**; esas comprobaciones siguen pendientes.
+
 ## 11. Mantenimiento obligatorio de la documentación
 
 En **cada cambio versionado**:
@@ -1004,9 +1038,9 @@ En **cada cambio versionado**:
 No se debe posponer la documentación para «después». Si no se sabe si una afirmación es
 correcta, hay que comprobarla o marcarla explícitamente como hipótesis no verificada.
 
-## 12. Deuda técnica conocida en v0.5.101
+## 12. Deuda técnica conocida en v0.5.102
 
-Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.5.101:
+Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.5.102:
 
 - `TD.DEFAULT_CONFIG.repo` conserva el nombre anterior
   `Thinking-Desk-Graph-Notes-App`, aunque el repositorio actual es `Thinking-Desk`.
@@ -1032,11 +1066,12 @@ Detectada al contrastar el código para crear esta guía; sigue pendiente en v0.
   un modal ni restaura explícitamente el foco al cerrar; sí ofrece botones de bloque
   accesibles por teclado y contiene sus atajos en la pestaña activa.
 - Las pruebas reales de v0.3.98 y v0.3.99 crearon commits correctamente, pero detectaron
-  problemas de refresco. Ni la corrección v0.4.100 ni la edición híbrida y local de
-  v0.5.101 se han validado todavía en un navegador real, contra GitHub o con File System
-  Access API.
+  problemas de refresco. Ni la corrección v0.4.100, la edición híbrida y local de
+  v0.5.101 ni la edición directa de v0.5.102 se han validado todavía en un navegador real,
+  contra GitHub o con File System Access API.
 - No existe una suite automatizada versionada ni validación visual real automatizada.
-  Las 41 comprobaciones de v0.5.101 son scripts temporales con DOM, proveedores, handles y
-  almacenes simulados. Las pruebas con D3 real citadas arriba corresponden a v0.3.83; la
-  revisión visual y de permisos en navegador queda pendiente, como se describe en la
-  sección 10.
+  Las 41 comprobaciones de v0.5.101 y las 13 de integración de v0.5.102 son scripts
+  temporales con DOM, proveedores, handles y almacenes simulados; los 28 casos de
+  v0.5.102 usan Marked real, pero tampoco sustituyen una prueba visual o de escritura.
+  Las pruebas con D3 real citadas arriba corresponden a v0.3.83; la revisión visual y de
+  permisos en navegador queda pendiente, como se describe en la sección 10.
